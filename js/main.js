@@ -295,7 +295,10 @@ function mapView() {
 
 /* ---------- 準備頁 ---------- */
 let installer = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; document.getElementById('install')?.replaceChildren(installHint()); });
+// 放到手機桌面：瀏覽器準備好就給一個按鈕，還沒好或是 iPhone 就寫清楚要點哪裡
+const installHint = () => installer ? h('button.btn.big.solid', { type: 'button', style: 'margin-top:10px', onclick: () => installer.prompt() }, '安裝到手機桌面')
+  : h('p.note', null, iOS ? '放到桌面：用 Safari 打開，點分享鈕（沒看到就先點「⋯」），往下找「加入主畫面」。' : '放到桌面：點瀏覽器右上角「⋮」，選「安裝並建立捷徑」再點「安裝」。舊版叫「加到主畫面」。');
 async function share() {
   const t = S.trip, url = K.shareUrl(t), text = `${t.title}（${dates(t.days[0].date, t.days.at(-1).date)}）`;
   if (navigator.share) { try { await navigator.share({ title: t.title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -330,7 +333,7 @@ function prep() {
       h('div.grid2', null, h('button.btn.solid', { type: 'button', onclick: share }, icon('share', 18), '分享連結'), ext(K.lineLink(`${t.title} ${dates(t.days[0].date, t.days.at(-1).date)}\n${K.shareUrl(t)}`), 'btn', '傳到 LINE'), h('button.btn', { type: 'button', onclick: showQr }, icon('qr', 18), 'QR 碼')), qr),
     h('section.box', null, h('h3', null, '存到手機'),
       h('div.grid2', null, ext(K.googleCal(t), 'btn', icon('cal', 18), 'Google 日曆'), h('button.btn', { type: 'button', onclick: () => K.download(`${t.title}.ics`, K.ics(t), 'text/calendar') }, icon('cal', 18), '手機行事曆'), h('button.btn', { type: 'button', onclick: () => K.download(`${t.title}.gpx`, K.gpx(t), 'application/gpx+xml') }, icon('file', 18), 'GPX 路線檔')),
-      standalone ? null : installer ? h('button.btn.big.solid', { type: 'button', style: 'margin-top:10px', onclick: () => installer.prompt() }, '安裝到手機桌面') : h('p.note', null, iOS ? '放到桌面：用 Safari 打開，點下方的分享鈕，選「加入主畫面」。' : '放到桌面：點瀏覽器右上角選單，選「加到主畫面」或「安裝應用程式」。'),
+      standalone ? null : h('div', { id: 'install' }, installHint()),
       h('p.note', null, '打開過一次之後，沒訊號也能看行程。地圖和天氣要有網路。')),
     riderBox(),
     discord(),
