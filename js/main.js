@@ -236,7 +236,7 @@ function paint() {
 
 /* ---------- 天氣頁 ---------- */
 const SITES = {
-  tw: [['氣象署雷達', 'https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html'], ['公路局即時路況', 'https://168.thb.gov.tw/']],
+  tw: [['全國示警網站', 'https://alerts.ncdr.nat.gov.tw/'], ['氣象署雷達', 'https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html'], ['公路局即時路況', 'https://168.thb.gov.tw/']],
   jp: [['氣象廳雷達', 'https://www.jma.go.jp/bosai/nowc/'], ['日本道路交通情報', 'https://www.jartic.or.jp/']],
 };
 function weather() {
@@ -264,9 +264,17 @@ function weather() {
       h('p.sub', null, fc ? '到站時的陣風' : '往年這個時段的平均陣風'), C.columns(rows, { key: 'g', cls: 'gust', name: '陣風', min: 10, steps: [10, 12], unit: '級', fmt: v => `${v} 級`, ref: { v: 8, name: '8 級：強風特報標準' } })) : null,
     h('section.box', null, h('h3', null, '各站天氣'), h('table', null, h('thead', null, h('tr', null, h('th', null, '到站'), h('th.nm', null, '地點・海拔'), h('th', null, '現在'), h('th', null, fc ? '預報' : '往年'), h('th', null, '雨'), h('th', null, '陣風'))),
       h('tbody', null, rows.map(r => h('tr', null, h('td.t', null, r.hm), h('td.nm', null, r.code == null ? null : face(r.p, r.code, fc ? r.ts : Date.now(), 24), h('span', null, r.n.replace('7-ELEVEN ', '7-11 '), ' ', r.p.alt == null ? null : h('em', null, meters(r.p.alt)))), h('td.t', null, r.now == null ? '–' : `${R0(r.now)}°`), h('td.t', null, fc ? `${R0(r.t)}°` : `${r.ct}°`), h('td.t', null, `${r.r}%`), h('td.t', null, r.g))))), h('p.note', null, '陣風單位是風級。')),
-    S.trip.region !== 'tw' ? null : h('section.box.alert', null, h('h3', null, '經過縣市的示警'), al.length ? h('ul', null, al.map(a => h('li', null, h('b.k', null, a.kind), a.text, h('p.note', { style: 'margin:2px 0 0' }, `${a.src}・${a.time}`)))) : h('p.note', { style: 'margin:0' }, S.alerts ? `目前沒有影響這天路線的示警（${S.alerts.updated} 更新）。` : '暫時讀不到示警資料。')),
+    S.trip.region !== 'tw' ? null : h('section.box.alert', null, h('h3', null, '經過縣市的示警'), al.length ? h('ul', null, al.map(a => h('li', null, h('b.k', null, a.kind), a.text, h('p.note', { style: 'margin:2px 0 0' }, `${a.src}・${a.time}`)))) : null, h('p.note', { style: al.length ? null : 'margin:0' }, alertNote(al.length))),
     h('div.grid2', null, (SITES[S.trip.region] || []).map(([name, url]) => ext(url, 'btn', name)), h('button.btn', { type: 'button', onclick: e => { e.currentTarget.disabled = true; refresh(true); } }, icon('refresh', 18), '重新整理')),
     h('p.note', null, '天氣是 Open-Meteo 的模式推估，不是測站實測，山區可能差幾度。' + (S.trip.region === 'tw' ? '示警來自國家災害防救科技中心，約每 30 分鐘更新。' : '')));
+}
+
+// 示警資料太舊時要講清楚，不能讓人以為沒有示警
+function alertNote(n) {
+  const a = S.alerts;
+  if (!a) return '暫時讀不到示警資料，請看下面的官方網站。';
+  if (Date.now() - Date.parse(a.at) > 3 * 36e5) return `示警資料停在 ${a.updated}，之後的變化看不到，請看下面的官方網站。`;
+  return n ? `示警資料 ${a.updated} 更新。` : `目前沒有影響這天路線的示警（${a.updated} 更新）。`;
 }
 
 /* ---------- 地圖頁 ---------- */
