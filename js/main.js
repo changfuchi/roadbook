@@ -1,4 +1,4 @@
-// 路書主程式：首頁、行程、地圖、天氣、準備
+// 3275 主程式：首頁、行程、地圖、天氣、準備
 import { h, s, icon, store, toast, now, setClock, simulated, dateIn, hm, md, weekday, addDays, dayDiff, span, onLine, along, sun } from './util.js';
 import * as T from './trips.js';
 import * as W from './weather.js';
@@ -399,7 +399,7 @@ async function show(id, code, key) {
   const back = store.get('back', null); store.del('back');   // 按「更新」重開時，回到剛才看的那一天
   const same = back?.id === id && t.days.find(x => x.date === back.date);
   Object.assign(S, { trip: t, d: same || pickDay(t, key), tab: same ? back.tab : 'plan', wx: {}, loaded: Date.now() });
-  document.title = `${t.title}・路書`;
+  document.title = `${t.title}・3275`;
   frame(); refresh(); setTimeout(keepFonts, 4000, t);
 }
 // 這個行程會用到的圓體字一次存進手機，沒訊號時字也一樣（只在第一次下載）
@@ -419,7 +419,7 @@ async function keepFonts(t) {
 
 function home(msg) {
   setGpsOff(); S.trip = null; S.map?.destroy(); S.map = null; S.refs = null;
-  document.title = '路書'; history.replaceState(null, '', location.pathname);
+  document.title = '3275'; history.replaceState(null, '', location.pathname);
   const list = Object.entries(T.saved()), today = new Date().toISOString().slice(0, 10);
   list.sort(([, a], [, b]) => (a.end < today) - (b.end < today) || (a.start < b.start ? -1 : 1));
   const input = h('input', { type: 'text', placeholder: '貼上分享連結', 'aria-label': '分享連結', autocomplete: 'off', autocapitalize: 'off' });
@@ -427,7 +427,8 @@ function home(msg) {
   app.replaceChildren(h('div.wrap.home', null, Scene.banner(new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'night' : 'day'), h('p', null, list.length ? '下一趟，準備好了嗎？' : '用車友給的分享連結打開行程。'),
     typeof msg === 'string' ? h('div.warnbar', { role: 'alert' }, icon('warn', 18), msg) : null,
     list.map(([id, t]) => { const n = dayDiff(dateIn(t.tz, now()), t.start), over = dateIn(t.tz, now()) > t.end; return [h('button.trip.sign', { type: 'button', onclick: () => show(id, t.code) }, h('div.sign-in', null, h('div.row', null, h('span', null, dates(t.start, t.end, true)), h('b', null, t.gone ? '已移除' : over ? '已結束' : n > 0 ? `還有 ${n} 天` : '進行中')), h('h2', null, t.title), h('div.row', null, [t.subtitle, `${t.km.toLocaleString()} 公里`].filter(Boolean).join('・')))), t.gone || over ? h('button.rm', { type: 'button', onclick: () => { T.forget(id); home(); } }, '從這支手機移除') : null]; }),
-    h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開')))));
+    h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開'))),
+    h('p.note.about', null, '3275 公尺，武嶺的海拔，台灣公路最高點。')));
 }
 function setGpsOff() { if (S.watch != null) navigator.geolocation.clearWatch(S.watch); S.watch = null; S.gps = null; S.run = {}; }
 
@@ -445,7 +446,10 @@ setInterval(() => { if (document.hidden || !S.trip) return; if (S.tab !== 'wx') 
 if (!iOS) document.head.append(h('link', { rel: 'manifest', href: 'manifest.webmanifest' }));   // iPhone 不掛，加入主畫面時才會記住這個行程的連結
 if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || location.search.includes('sw=1'))) {   // 本機開發時不用離線快取
   const had = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let reg = null, asked = Date.now();
+  navigator.serviceWorker.register('sw.js').then(r => { reg = r; }).catch(() => {});
+  // 裝在桌面的 APP 常常只是從背景叫回來，沒有重新載入，這時也問一次有沒有新版
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !reg || Date.now() - asked < 10 * 6e4) return; asked = Date.now(); reg.update().catch(() => {}); });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('有新版本', { label: '更新', fn: () => { if (S.trip) store.set('back', { id: S.trip.id, date: S.d.date, tab: S.tab }); location.reload(); } }); });
 }
 boot();
