@@ -77,7 +77,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* 騎乘中控制列 */
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;font-size:15px}
-.ctl .grp{display:flex;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ctl .grp{display:flex;align-items:center;min-height:46px;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .ctl .grp span{padding:0 12px;white-space:nowrap}
 .ctl .grp button{min-width:52px;min-height:46px;font-weight:700;color:var(--sign-ink)}
 .ctl .grp button:active{background:var(--line)}
@@ -102,7 +102,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .chart{position:relative;outline-offset:4px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .chart svg{display:block;overflow:visible}
 .chart text{font:500 13px var(--num);fill:var(--muted);letter-spacing:.02em}
-.chart .val{fill:var(--ink);font-weight:600;font-size:15px}
+.chart{--surf:var(--paper)}.chart.elev{--surf:var(--bg)}
+.chart .val{fill:var(--ink);font-weight:600;font-size:15px;paint-order:stroke;stroke:var(--surf);stroke-width:5px;stroke-linejoin:round}
+.chart text.ax{paint-order:stroke;stroke:var(--surf);stroke-width:3px;stroke-linejoin:round}
 .chart .grid{stroke:var(--grid)}.chart .base{stroke:var(--line)}
 .chart .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke:var(--sign-hi)}
 .chart .area{fill:var(--sign-hi);opacity:.12}

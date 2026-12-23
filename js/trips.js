@@ -26,7 +26,8 @@ export async function open(id, code) {
   let res;
   try { res = await fetch(`t/${id}.json`, { cache: 'no-cache' }); } catch { throw new Error('offline'); }
   if (!res.ok) throw new Error(res.status === 404 ? 'missing' : 'offline');
-  const box = await res.json(), { raw, key } = await keyFor(id, code, box);
+  if (window.caches) caches.open('trips').then(c => c.put(`t/${id}.json`, res)).catch(() => {});   // 第一次打開就存起來，之後沒訊號也能看
+  const box = await res.clone().json(), { raw, key } = await keyFor(id, code, box);
   let plain;
   try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(box.iv) }, key, bytes(box.ct)); } catch { throw new Error('code'); }
   const trip = prepare(JSON.parse(new TextDecoder().decode(plain)));

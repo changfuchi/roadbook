@@ -158,6 +158,8 @@ function controls(d) {
   ];
 }
 
+const offNote = w => (navigator.onLine === false ? '現在沒有網路，行程照常可看，' : '天氣網站暫時沒回應，會自動重試，') + (w ? `天氣先顯示 ${hm(tz(), w.at)} 的資料。` : '天氣晚點就會出現。');
+
 function paint() {
   const r = S.refs, d = S.d;
   if (!r) return;
@@ -168,7 +170,7 @@ function paint() {
   const near = dayDiff(dateIn(tz(), t), d.date), al = near <= 1 && near >= 0 ? W.alertsFor(S.alerts, d) : [];
   r.alert.replaceChildren(...[
     al.length ? h('button.warnbar', { type: 'button', onclick: () => setTab('wx') }, icon('warn', 18), `路線上有 ${al.length} 則示警：${[...new Set(al.map(a => a.kind))].join('、')}`) : null,
-    S.off ? h('p.note', null, S.wx[d.date] ? `目前連不上網路，天氣是 ${hm(tz(), S.wx[d.date].at)} 的資料。` : '目前連不上網路，行程照常可看，天氣等有訊號再更新。') : null].filter(Boolean));
+    S.off ? h('p.note', null, offNote(S.wx[d.date])) : null].filter(Boolean));
   for (const [p, q] of r.rows) {
     const e = eta(p), gone = live && started(d) && (km != null && p.km != null ? p.km < km - .5 : etd(p) < t && p !== st.next);
     q.time.replaceChildren(e !== p.ts ? h('s', null, p.t) : '', hm(tz(), e), p.te > p.ts ? h('small', null, `至 ${hm(tz(), etd(p))}`) : '');
@@ -186,7 +188,7 @@ function weather() {
   const d = S.d, w = S.wx[d.date], pts = d.stops.filter(p => p.lat && !p.offroute);
   const rows = pts.map(p => {
     const a = W.onArrival(w, p, eta(p), tz()), n = w?.now?.[p.id];
-    return { p, n: p.n, ts: eta(p), hm: hm(tz(), eta(p)), now: n?.t, ng: n && W.gale(n.g), nw: n?.w, fc: a?.kind === 'fc', t: a?.t, a: a?.a, r: a?.p ?? 0, g: a ? W.gale(a.g) : 0, clo: p.clim?.lo, chi: p.clim?.hi, ct: p.clim?.t };
+    return { p, at: a, n: p.n, ts: eta(p), hm: hm(tz(), eta(p)), now: n?.t, ng: n && W.gale(n.g), nw: n?.w, fc: a?.kind === 'fc', t: a?.t, a: a?.a, r: a?.p ?? 0, g: a ? W.gale(a.g) : 0, clo: p.clim?.lo, chi: p.clim?.hi, ct: p.clim?.t };
   });
   const fc = rows.every(r => r.fc), has = rows.every(r => r.now != null), al = W.alertsFor(S.alerts, d);
   const pick = (k, sign) => rows.reduce((a, b) => (sign * b[k] > sign * a[k] ? b : a));
@@ -194,9 +196,12 @@ function weather() {
   const from = addDays(d.date, -15), stamp = w ? hm(tz(), w.at) : null;
   const tiles = fc ? [tile('最低體感', pick('a', -1), `${R0(pick('a', -1).a)}°`), tile('降雨機率最高', pick('r', 1), `${pick('r', 1).r}%`), tile('陣風最強', pick('g', 1), `${pick('g', 1).g} 級`)]
     : has ? [tile('現在最冷', pick('now', -1), `${R0(pick('now', -1).now)}°`), tile('現在最暖', pick('now', 1), `${R0(pick('now', 1).now)}°`), tile('現在陣風最強', pick('ng', 1), `${pick('ng', 1).ng} 級`)] : null;
+  const care = new Map();
+  if (fc) for (const r of rows) for (const [, msg] of W.hazards(r.at)) care.set(msg, [...(care.get(msg) || []), `${r.hm} ${r.n.replace('7-ELEVEN ', '')}`]);
   return h('div.wrap', null,
     tiles ? h('div.tiles', null, tiles) : null,
-    h('p.note', null, w ? `${stamp} 更新${S.off ? '（現在連不上網路）' : ''}。` : S.off ? '連不上網路，等有訊號再更新。' : '讀取天氣中。', fc ? '數字是照到站時間抓的預報。' : `當天預報 ${md(from)} 起才有，先看即時天氣和往年同期。`),
+    h('p.note', null, S.off ? offNote(w) : w ? `${stamp} 更新。` : '讀取天氣中。', fc ? '數字是照到站時間抓的預報。' : `當天預報 ${md(from)} 起才有，先看即時天氣和往年同期。`),
+    fc ? listBox('騎車注意', care.size ? [...care].map(([a, b]) => [a, b.join('、')]) : [['照預報看沒有特別狀況', '出發前再看一次，預報會變。']]) : null,
     has || fc ? h('section.box', null, h('h3', null, '沿路氣溫'),
       h('div.legend', null, h('span', null, h('i'), fc ? '到站氣溫' : '現在氣溫'), h('span', null, h('i.ref'), fc ? '體感' : '往年同期（灰底是常見範圍）')),
       fc ? C.temperature(rows, { key: 't', name: '到站氣溫' }, { key: 'a', name: '體感' }) : C.temperature(rows, { key: 'now', name: '現在氣溫' }, { key: 'ct', lo: 'clo', hi: 'chi', name: '往年同期' }),
@@ -288,7 +293,7 @@ async function refresh(force) {
   S.fetched = Date.now();
   if (!S.wx[k]) { S.wx[k] = W.cachedDay(trip, d); if (S.wx[k]) update(); }
   if (trip.region === 'tw') W.loadAlerts(force).then(a => { S.alerts = a; }, () => { S.alerts ||= store.get('alerts', null); }).then(() => { if (S.trip === trip && S.tab !== 'map') update(); });
-  try { S.wx[k] = await W.loadDay(trip, d, force); S.off = false; } catch { S.off = true; }
+  try { S.wx[k] = await W.loadDay(trip, d, force); S.off = false; } catch { S.off = true; S.fetched = 0; }   // 失敗就讓下一次計時器再試
   if (S.trip === trip && S.d === d) update();
 }
 // 行程檔有更新時，開著的頁面也會換成新版

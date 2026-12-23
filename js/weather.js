@@ -8,6 +8,17 @@ const ALERTS = 'https://raw.githubusercontent.com/changfuchi/roadbook/data/alert
 const FRESH = 10 * 6e4;
 
 const limit = ms => (AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
+// 天氣網站偶爾會卡住：等太久就重問，最多三次
+async function ask(url, opt = {}) {
+  for (const ms of [5000, 8000, 15000]) {
+    try {
+      const r = await fetch(url, { ...opt, signal: limit(ms) });
+      if (r.ok) return r.json();
+      if (r.status === 400 || r.status === 404) throw Object.assign(new Error('http ' + r.status), { final: true });
+    } catch (e) { if (e.final || navigator.onLine === false) throw e; }
+  }
+  throw new Error('timeout');
+}
 export const cachedDay = (trip, d) => store.get(`wx.${trip.id}.${d.date}`, null);
 
 export async function loadDay(trip, d, force) {
@@ -16,9 +27,7 @@ export async function loadDay(trip, d, force) {
   const pts = d.stops.filter(p => p.lat), ahead = dayDiff(dateIn(trip.tz, Date.now()), d.date);
   const q = new URLSearchParams({ latitude: pts.map(p => p.lat.toFixed(4)).join(), longitude: pts.map(p => p.lon.toFixed(4)).join(), current: CUR, timezone: trip.tz });
   if (ahead >= 0 && ahead <= 15) { q.set('hourly', HR); q.set('start_date', d.date); q.set('end_date', d.date); }
-  const r = await fetch(`${API}?${q}`, { signal: limit(15000) });
-  if (!r.ok) throw new Error('weather ' + r.status);
-  let list = await r.json();
+  let list = await ask(`${API}?${q}`);
   if (!Array.isArray(list)) list = [list];
   const out = { at: Date.now(), built: trip.built, now: {}, hr: null };
   if (list[0].hourly) out.hr = {};
@@ -63,9 +72,7 @@ export function hazards(x) {
 export async function loadAlerts(force) {
   const old = store.get('alerts', null);
   if (old && !force && Date.now() - old.got < FRESH) return old;
-  const r = await fetch(ALERTS, { cache: 'no-store', signal: limit(12000) });
-  if (!r.ok) throw new Error('alerts ' + r.status);
-  const out = Object.assign(await r.json(), { got: Date.now() });
+  const out = Object.assign(await ask(ALERTS, { cache: 'no-store' }), { got: Date.now() });
   store.set('alerts', out);
   return out;
 }
