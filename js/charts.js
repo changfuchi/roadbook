@@ -1,6 +1,6 @@
 // 圖表：海拔剖面、氣溫折線、降雨與陣風長條。全部是可點、可滑的 SVG
 import { h, s, along } from './util.js';
-import { face } from './art.js';
+import { face } from './rider.js';
 
 // 依容器寬度重畫
 function auto(cls, label, draw) {

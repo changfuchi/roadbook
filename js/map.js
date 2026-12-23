@@ -1,6 +1,7 @@
 // 路線地圖：台灣用國土測繪中心電子地圖，其他地區用 OpenStreetMap
 import { h, icon } from './util.js';
 import * as A from './art.js';
+import * as R from './rider.js';
 
 let lib;
 function leaflet() {
@@ -45,7 +46,7 @@ export async function mount(el, trip, day, { onPick, onLocate }) {
       const at = [g.lat, g.lon];
       if (!dot) {
         ring = L.circle(at, { radius: g.acc, color: '#1a73e8', weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
-        dot = L.marker(at, { interactive: false, zIndexOffset: 900, icon: L.divIcon({ className: '', iconSize: [46, 44], html: `<span class="medot">${A.face(46).outerHTML}</span>` }) }).addTo(map);
+        dot = L.marker(at, { interactive: false, zIndexOffset: 900, icon: L.divIcon({ className: '', iconSize: [46, 44], html: `<span class="medot">${R.face(46).outerHTML}</span>` }) }).addTo(map);
       }
       dot.setLatLng(at); ring.setLatLng(at).setRadius(g.acc);
       if (follow) map.setView(at, Math.max(map.getZoom(), 13));

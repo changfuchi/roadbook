@@ -55,32 +55,43 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* 小劇場：天色和天氣跟下一站一樣 */
 .hero{margin-top:14px;border:2.5px solid var(--edge);border-radius:26px;box-shadow:0 5px 0 var(--edge);overflow:hidden}
-.scene{--sky1:#8FDCFA;--sky2:#E2F7FF;--far:#8FD9B6;--near:#5CC48E;position:relative;height:126px;background:linear-gradient(var(--sky1),var(--sky2) 74%);overflow:hidden}
+.scene{--pet:158px;--sky1:#8FDCFA;--sky2:#E2F7FF;--far:#8FD9B6;--near:#5CC48E;position:relative;height:calc(var(--pet)*.94 + 16px);background:linear-gradient(var(--sky1),var(--sky2) 74%);overflow:hidden}
 .scene.dusk{--sky1:#FF9F7A;--sky2:#FFE6B0;--far:#C98BA0;--near:#7E9C7C}
 .scene.night{--sky1:#1B2653;--sky2:#4A5CA0;--far:#33457F;--near:#26386A}
 .scene.night::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 1.2px,transparent 1.8px) 12px 16px/74px 46px,radial-gradient(circle,#FFE9A8 1px,transparent 1.6px) 44px 34px/98px 58px}
 .scene.wet::after{content:"";position:absolute;inset:-40px 0 0;background:repeating-linear-gradient(104deg,transparent 0 15px,rgba(62,155,234,.5) 15px 16.5px,transparent 16.5px 31px);-webkit-mask:repeating-linear-gradient(#000 0 9px,transparent 9px 21px);mask:repeating-linear-gradient(#000 0 9px,transparent 9px 21px);animation:rain .5s linear 14;pointer-events:none}
-.hills{position:absolute;left:0;right:0;bottom:16px;height:46px}
+.hills{position:absolute;left:0;right:0;bottom:26px;height:36%}
 .hills svg{display:block;width:100%;height:100%}
 .hills .far{fill:var(--far)}.hills .near{fill:var(--near)}
-.orb{position:absolute;right:10px;top:7px}
-.end .orb{right:auto;left:12px}
-.lane{position:absolute;left:0;right:0;bottom:0;height:24px;background:var(--road);border-top:2.5px solid var(--edge)}
-.lane::after{content:"";position:absolute;left:0;right:0;top:9px;height:2.5px;background:repeating-linear-gradient(90deg,var(--dash) 0 14px,transparent 14px 26px)}
-.marks i{position:absolute;z-index:1;top:4.5px;left:calc(42px + var(--m)*(100% - 110px) - 6px);width:12px;height:12px;border-radius:50%;background:#fff;border:2.5px solid #22303D}
+.orb{position:absolute;right:9px;top:8px}
+.orb.left{right:auto;left:9px}
+.lane{position:absolute;left:0;right:0;bottom:0;height:31px;background:var(--road);border-top:2.5px solid var(--edge)}
+.lane::after{content:"";position:absolute;left:0;right:0;top:6px;height:2.5px;background:repeating-linear-gradient(90deg,var(--dash) 0 16px,transparent 16px 30px)}
+/* 路邊細線：今天騎到哪裡，圓點是停靠站 */
+.track{position:absolute;z-index:3;left:16px;right:16px;bottom:5px;height:4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #22303D}
+.track .fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--p,0)*100%);border-radius:4px;background:var(--amber);transition:width .8s}
+.marks i{position:absolute;top:-4px;left:calc(var(--m)*100% - 6px);width:12px;height:12px;border-radius:50%;background:#fff;border:2.5px solid #22303D}
 .marks i.past{background:var(--amber)}
-.goal{position:absolute;right:4px;bottom:17px}
-.pet{position:absolute;z-index:2;bottom:7px;transition:left .8s;left:calc(var(--p,0)*(100% - 110px));filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}
-.pet-in{animation:bob .32s ease-in-out 18 alternate}
+.goal{position:absolute;right:5px;bottom:27px}
+.pet{position:absolute;z-index:2;bottom:11px;left:-3px;transition:left .8s}
+.pet .rider{width:var(--pet);height:auto;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}
+.pet-in{position:relative}
+.pet-in:has(.ride){animation:bob .32s ease-in-out 18 alternate}
 .pet-in.hop{animation:hop .5s cubic-bezier(.3,1.5,.6,1)}
-.wheel{animation:spin .7s linear 9}
+.beam{position:absolute;width:150px;height:92px;transform:translateY(-50%);background:linear-gradient(90deg,rgba(255,244,186,.95),rgba(255,244,186,0));clip-path:polygon(0 43%,100% 0,100% 100%,0 57%)}
+.ride .wheel{animation:spin .7s linear 9}
+.ride .scarf{animation:flap .36s ease-in-out 16 alternate}
 .arm{animation:wave .4s ease-in-out 12 alternate}
-.say{position:absolute;z-index:3;top:9px;left:8px;padding:3px 13px 4px;border-radius:15px;background:#fff;color:#22303D;border:2px solid #22303D;font-size:14.5px;font-weight:700;line-height:1.5;white-space:nowrap}
-.say::after{content:"";position:absolute;left:var(--tail,24px);bottom:-8px;width:12px;height:12px;margin-left:-6px;background:#fff;border:solid #22303D;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.say{position:absolute;z-index:4;top:10px;padding:4px 12px 5px;border-radius:15px;background:#fff;color:#22303D;border:2px solid #22303D;font-size:14.5px;line-height:1.4;white-space:nowrap}
+.say span{display:flex;flex-wrap:wrap}
+.say b{font-weight:700}
+.say::after{content:"";position:absolute;left:-7px;top:12px;width:10px;height:10px;background:#fff;border:solid #22303D;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.say.flip::after{left:auto;right:-7px;transform:rotate(225deg)}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-2.5px) rotate(-.8deg)}}
 @keyframes hop{40%{transform:translateY(-15px) rotate(-7deg)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes wave{to{transform:rotate(-14deg)}}
+@keyframes wave{to{transform:rotate(16deg)}}
+@keyframes flap{to{transform:rotate(-7deg) scaleX(.94)}}
 @keyframes rain{to{transform:translate(-8px,34px)}}
 @keyframes pop{40%{transform:scale(1.22) rotate(-7deg)}}
 
@@ -214,11 +225,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .qr{display:grid;place-items:center;margin-top:12px;padding:16px;background:#fff;border-radius:16px}
 .qr svg{width:min(260px,70vw);height:auto}
 
-/* 選夥伴 */
-.pets{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
-.pets button{display:grid;justify-items:center;gap:5px;padding:18px 6px 9px;border:2px solid var(--line);border-radius:18px;font-size:15px;font-weight:700;line-height:1.4}
-.pets button[aria-pressed=true]{background:var(--amber);border-color:#14212B;color:#22303D;box-shadow:0 3px 0 #14212B}
-.pets button[aria-pressed=true] .face{animation:pop .4s}
+/* 選夥伴、車型、車色 */
+.garage{--pet:196px;border:2.5px solid var(--edge);border-radius:20px}
+.garage .pet{left:calc(50% - var(--pet)/2)}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:11px}
+.picks button{display:grid;justify-items:center;align-content:end;gap:4px;padding:10px 4px 8px;border:2px solid var(--line);border-radius:18px;font-size:15px;font-weight:700;line-height:1.4}
+.picks .art{filter:drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff)}
+.picks button[aria-pressed=true]{background:var(--amber);border-color:#14212B;color:#22303D;box-shadow:0 3px 0 #14212B}
+.picks button[aria-pressed=true] .face{animation:pop .4s}
+.by-paint{grid-template-columns:repeat(5,1fr)}
+.by-paint button{padding:8px 0}
+.picks i{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--a) 58%,var(--b) 58%);border:2.5px solid #22303D}
 
 /* 天氣頁 */
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
@@ -273,11 +290,10 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
 
 /* 首頁 */
 .home{padding-top:calc(env(safe-area-inset-top) + 16px);padding-bottom:40px}
-.scene.banner{height:230px;border:2.5px solid var(--edge);border-radius:28px;box-shadow:0 5px 0 var(--edge)}
+.scene.banner{--pet:214px;height:236px;border:2.5px solid var(--edge);border-radius:28px;box-shadow:0 5px 0 var(--edge)}
 .banner .orb{right:18px;top:14px}
 .banner h1{position:absolute;left:20px;top:12px;font-size:46px;line-height:1.2;letter-spacing:.05em;color:#fff;text-shadow:4px 0px 0 #22303D,-4px 0px 0 #22303D,0px 4px 0 #22303D,0px -4px 0 #22303D,3px 3px 0 #22303D,-3px 3px 0 #22303D,3px -3px 0 #22303D,-3px -3px 0 #22303D,0px 7px 0 #22303D,3px 6px 0 #22303D,-3px 6px 0 #22303D}
-.banner .pet{left:calc(50% - 78px);bottom:8px}
-.banner .hills{height:78px}
+.banner .pet{left:calc(56% - var(--pet)/2)}
 .home>p{margin-top:18px;font-size:18px;font-weight:800}
 .trip{display:block;width:100%;margin-top:14px;text-align:left;border:2.5px solid var(--edge);border-radius:24px;box-shadow:0 4px 0 var(--edge);overflow:hidden}
 .trip .sign-in{display:grid;gap:2px;padding:13px 17px 15px}
@@ -298,6 +314,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
   .tabs button[aria-selected=true] .art,.sign .wxi,.scene .wxi{filter:none}
   .tabs button[aria-selected=false] .art{opacity:.88}
 }
-@media (min-width:640px){.sign h2{font-size:31px}.sign-in{padding:16px 24px 22px}.scene{height:140px}.stop,.sunrow{grid-template-columns:62px 42px minmax(0,1fr)}.stops::before{left:82px}.stops::after{left:87.5px}}
-@media (max-width:359px){.sign .eta b{font-size:43px}.go{grid-template-columns:1fr}.tile b{font-size:26px}.sign h2{font-size:23px}}
+@media (min-width:640px){.sign h2{font-size:31px}.sign-in{padding:16px 24px 22px}.scene{--pet:182px}.stop,.sunrow{grid-template-columns:62px 42px minmax(0,1fr)}.stops::before{left:82px}.stops::after{left:87.5px}}
+@media (max-height:600px){.hero .scene{--pet:126px}}
+@media (max-width:359px){.hero .scene{--pet:122px}.say{font-size:13.5px;padding:3px 10px 4px}.sign .eta b{font-size:43px}.go{grid-template-columns:1fr}.tile b{font-size:26px}.sign h2{font-size:23px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -1,86 +1,11 @@
-// 插畫：騎車夥伴、天氣小臉、停靠點貼紙。全部是手寫 SVG，沒有外部圖檔
+// 插畫：天氣小臉、停靠點貼紙。騎車夥伴在 rider.js。全部是手寫 SVG，沒有外部圖檔
 const K = '#24313E', RED = '#FF6B57', SUN = '#FFC93C', SKY = '#8FD6F2', MINT = '#7EDCB5', PINK = '#FF9FB2', BLUE = '#3E9BEA';
 
-function svg(box, body, size, cls = '') {
+export function svg(box, body, size, cls = '') {
   const t = document.createElement('template'), [w, hgt] = box.split(' ').slice(2).map(Number);
   t.innerHTML = `<svg viewBox="${box}" width="${size}" height="${Math.round(size * hgt / w)}" class="art ${cls}" aria-hidden="true" fill="none" stroke="${K}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
   return t.content.firstChild;
 }
-
-/* ---------- 騎車夥伴：柴犬、貓咪、兔子 ---------- */
-export const PETS = { dog: '柴犬', cat: '貓咪', rabbit: '兔子' };
-const tail = (d, color) => `<path d="${d}" stroke="${K}" stroke-width="10.500"/><path d="${d}" stroke="${color}" stroke-width="6"/>`;
-const LOOK = {
-  dog: {
-    fur: '#F2A24C', limb: '#F6B871', cream: '#FFF3E2', helmet: BLUE, tail: tail('M48 84q-15 2-14-9q1-8 8-7', '#F6B871'),
-    ears: '<path d="M43 25L40 3q-.500-5 4-3l19 9z" fill="#F2A24C" stroke-width="2.600"/><path d="M95 25l3-22q.500-5-4-3L75 9z" fill="#F2A24C" stroke-width="2.600"/><path d="M46.500 15L45 5.500l8.500 4zM91.500 15L93 5.500l-8.500 4z" fill="#FFD9C2" stroke="none"/>',
-    mask: '<path d="M42 40q9-4 15 1.500 5 3.500 9-1 6-4.500 13 0 4 4.500 9 1 5-5.500 8.500-1.500Q92 57 69 57T42 40z" fill="#FFF3E2" stroke="none"/><path d="M59 31.500q2.500-2 5 0M80 31.500q2.500-2 5 0" stroke="#FFF3E2" stroke-width="3.200"/>',
-    nose: `<ellipse cx="73" cy="42.500" rx="4.600" ry="3.300" fill="${K}" stroke="none"/><path d="M71.500 41.300h1.600" stroke="#fff" stroke-width="1.300"/>`,
-  },
-  cat: {
-    fur: '#A9B7C6', limb: '#BECAD6', cream: '#FFFFFF', helmet: SUN, tail: tail('M48 84q-18 3-17-12q0-8-6-10', '#A9B7C6'),
-    ears: '<path d="M42 27L40.500 5q0-4.500 4-2.500L63 10z" fill="#A9B7C6" stroke-width="2.600"/><path d="M96 27l1.500-22q0-4.500-4-2.500L75 10z" fill="#A9B7C6" stroke-width="2.600"/><path d="M45.500 18L44.700 8l9.300 4.500zM92.500 18l.800-10-9.300 4.500z" fill="#FF9FB2" stroke="none"/>',
-    mask: '<path d="M43 36h6M42.500 41h5M95 36h-5.500M95.500 41H91" stroke="#6E7F92" stroke-width="2.400"/><path d="M73 41.500c-5-1.500-11 1-11 5.500 0 5 6 7 11 5 5 2 11 0 11-5 0-4.500-6-7-11-5.500z" fill="#fff" stroke="none"/>',
-    nose: `<path d="M70.500 41.800h5l-2.500 3z" fill="#FF8FA3" stroke-width="1.700"/><path d="M58 45.500l-12-1.500M58 49l-11 2.500M88 45.500l10-1.500M88 49l9.500 2.500" stroke-width="1.500"/>`,
-  },
-  rabbit: {
-    fur: '#FFFFFF', limb: '#EEF3F8', cream: '#FFE3E8', helmet: '#B9A7F0', tail: `<circle cx="42" cy="83" r="7.500" fill="#fff"/>`,
-    ears: '<path d="M49 14C41-1 41-16 48-17s11 12 10 27z" fill="#fff" stroke-width="2.600"/><path d="M80 10c0-15 5-28 12-26s4 16-3 30z" fill="#fff" stroke-width="2.600"/><path d="M50.500 6c-3-8-3-16-1.500-16.500s4 8 4 16zM84.500 5c0-8 3-16 5-15.500s.500 9-2 16z" fill="#FF9FB2" stroke="none"/>',
-    mask: '<path d="M73 42c-4-1.500-10 1-10 5s6 6 10 4.500c4 1.500 10-.500 10-4.500s-6-6.500-10-5z" fill="#FFF1F3" stroke="none"/>',
-    nose: `<path d="M70.700 42h4.600l-2.300 2.700z" fill="#FF8FA3" stroke-width="1.700"/><path d="M71 49.500h4v3.200h-4zM73 49.500v3" fill="#fff" stroke-width="1.500"/>`,
-  },
-};
-let pet = 'dog';
-export const usePet = id => { if (LOOK[id]) pet = id; };
-export const petNow = () => pet;
-
-const EYES = {
-  open: `<g stroke="none"><ellipse cx="61.500" cy="37" rx="3.200" ry="4" fill="${K}"/><ellipse cx="83" cy="37" rx="3.200" ry="4" fill="${K}"/><circle cx="62.700" cy="35.400" r="1.300" fill="#fff"/><circle cx="84.200" cy="35.400" r="1.300" fill="#fff"/></g>`,
-  happy: '<path d="M57.500 38.500q4-5.500 8 0M79 38.500q4-5.500 8 0" stroke-width="2.700"/>',
-  sleep: '<path d="M57.500 36.500q4 4 8 0M79 36.500q4 4 8 0" stroke-width="2.700"/>',
-};
-const SKULL = 'M41 32a28 25 0 0 0 56 0a28 27 0 0 0-56 0z';
-const head = (mood, p) => `${p.ears}
-  <path d="${SKULL}" fill="${p.fur}" stroke="none"/>${p.mask}<path d="${SKULL}" stroke-width="2.600"/>
-  <path d="M40 30a28 26 0 0 1 58 0q-29-7-58 0z" fill="${p.helmet}" stroke-width="2.600"/>
-  <path d="M62 6.500q8-2 14 0l1.500 18.600q-8.500-1-17 0z" fill="#fff" stroke="none"/>
-  <path d="M40 30q29-7 58 0" stroke-width="2.600"/>
-  <g stroke="none" fill="${PINK}"><ellipse cx="52.500" cy="45.500" rx="4" ry="3"/><ellipse cx="88" cy="45.500" rx="3" ry="2.800"/></g>
-  ${mood === 'happy' ? '<path d="M70.500 49.500q2.500 6.500 5 0z" fill="#FF7A8A" stroke-width="1.700"/>' : ''}
-  <path d="M68.500 48q2.300 3 4.500 0q2.300 3 4.500 0" stroke-width="2"/>
-  ${p.nose}${EYES[mood] || EYES.open}`;
-const wheel = (x, y) => `<g class="wheel" style="transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="17" fill="${K}"/><circle cx="${x}" cy="${y}" r="9.500" fill="#EAF1F5"/><path d="M${x} ${y - 8}v16M${x - 8} ${y}h16" stroke="#9FB0BD" stroke-width="2.400"/><circle cx="${x}" cy="${y}" r="3.200" fill="${SUN}" stroke="none"/></g>`;
-
-// mood：open 騎車、happy 停留、sleep 休息；arm：hold 握把、wave 招手
-export function rider({ size = 120, mood = 'open', arm = 'hold', night = false, as = pet } = {}) {
-  const p = LOOK[as];
-  return svg('0 0 156 128', `
-    ${night ? '<path d="M130 78l26-16v44z" fill="#FFF3B0" stroke="none" opacity=".85"/>' : ''}
-    ${wheel(34, 108)}${wheel(122, 108)}
-    <path d="M108 72l14 36" stroke="${K}" stroke-width="9"/><path d="M108 72l14 36" stroke="#C9D5DD" stroke-width="4.500"/>
-    <path d="M24 106l34-6" stroke="${K}" stroke-width="10"/><path d="M24 106l34-6" stroke="#C9D5DD" stroke-width="5.500"/>
-    <path d="M20 76q18-4 30 4q12 3 22-6q12-12 34-8q18 3 22 16q-8 10-18 14q-6 12-24 14q-20 3-34-6q-12-4-14-14q-12-4-18-14z" fill="${RED}" stroke-width="2.600"/>
-    <path d="M70 78q14-10 34-6" stroke="#FFB3A6" stroke-width="3.400"/>
-    <path d="M62 100q14 6 30-2" stroke="${K}" stroke-width="2.400" opacity=".35"/>
-    <path d="M106 66q4-16 12-20q6 10 5 24z" fill="${SKY}" opacity=".9"/>
-    <circle cx="128" cy="80" r="6.500" fill="#FFF3B0"/>
-    <rect x="2" y="54" width="28" height="23" rx="7" fill="${SUN}" stroke-width="2.600"/><path d="M2 64h28M13 64v4h6v-4" stroke-width="2.200"/>
-    ${p.tail}
-    <path d="M44 60q-14-7-25 1q9 1.500 10 8q8-6 16-3z" class="scarf" fill="${MINT}"/>
-    <path d="M46 62q-6 16 2 24q18 8 30-2q6-14-4-26z" fill="${p.fur}" stroke-width="2.600"/>
-    <path d="M57 67q9 12 19-1z" fill="${p.cream}" stroke="none"/>
-    <path d="M58 86q12 4 22 12" stroke="${K}" stroke-width="15"/><path d="M58 86q12 4 22 12" stroke="${p.limb}" stroke-width="10"/>
-    <path d="M78 104h12" stroke="${K}" stroke-width="11"/><path d="M78 104h12" stroke="#8A5A3C" stroke-width="6.500"/>
-    <path d="M44 57q24 9 44-1q2 7-4 9q-18 6-36 1q-5-3-4-9z" fill="${MINT}"/>
-    ${head(mood, p)}
-    ${arm === 'wave'
-      ? `<g class="arm" style="transform-origin:78px 68px"><path d="M78 68q18 0 26-20" stroke="${K}" stroke-width="14"/><path d="M78 68q18 0 26-20" stroke="${p.limb}" stroke-width="9"/><circle cx="105" cy="45" r="6.500" fill="${p.cream}"/></g>`
-      : `<path d="M58 82q24 6 46-15" stroke="${K}" stroke-width="13"/><path d="M58 82q24 6 46-15" stroke="${p.limb}" stroke-width="8"/><circle cx="106" cy="65" r="6" fill="${p.cream}"/>`}
-    ${mood === 'sleep' ? `<g fill="${K}" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="system-ui" font-weight="800"><text x="103" y="24" font-size="15">z</text><text x="114" y="13" font-size="19">Z</text></g>` : ''}
-  `, size, 'rider');
-}
-// 只有頭：地圖上的位置、時間軸的下一站、APP 圖示
-export const face = (size = 34, mood = 'open', as = pet) => svg('36 -6 66 66', head(mood, LOOK[as]), size, 'face');
 
 /* ---------- 天氣小臉 ---------- */
 const smile = (x, y, k = 1) => `<g stroke="none" fill="${K}"><circle cx="${x - 4.500 * k}" cy="${y}" r="${1.700 * k}"/><circle cx="${x + 4.500 * k}" cy="${y}" r="${1.700 * k}"/></g><path d="M${x - 2.400 * k} ${y + 2.600 * k}q${2.400 * k} ${2.600 * k} ${4.800 * k} 0" stroke-width="${1.700 * k}"/><g stroke="none" fill="${PINK}"><circle cx="${x - 7.800 * k}" cy="${y + 2.800 * k}" r="${1.700 * k}"/><circle cx="${x + 7.800 * k}" cy="${y + 2.800 * k}" r="${1.700 * k}"/></g>`;

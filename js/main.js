@@ -5,11 +5,12 @@ import * as W from './weather.js';
 import * as C from './charts.js';
 import * as K from './links.js';
 import * as A from './art.js';
+import * as R from './rider.js';
 import * as Scene from './scene.js';
 
 const app = document.getElementById('app');
 const S = { trip: null, d: null, tab: 'plan', wx: {}, off: false, alerts: null, gps: null, watch: null, map: null, refs: null, run: {}, loaded: 0, fetched: 0, chat: 0, tick: 0 };
-A.usePet(store.get('pet', 'dog'));
+R.pick({ pet: store.get('pet'), bike: store.get('bike'), paint: store.get('paint') });
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ERR = { missing: '找不到這個行程，可能已經移除，請跟主揪要新的連結。', code: '連結裡的代碼不對，請重新點一次分享連結。', offline: '現在沒有網路，這支手機也還沒存過這個行程。' };
@@ -114,7 +115,7 @@ const tel = p => p.tel && h('a.btn', { href: 'tel:' + p.tel.replace(/[^\d+]/g, '
 function stopRow(p) {
   const r = { time: h('time.t'), wx: h('div.line'), late: h('div') };
   r.nav = h('a.btn', { target: '_blank', rel: 'noopener' }, icon('nav', 18), '導航');
-  r.li = h('li.stop', { class: p.k || '' }, r.time, h('span.node', null, A.pic(A.kindOf(p), p.k === 'pass' ? 19 : 25), A.face(32)), h('div.card', null,
+  r.li = h('li.stop', { class: p.k || '' }, r.time, h('span.node', null, A.pic(A.kindOf(p), p.k === 'pass' ? 19 : 25), R.face(34)), h('div.card', null,
     h('h4', null, p.n, p.tag ? h('span.tag', null, p.tag) : null), r.wx, r.late,
     p.d ? h('p', null, p.d) : null, p.addr && p.k !== 'pass' ? h('p.addr', null, p.addr) : null,
     p.lat && p.k !== 'warn' ? h('div.acts', null, r.nav, ext(K.placeLink(p), 'btn', icon('pin', 18), '地圖'), tel(p)) : null));
@@ -161,8 +162,8 @@ function chat(d, st, x, sky) {
   if (x?.a <= 12) o.push('好冷，外套拉好');
   if (sky === 'night') o.push('天黑了，開大燈慢慢騎');
   if (st.kind === 'stay') return [...o, { food: '吃飽再上路', fuel: '油加滿了嗎？', rest: '喝口水，動一動' }[kind] || '拍張照再出發', '上過廁所了嗎？'];
-  if ((S.run.lag ?? manual(d).m) >= 15) o.push('晚一點沒關係，安全第一');
-  return [...o, { food: '肚子餓了，快到了', fuel: '下一站記得加油', bed: '快到旅館了，加油' }[kind] || '保持車距，慢慢騎', '風景好美，停車再拍喔'];
+  if ((S.run.lag ?? manual(d).m) >= 15) o.push('晚到沒關係，安全第一');
+  return [...o, { food: '肚子餓了，快到了', fuel: '下一站，記得加油', bed: '快到旅館了，加油' }[kind] || '保持車距，慢慢騎', '風景好美，停車再拍喔'];
 }
 
 function signBody(d, st) {
@@ -294,11 +295,21 @@ async function share() {
 }
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('連結已複製，貼到 LINE 就能分享'); } catch { prompt('複製這個連結', text); } }
 
+// 選夥伴、車型、車色：存在這支手機，選了馬上換
+function riderBox() {
+  const box = h('section.box');
+  const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { store.set(key, id); R.pick({ [key]: id }); draw(); } }, art(id, id === on), key === 'paint' ? null : name))); };
+  const draw = () => box.replaceChildren(h('h3', null, '選騎車夥伴'), h('p.note', { style: 'margin:0 0 12px' }, '挑一台最像你的車。會出現在行程、地圖和首頁，只影響這支手機。'),
+    Scene.garage(), row('pet', R.PETS, (id, on) => R.face(56, on ? 'happy' : 'open', { pet: id })), row('bike', R.BIKES, id => R.rider({ size: 92, bike: id })),
+    row('paint', R.PAINTS, id => h('i', { style: { '--a': R.PAINTS[id][0], '--b': R.PAINTS[id][1] } })));
+  draw();
+  return box;
+}
+
 function prep() {
   const t = S.trip, key = `check.${t.id}`, done = store.get(key, {}), all = t.days.flatMap(d => d.stops), qr = h('div');
   const total = t.check.reduce((a, g) => a + g[1].length, 0), count = h('span.status'), tally = () => { const n = Object.values(store.get(key, {})).filter(Boolean).length; count.textContent = `${n}/${total}`; };
   tally();
-  const choose = id => { store.set('pet', id); A.usePet(id); view(true); };
   const showQr = () => {
     if (qr.firstChild) return qr.replaceChildren();
     const draw = () => { const q = window.qrcode(0, 'M'); q.addData(K.shareUrl(t)); q.make(); const box = h('div.qr'); box.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); qr.replaceChildren(box, h('p.note', null, '車友用手機相機掃描就能打開。')); };
@@ -313,8 +324,7 @@ function prep() {
       h('div.grid2', null, ext(K.googleCal(t), 'btn', icon('cal', 18), 'Google 日曆'), h('button.btn', { type: 'button', onclick: () => K.download(`${t.title}.ics`, K.ics(t), 'text/calendar') }, icon('cal', 18), '手機行事曆'), h('button.btn', { type: 'button', onclick: () => K.download(`${t.title}.gpx`, K.gpx(t), 'application/gpx+xml') }, icon('file', 18), 'GPX 路線檔')),
       standalone ? null : installer ? h('button.btn.big.solid', { type: 'button', style: 'margin-top:10px', onclick: () => installer.prompt() }, '安裝到手機桌面') : h('p.note', null, iOS ? '放到桌面：用 Safari 打開，點下方的分享鈕，選「加入主畫面」。' : '放到桌面：點瀏覽器右上角選單，選「加到主畫面」或「安裝應用程式」。'),
       h('p.note', null, '打開過一次之後，沒訊號也能看行程。地圖和天氣要有網路。')),
-    h('section.box', null, h('h3', null, '選騎車夥伴'), h('p.note', { style: 'margin:0' }, '會出現在行程、地圖和首頁，只影響這支手機。'),
-      h('div.pets', null, Object.entries(A.PETS).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === A.petNow()), onclick: () => choose(id) }, A.face(58, id === A.petNow() ? 'happy' : 'open', id), name)))),
+    riderBox(),
     discord(),
     h('section.box', null, h('h3', null, '緊急電話'), h('div.grid2', null, (t.sos || [['119 救護', '119'], ['110 報案', '110']]).map(([name, no]) => h('a.btn', { href: 'tel:' + no }, icon('phone', 18), name)))),
     h('p.note', null, `行程資料 ${hm(tz(), Date.parse(t.built))} 更新（${md(dateIn(tz(), Date.parse(t.built)))}）。天氣與海拔 Open-Meteo，路線 BRouter 與 OpenStreetMap${t.region === 'tw' ? '，地圖國土測繪中心' : ''}。海拔是地形資料推估，可能差幾公尺。`));
