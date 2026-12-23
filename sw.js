@@ -1,8 +1,7 @@
 // 離線可看：程式檔存在手機，行程檔先抓新的、沒網路才用舊的
-const VERSION = '0b700fd385';
+const VERSION = '2cdd0bf1ef';
 const SHELL = 'shell-' + VERSION;
-const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js',
-  'fonts/barlow-condensed-500.woff2', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2',
+const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/scene.js',
   'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/qrcode.js', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -16,11 +15,20 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.method !== 'GET') return;
+  if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return e.respondWith(font(e.request));
+  if (u.origin !== location.origin) return;
   if (u.pathname.includes('/t/')) return e.respondWith(freshFirst(e.request));
   const key = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith(caches.open(SHELL).then(c => c.match(key, { ignoreSearch: true })).then(hit => hit || fetch(e.request)));
 });
+async function font(req) {   // 字型檔不會變，存過就用存的
+  const c = await caches.open('fonts'), old = await c.match(req.url, { ignoreVary: true });
+  if (old) return old;
+  const r = await fetch(req);
+  if (r.ok) c.put(req.url, r.clone());
+  return r;
+}
 async function freshFirst(req) {
   const c = await caches.open('trips'), old = await c.match(req, { ignoreSearch: true });
   const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; });

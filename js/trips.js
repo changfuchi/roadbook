@@ -10,7 +10,11 @@ export function parseLink(text) {
   return m ? { id: m[1], code: m[2].toUpperCase(), day: m[3] } : null;
 }
 export const saved = () => store.get('trips', {});
-export function forget(id) { const t = saved(); delete t[id]; store.set('trips', t); store.del('k.' + id); }
+export function forget(id) {
+  const t = saved(); delete t[id]; store.set('trips', t); store.del('k.' + id);
+  if (window.caches) caches.open('trips').then(c => c.delete(`t/${id}.json`)).catch(() => {});
+}
+export function markGone(id) { const t = saved(); if (t[id]) { t[id].gone = true; store.set('trips', t); } }
 
 async function keyFor(id, code, box) {
   const c = store.get('k.' + id);

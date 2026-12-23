@@ -1,5 +1,6 @@
 // 路線地圖：台灣用國土測繪中心電子地圖，其他地區用 OpenStreetMap
 import { h, icon } from './util.js';
+import * as A from './art.js';
 
 let lib;
 function leaflet() {
@@ -18,7 +19,7 @@ export async function mount(el, trip, day, { onPick, onLocate }) {
   if (!el.isConnected) return null;
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const map = L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: .5 });
-  map.attributionControl.setPrefix(false);
+  map.attributionControl.setPrefix(false).setPosition('topleft');
   const t = TILE[trip.region] || TILE.other;
   L.tileLayer(t[0], t[1]).addTo(map);
   for (const d of trip.days) if (d !== day) L.polyline(d.path, { color: css('--muted'), weight: 3, opacity: .45, interactive: false }).addTo(map);
@@ -30,10 +31,10 @@ export async function mount(el, trip, day, { onPick, onLocate }) {
     if (!p.lat) continue;
     const main = p.goal || p.k === 'opt';
     if (main) n++;
-    const m = L.marker([p.lat, p.lon], { title: p.n, alt: p.n, riseOnHover: true, zIndexOffset: main ? 500 : 0, icon: L.divIcon({ className: '', iconSize: main ? [30, 30] : [14, 14], html: `<span class="pin ${main ? '' : 'sm'} ${p.k || ''}">${main ? n : ''}</span>` }) }).addTo(map);
+    const m = L.marker([p.lat, p.lon], { title: p.n, alt: p.n, riseOnHover: true, zIndexOffset: main ? 500 : 0, icon: L.divIcon({ className: '', iconSize: main ? [40, 40] : [16, 16], html: `<span class="pin ${main ? '' : 'sm'} ${p.k || ''}">${main ? A.pic(A.kindOf(p), 25).outerHTML + `<b>${n}</b>` : ''}</span>` }) }).addTo(map);
     m.on('click', () => onPick(p)); pins.set(p, m);
   }
-  const all = () => map.fitBounds(line.getBounds(), { paddingTopLeft: [30, 26], paddingBottomRight: [30, 190] });   // 下方留給站點卡片
+  const all = () => map.fitBounds(line.getBounds(), { paddingTopLeft: [32, 46], paddingBottomRight: [80, 206] });   // 右邊留給按鈕，下方留給站點卡片
   all();
   let dot, ring, follow = false;
   map.on('dragstart', () => { follow = false; });
@@ -44,7 +45,7 @@ export async function mount(el, trip, day, { onPick, onLocate }) {
       const at = [g.lat, g.lon];
       if (!dot) {
         ring = L.circle(at, { radius: g.acc, color: '#1a73e8', weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
-        dot = L.marker(at, { interactive: false, zIndexOffset: 900, icon: L.divIcon({ className: '', iconSize: [20, 20], html: '<span class="medot"></span>' }) }).addTo(map);
+        dot = L.marker(at, { interactive: false, zIndexOffset: 900, icon: L.divIcon({ className: '', iconSize: [46, 44], html: `<span class="medot">${A.face(46).outerHTML}</span>` }) }).addTo(map);
       }
       dot.setLatLng(at); ring.setLatLng(at).setRadius(g.acc);
       if (follow) map.setView(at, Math.max(map.getZoom(), 13));
