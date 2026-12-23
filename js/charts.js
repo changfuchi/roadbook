@@ -1,5 +1,5 @@
 // 圖表：海拔剖面、氣溫折線、降雨與陣風長條。全部是可點、可滑的 SVG
-import { h, s } from './util.js';
+import { h, s, along } from './util.js';
 
 // 依容器寬度重畫
 function auto(cls, label, draw) {
@@ -49,12 +49,12 @@ export function elevation(d, goals, hereKm) {
       s('line', { class: 'base', x1: m.l, x2: w - m.r, y1: H - m.b, y2: H - m.b }),
       s('path', { class: 'ln', d: path(pts) }),
       goals.map(p => { const i = P.reduce((b, q, n) => (Math.abs(q[0] - p.km) < Math.abs(P[b][0] - p.km) ? n : b), 0); return s('circle', { class: 'mk', cx: X(p.km), cy: Y(P[i][2]), r: 4 }); }),
-      hereKm != null ? s('g', null, s('line', { class: 'here', x1: X(hereKm), x2: X(hereKm), y1: m.t - 8, y2: H - m.b })) : null,
-      s('text', { class: 'val', x: Math.max(m.l, Math.min(w - m.r, px)), y: Y(peak[2]) - 7, 'text-anchor': px < 50 ? 'start' : px > w - 50 ? 'end' : 'middle' }, `最高 ${d.max} m`),
+      hereKm != null ? s('g', null, s('line', { class: 'here', x1: X(hereKm), x2: X(hereKm), y1: m.t - 8, y2: H - m.b }), d.ele ? s('circle', { class: 'me', cx: X(hereKm), cy: Y(along(d.cum, d.ele, hereKm)), r: 6 }) : null) : null,
+      s('text', { class: 'val', x: Math.max(m.l, Math.min(w - m.r, px)), y: Y(peak[2]) - 7, 'text-anchor': px < 60 ? 'start' : px > w - 60 ? 'end' : 'middle' }, `最高 ${d.max.toLocaleString()} 公尺`),
       s('text', { class: 'ax', x: m.l, y: H - 4 }, '0 km'), s('text', { class: 'ax', x: w - m.r, y: H - 4, 'text-anchor': 'end' }, `${d.km} km`));
     hover(svg, box, tip, P.map(p => X(p[0])), w, H, m, i => {
       const near = goals.find(g => Math.abs(g.km - P[i][0]) < d.km / 60);
-      return { dots: [s('circle', { cx: X(P[i][0]), cy: Y(P[i][2]), r: 5 })], tip: [h('b.t', null, `${P[i][2]} m`), h('span', null, `${Math.round(P[i][0])} km${near ? '・' + near.n : ''}`)] };
+      return { dots: [s('circle', { cx: X(P[i][0]), cy: Y(P[i][2]), r: 5 })], tip: [h('b.t', null, `${P[i][2].toLocaleString()} 公尺`), h('span', null, `${Math.round(P[i][0])} km${near ? '・' + near.n : ''}`)] };
     });
     return svg;
   });

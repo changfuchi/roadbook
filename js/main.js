@@ -1,5 +1,5 @@
 // 路書主程式：首頁、行程、地圖、天氣、準備
-import { h, s, icon, store, toast, now, setClock, simulated, dateIn, hm, md, weekday, addDays, dayDiff, span, onLine } from './util.js';
+import { h, s, icon, store, toast, now, setClock, simulated, dateIn, hm, md, weekday, addDays, dayDiff, span, onLine, along } from './util.js';
 import * as T from './trips.js';
 import * as W from './weather.js';
 import * as C from './charts.js';
@@ -13,6 +13,7 @@ const ERR = { missing: '找不到這個行程，可能已經移除，請跟主�
 const R0 = Math.round, wxNow = p => S.wx[S.d.date]?.now?.[p.id], tz = () => S.trip.tz;
 
 /* ---------- 時間、位置、延誤 ---------- */
+const dates = (a, b, wd) => [...new Set([a, b])].map(x => md(x) + (wd ? `（${weekday(x)}）` : '')).join('–');   // 單日行程只寫一個日期
 const onRoute = d => d.stops.filter(p => p.lat && !p.offroute && p.k !== 'opt' && p.km != null);
 const manual = d => store.get(`delay.${S.trip.id}.${d.date}`, { m: 0, from: 0 });
 function shiftOf(p) {
@@ -43,7 +44,7 @@ function locate(d) {
   let due;
   if (here) due = Math.max(here.ts, Math.min(here.te, t));
   else { const i = on.findIndex(p => p.km > r.km), a = on[Math.max(0, i - 1)], b = on[i] || on.at(-1); due = a.te + (b.ts - a.te) * (b.km > a.km ? (r.km - a.km) / (b.km - a.km) : 1); }
-  S.run = { km: r.km, lag: R0((t - due) / 6e4) };
+  S.run = { km: r.km, lag: R0((t - due) / 6e4), alt: d.ele && r.off < .5 ? R0(along(d.cum, d.ele, r.km)) : null };
 }
 const started = d => now() >= d.stops[0].ts;
 const kmNow = d => (S.run.km ?? (started(d) ? plannedKm(d) : 0));
@@ -66,7 +67,8 @@ function setGps(on) {
   }, e => { toast(e.code === 1 ? '沒有定位權限，請到手機設定開啟' : '暫時抓不到位置'); if (e.code === 1) { S.watch = null; update(); } }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
 }
 
-/* ---------- 天氣文字 ---------- */
+/* ---------- 天氣與海拔文字 ---------- */
+const meters = v => `${v.toLocaleString()} 公尺`;
 function wxLine(p, big) {
   if (!p.lat) return [];
   const n = wxNow(p), a = W.onArrival(S.wx[S.d.date], p, eta(p), tz()), o = [];
@@ -77,7 +79,7 @@ function wxLine(p, big) {
     if (big && n) o.push(h('span', null, icon('wind', 16), `陣風 ${W.gale(n.g)} 級`));
     if (a) o.push(h('span', null, `往年同期 ${a.lo}–${a.hi}°`));
   }
-  if (p.alt >= 100) o.push(h('span', null, icon('up', 16), `${p.alt.toLocaleString()} m`));
+  if (p.alt != null) o.push(h('span', null, `海拔 ${meters(p.alt)}`));
   return o;
 }
 
@@ -113,11 +115,11 @@ const listBox = (title, items) => items?.length ? h('section.box', null, h('h3',
 const discord = () => S.trip.discord ? h('section.box', null, h('h3', null, '車隊語音'), h('p.note', { style: 'margin:0 0 10px' }, S.trip.discordNote), ext(S.trip.discord, 'btn big', icon('talk'), '加入 Discord 語音頻道')) : null;
 
 function plan() {
-  const d = S.d, r = S.refs = { sign: h('section.sign', { 'aria-label': '下一站' }), ctl: h('div'), alert: h('div'), rows: new Map() };
-  const goals = d.stops.filter(p => p.goal && !p.offroute);
+  const d = S.d, r = S.refs = { sign: h('section.sign', { 'aria-label': '下一站' }), ctl: h('div'), alert: h('div'), elev: h('div'), rows: new Map() };
   const el = h('div.wrap', null, r.sign, r.ctl, r.alert,
     h('section.facts', null, h('h2', null, d.title), h('p', null, d.route),
-      h('div.shields', null, d.roads.map(shield), h('span.km', null, h('b.t', null, d.km), ' 公里')), C.elevation(d, goals)),
+      h('div.shields', null, d.roads.map(shield), h('span.km', null, h('b.t', null, d.km), ' 公里')),
+      h('p.cap', null, h('b', null, '沿路海拔'), h('span', null, '按著圖左右滑，看每一點幾公尺')), r.elev),
     d.segs.map(g => segment(g, d)), listBox('判斷點與備案', d.judge), listBox('注意事項', [...d.notes, ...S.trip.rules]), discord());
   paint();
   return el;
@@ -154,6 +156,7 @@ function controls(d) {
   return [
     h('div.grp', null, lag == null ? h('button', { type: 'button', 'aria-label': '提早 10 分', onclick: () => bump(-10) }, '−10') : null, h('span', null, lag == null ? word : `定位：${word}`), lag == null ? h('button', { type: 'button', 'aria-label': '延後 10 分', onclick: () => bump(10) }, '+10') : null),
     h('button.btn', { type: 'button', class: S.watch != null ? 'on' : '', 'aria-pressed': String(S.watch != null), onclick: () => setGps(S.watch == null) }, icon('me', 18), S.watch == null ? '開定位' : S.gps ? '定位中' : '定位中…'),
+    S.run.alt != null ? h('div.grp', null, h('span', null, `目前海拔 ${meters(S.run.alt)}`)) : null,
     st.next ? ext(K.lineLink(`${hm(tz(), now())} 回報：下一站 ${st.next.n}，預計 ${hm(tz(), eta(st.next))} 到（${word}）`), 'btn', icon('share', 18), '回報到 LINE') : null,
   ];
 }
@@ -166,6 +169,8 @@ function paint() {
   locate(d);
   const st = status(d), t = now(), live = dateIn(tz(), t) >= d.date, km = S.run.km;
   r.sign.replaceChildren(h('div.sign-in', null, signBody(d, st)));
+  const here = live && started(d) && st.kind !== 'done' ? R0(kmNow(d)) : null;
+  if (here !== r.here) { r.here = here; r.elev.replaceChildren(C.elevation(d, d.stops.filter(p => p.goal && !p.offroute), here)); }
   const c = controls(d); r.ctl.className = c.length ? 'ctl' : ''; r.ctl.replaceChildren(...c.filter(Boolean));
   const near = dayDiff(dateIn(tz(), t), d.date), al = near <= 1 && near >= 0 ? W.alertsFor(S.alerts, d) : [];
   r.alert.replaceChildren(...[
@@ -184,6 +189,10 @@ function paint() {
 }
 
 /* ---------- 天氣頁 ---------- */
+const SITES = {
+  tw: [['氣象署雷達', 'https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html'], ['公路局即時路況', 'https://168.thb.gov.tw/']],
+  jp: [['氣象廳雷達', 'https://www.jma.go.jp/bosai/nowc/'], ['日本道路交通情報', 'https://www.jartic.or.jp/']],
+};
 function weather() {
   const d = S.d, w = S.wx[d.date], pts = d.stops.filter(p => p.lat && !p.offroute);
   const rows = pts.map(p => {
@@ -207,11 +216,11 @@ function weather() {
       fc ? C.temperature(rows, { key: 't', name: '到站氣溫' }, { key: 'a', name: '體感' }) : C.temperature(rows, { key: 'now', name: '現在氣溫' }, { key: 'ct', lo: 'clo', hi: 'chi', name: '往年同期' }),
       h('p.sub', null, fc ? '到站時的降雨機率' : '往年這幾天、這個時段下過雨的比例'), C.columns(rows, { key: 'r', cls: 'rainc', name: '降雨機率', min: 40, steps: [40, 60, 80, 100], unit: '%', fmt: v => `${v}%` }),
       h('p.sub', null, fc ? '到站時的陣風' : '往年這個時段的平均陣風'), C.columns(rows, { key: 'g', cls: 'gust', name: '陣風', min: 10, steps: [10, 12], unit: '級', fmt: v => `${v} 級`, ref: { v: 8, name: '8 級：強風特報標準' } })) : null,
-    h('section.box', null, h('h3', null, '各站天氣'), h('table', null, h('thead', null, h('tr', null, h('th', null, '到站'), h('th.nm', null, '地點'), h('th', null, '現在'), h('th', null, fc ? '預報' : '往年'), h('th', null, '雨'), h('th', null, '陣風'))),
-      h('tbody', null, rows.map(r => h('tr', null, h('td.t', null, r.hm), h('td.nm', null, r.n.replace('7-ELEVEN ', '7-11 '), ' ', h('em', null, `${r.p.alt.toLocaleString()} m`)), h('td.t', null, r.now == null ? '–' : `${R0(r.now)}°`), h('td.t', null, fc ? `${R0(r.t)}°` : `${r.ct}°`), h('td.t', null, `${r.r}%`), h('td.t', null, r.g))))), h('p.note', null, '陣風單位是風級。')),
-    h('section.box.alert', null, h('h3', null, '經過縣市的示警'), al.length ? h('ul', null, al.map(a => h('li', null, h('b.k', null, a.kind), a.text, h('p.note', { style: 'margin:2px 0 0' }, `${a.src}・${a.time}`)))) : h('p.note', { style: 'margin:0' }, S.alerts ? `目前沒有影響這天路線的示警（${S.alerts.updated} 更新）。` : '暫時讀不到示警資料。')),
-    h('div.grid2', null, ext('https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html', 'btn', '氣象署雷達'), ext('https://168.thb.gov.tw/', 'btn', '公路局即時路況'), h('button.btn', { type: 'button', onclick: e => { e.currentTarget.disabled = true; refresh(true); } }, icon('refresh', 18), '重新整理')),
-    h('p.note', null, '天氣是 Open-Meteo 的模式推估，不是測站實測，山區可能差幾度。示警來自國家災害防救科技中心，約每 30 分鐘更新。'));
+    h('section.box', null, h('h3', null, '各站天氣'), h('table', null, h('thead', null, h('tr', null, h('th', null, '到站'), h('th.nm', null, '地點・海拔'), h('th', null, '現在'), h('th', null, fc ? '預報' : '往年'), h('th', null, '雨'), h('th', null, '陣風'))),
+      h('tbody', null, rows.map(r => h('tr', null, h('td.t', null, r.hm), h('td.nm', null, r.n.replace('7-ELEVEN ', '7-11 '), ' ', r.p.alt == null ? null : h('em', null, meters(r.p.alt))), h('td.t', null, r.now == null ? '–' : `${R0(r.now)}°`), h('td.t', null, fc ? `${R0(r.t)}°` : `${r.ct}°`), h('td.t', null, `${r.r}%`), h('td.t', null, r.g))))), h('p.note', null, '陣風單位是風級。')),
+    S.trip.region !== 'tw' ? null : h('section.box.alert', null, h('h3', null, '經過縣市的示警'), al.length ? h('ul', null, al.map(a => h('li', null, h('b.k', null, a.kind), a.text, h('p.note', { style: 'margin:2px 0 0' }, `${a.src}・${a.time}`)))) : h('p.note', { style: 'margin:0' }, S.alerts ? `目前沒有影響這天路線的示警（${S.alerts.updated} 更新）。` : '暫時讀不到示警資料。')),
+    h('div.grid2', null, (SITES[S.trip.region] || []).map(([name, url]) => ext(url, 'btn', name)), h('button.btn', { type: 'button', onclick: e => { e.currentTarget.disabled = true; refresh(true); } }, icon('refresh', 18), '重新整理')),
+    h('p.note', null, '天氣是 Open-Meteo 的模式推估，不是測站實測，山區可能差幾度。' + (S.trip.region === 'tw' ? '示警來自國家災害防救科技中心，約每 30 分鐘更新。' : '')));
 }
 
 /* ---------- 地圖頁 ---------- */
@@ -221,7 +230,7 @@ function mapView() {
   const draw = () => {
     locate(d);
     const p = pick || status(d).next || d.stops.at(-1);
-    sheet.replaceChildren(h('h3', null, p.n), h('div.line', null, h('span', null, h('b.t', null, hm(tz(), eta(p))), p.tag ? ` ${p.tag}` : ''), wxLine(p)), h('div.acts', null, ext(K.toStop(d, p, kmNow(d)), 'btn', icon('nav', 18), '導航到這站'), ext(K.wholeDay(d, kmNow(d)), 'btn', kmNow(d) > 0 ? '導航後面全部' : '整天導航')));
+    sheet.replaceChildren(...[h('h3', null, p.n), h('div.line', null, h('span', null, h('b.t', null, hm(tz(), eta(p))), p.tag ? ` ${p.tag}` : ''), wxLine(p)), S.run.alt != null ? h('div.line', null, h('span', null, `你目前在海拔 ${meters(S.run.alt)}`)) : null, h('div.acts', null, ext(K.toStop(d, p, kmNow(d)), 'btn', icon('nav', 18), '導航到這站'), ext(K.wholeDay(d, kmNow(d)), 'btn', kmNow(d) > 0 ? '導航後面全部' : '整天導航'))].filter(Boolean));
   };
   S.refs = { sheet: draw };
   import('./map.js').then(m => m.mount(el, S.trip, d, { onPick: p => { pick = p; S.map?.focus(p); draw(); }, onLocate: () => { S.gps ? S.map.me(S.gps) : setGps(true); } }))
@@ -234,7 +243,7 @@ function mapView() {
 let installer = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; });
 async function share() {
-  const t = S.trip, url = K.shareUrl(t), text = `${t.title}（${md(t.days[0].date)}–${md(t.days.at(-1).date)}）`;
+  const t = S.trip, url = K.shareUrl(t), text = `${t.title}（${dates(t.days[0].date, t.days.at(-1).date)}）`;
   if (navigator.share) { try { await navigator.share({ title: t.title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   copy(url);
 }
@@ -253,14 +262,14 @@ function prep() {
     h('section.box', null, count, h('h3', null, '出發前確認'), t.check.map(([g, items]) => [h('h4', null, g), h('ul.check', null, items.map(x => h('li', null, h('label', null, h('input', { type: 'checkbox', checked: !!done[x], onchange: e => { const v = store.get(key, {}); v[x] = e.target.checked; store.set(key, v); tally(); } }), h('span', null, x)))))])),
     t.lodging?.length ? h('section.box', null, h('h3', null, '住宿'), h('ul', null, t.lodging.map(l => { const p = all.find(x => x.id === l.stop), d = t.days[l.day]; return h('li', null, l.status ? h('span.status', null, l.status) : null, h('b', null, `${md(d.date)} ${l.n}`), h('div.addr', null, p.addr), l.note, h('div.acts', null, ext(K.placeLink(p), 'btn', icon('pin', 18), '地圖'), tel(p))); }))) : null,
     h('section.box', null, h('h3', null, '分享給車友'), h('p.note', { style: 'margin:0' }, '拿到連結的人都能看這個行程。之後行程有改，同一個連結會自動更新。'),
-      h('div.grid2', null, h('button.btn.solid', { type: 'button', onclick: share }, icon('share', 18), '分享連結'), ext(K.lineLink(`${t.title} ${md(t.days[0].date)}–${md(t.days.at(-1).date)}\n${K.shareUrl(t)}`), 'btn', '傳到 LINE'), h('button.btn', { type: 'button', onclick: showQr }, icon('qr', 18), 'QR 碼')), qr),
+      h('div.grid2', null, h('button.btn.solid', { type: 'button', onclick: share }, icon('share', 18), '分享連結'), ext(K.lineLink(`${t.title} ${dates(t.days[0].date, t.days.at(-1).date)}\n${K.shareUrl(t)}`), 'btn', '傳到 LINE'), h('button.btn', { type: 'button', onclick: showQr }, icon('qr', 18), 'QR 碼')), qr),
     h('section.box', null, h('h3', null, '存到手機'),
       h('div.grid2', null, ext(K.googleCal(t), 'btn', icon('cal', 18), 'Google 日曆'), h('button.btn', { type: 'button', onclick: () => K.download(`${t.title}.ics`, K.ics(t), 'text/calendar') }, icon('cal', 18), '手機行事曆'), h('button.btn', { type: 'button', onclick: () => K.download(`${t.title}.gpx`, K.gpx(t), 'application/gpx+xml') }, icon('file', 18), 'GPX 路線檔')),
       standalone ? null : installer ? h('button.btn.big.solid', { type: 'button', style: 'margin-top:10px', onclick: () => installer.prompt() }, '安裝到手機桌面') : h('p.note', null, iOS ? '放到桌面：用 Safari 打開，點下方的分享鈕，選「加入主畫面」。' : '放到桌面：點瀏覽器右上角選單，選「加到主畫面」或「安裝應用程式」。'),
       h('p.note', null, '打開過一次之後，沒訊號也能看行程。地圖和天氣要有網路。')),
     discord(),
-    h('section.box', null, h('h3', null, '緊急電話'), h('div.grid2', null, h('a.btn', { href: 'tel:119' }, icon('phone', 18), '119 救護'), h('a.btn', { href: 'tel:110' }, icon('phone', 18), '110 報案'))),
-    h('p.note', null, `行程資料 ${hm(tz(), Date.parse(t.built))} 更新（${md(dateIn(tz(), Date.parse(t.built)))}）。天氣與海拔 Open-Meteo，路線 BRouter 與 OpenStreetMap，地圖國土測繪中心。`));
+    h('section.box', null, h('h3', null, '緊急電話'), h('div.grid2', null, (t.sos || [['119 救護', '119'], ['110 報案', '110']]).map(([name, no]) => h('a.btn', { href: 'tel:' + no }, icon('phone', 18), name)))),
+    h('p.note', null, `行程資料 ${hm(tz(), Date.parse(t.built))} 更新（${md(dateIn(tz(), Date.parse(t.built)))}）。天氣與海拔 Open-Meteo，路線 BRouter 與 OpenStreetMap${t.region === 'tw' ? '，地圖國土測繪中心' : ''}。海拔是地形資料推估，可能差幾公尺。`));
 }
 
 /* ---------- 外框與切換 ---------- */
@@ -328,7 +337,7 @@ function home(msg) {
   const go = () => { const l = T.parseLink(input.value); l ? show(l.id, l.code, l.day) : toast('這不是行程連結，請貼上完整網址'); };
   app.replaceChildren(h('div.wrap.home', null, h('h1', null, '路書'), h('p', null, list.length ? '你的行程' : '用車友給的分享連結打開行程。'),
     typeof msg === 'string' ? h('div.warnbar', { role: 'alert' }, icon('warn', 18), msg) : null,
-    list.map(([id, t]) => { const n = dayDiff(dateIn(t.tz, now()), t.start), over = dateIn(t.tz, now()) > t.end; return h('button.trip.sign', { type: 'button', onclick: () => show(id, t.code) }, h('div.sign-in', null, h('div.row', null, h('span', null, `${md(t.start)}（${weekday(t.start)}）–${md(t.end)}（${weekday(t.end)}）`), h('b', null, over ? '已結束' : n > 0 ? `還有 ${n} 天` : '進行中')), h('h2', null, t.title), h('div.row', null, `${t.subtitle}・${t.km.toLocaleString()} 公里`))); }),
+    list.map(([id, t]) => { const n = dayDiff(dateIn(t.tz, now()), t.start), over = dateIn(t.tz, now()) > t.end; return h('button.trip.sign', { type: 'button', onclick: () => show(id, t.code) }, h('div.sign-in', null, h('div.row', null, h('span', null, dates(t.start, t.end, true)), h('b', null, over ? '已結束' : n > 0 ? `還有 ${n} 天` : '進行中')), h('h2', null, t.title), h('div.row', null, [t.subtitle, `${t.km.toLocaleString()} 公里`].filter(Boolean).join('・')))); }),
     h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開')))));
 }
 function setGpsOff() { if (S.watch != null) navigator.geolocation.clearWatch(S.watch); S.watch = null; S.gps = null; S.run = {}; }

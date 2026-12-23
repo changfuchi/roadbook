@@ -8,7 +8,7 @@ export const placeLink = p => `https://www.google.com/maps/search/?api=1&query=$
 // 官方格式：中途點用 | 隔開，avoid 的選項用逗號隔開（用 | 會被忽略，結果走上國道）
 function dir({ o, d, w = [], avoid = 'tolls' }) {
   return 'https://www.google.com/maps/dir/?api=1' + (o ? `&origin=${e(o)}` : '') + `&destination=${e(d)}`
-    + (w.length ? `&waypoints=${w.map(e).join('%7C')}` : '') + `&travelmode=driving&avoid=${e(avoid)}&dir_action=navigate`;
+    + (w.length ? `&waypoints=${w.map(e).join('%7C')}` : '') + `&travelmode=driving${avoid ? `&avoid=${e(avoid)}` : ''}&dir_action=navigate`;
 }
 // 到某一站：不帶起點就會從目前位置開始；已經騎過的中途點不放，免得被帶回頭
 export function toStop(d, p, km) {
@@ -46,8 +46,8 @@ const xml = t => t.replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&a
 export function gpx(trip) {
   const w = [], t = [];
   for (const d of trip.days) {
-    for (const p of d.stops) if (p.lat) w.push(`<wpt lat="${p.lat}" lon="${p.lon}"><time>${new Date(epochOf(d.date, p.t, trip.tz)).toISOString()}</time><name>${xml(p.t + ' ' + p.n)}</name></wpt>`);
-    t.push(`<trk><name>${xml(`${d.date} ${d.title}`)}</name><trkseg>${d.path.map(c => `<trkpt lat="${c[0]}" lon="${c[1]}"/>`).join('')}</trkseg></trk>`);
+    for (const p of d.stops) if (p.lat) w.push(`<wpt lat="${p.lat}" lon="${p.lon}">${p.alt == null ? '' : `<ele>${p.alt}</ele>`}<time>${new Date(epochOf(d.date, p.t, trip.tz)).toISOString()}</time><name>${xml(p.t + ' ' + p.n)}</name></wpt>`);
+    t.push(`<trk><name>${xml(`${d.date} ${d.title}`)}</name><trkseg>${d.path.map((c, i) => `<trkpt lat="${c[0]}" lon="${c[1]}">${d.ele ? `<ele>${d.ele[i]}</ele>` : ''}</trkpt>`).join('')}</trkseg></trk>`);
   }
   return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="roadbook" xmlns="http://www.topografix.com/GPX/1/1">${w.join('')}${t.join('')}</gpx>`;
 }

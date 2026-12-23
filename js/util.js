@@ -104,11 +104,24 @@ export function hav(a, b) {
   const x = Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(x));
 }
-export function decodePoly(str) {
-  const out = []; let i = 0, la = 0, lo = 0;
-  const rd = () => { let r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; };
-  while (i < str.length) { la += rd(); lo += rd(); out.push([la / 1e5, lo / 1e5]); }
+function ints(str) {
+  const out = []; let i = 0;
+  while (i < str.length) { let r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); out.push(r & 1 ? ~(r >> 1) : r >> 1); }
   return out;
+}
+export function decodePoly(str) {
+  const v = ints(str), out = []; let la = 0, lo = 0;
+  for (let i = 0; i < v.length; i += 2) out.push([(la += v[i]) / 1e5, (lo += v[i + 1]) / 1e5]);
+  return out;
+}
+export function decodeRun(str) { let x = 0; return ints(str).map(v => (x += v)); }
+// 路線上某個里程的數值（例如海拔），兩點之間取比例
+export function along(cum, vals, km) {
+  let a = 0, b = cum.length - 1;
+  if (km <= cum[0]) return vals[0];
+  if (km >= cum[b]) return vals[b];
+  while (b - a > 1) { const m = (a + b) >> 1; if (cum[m] <= km) a = m; else b = m; }
+  return vals[a] + (vals[b] - vals[a]) * (cum[b] > cum[a] ? (km - cum[a]) / (cum[b] - cum[a]) : 0);
 }
 // 位置投影到路線：回傳 {km: 已走里程, off: 離路線幾公里}
 // 去回走同一條路時會有兩個答案，取接近 hint（預估里程）的那個

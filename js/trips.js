@@ -1,5 +1,5 @@
 // 行程檔：下載、解密、整理成畫面要用的資料
-import { store, epochOf, decodePoly, cumulate, onLine, sun } from './util.js';
+import { store, epochOf, decodePoly, decodeRun, cumulate, onLine, sun } from './util.js';
 
 const bytes = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
 const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -45,6 +45,7 @@ function prepare(trip) {
     d.path = decodePoly(d.line);
     const c = cumulate(d.path), f = d.km / c.at(-1);
     d.cum = c.map(x => x * f);
+    d.ele = d.el ? decodeRun(d.el) : null;   // 路線上每一點的海拔
     d.stops = [];
     for (const g of d.segs) for (const p of g.stops) {
       p.c = g.c; p.i = d.stops.length; p.day = d;
