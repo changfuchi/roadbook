@@ -1,6 +1,6 @@
 // 圖表：海拔剖面、氣溫折線、降雨與陣風長條。全部是可點、可滑的 SVG
 import { h, s, along } from './util.js';
-import { face } from './rider.js';
+import { faceUrl } from './rider.js';
 
 // 依容器寬度重畫
 function auto(cls, label, draw) {
@@ -39,7 +39,7 @@ function hover(svg, box, tip, xs, w, H, m, show) {
   box.onblur = off;
 }
 
-const rider = (x, y, w) => { const f = face(28); f.setAttribute('x', Math.max(0, Math.min(w - 28, x - 14))); f.setAttribute('y', y - 27); return f; };   // 目前位置
+const rider = (x, y, w) => s('image', { href: faceUrl(), width: 32, height: 32, x: Math.max(0, Math.min(w - 32, x - 16)), y: y - 30 });   // 目前位置
 
 export function elevation(d, goals, hereKm) {
   const P = d.prof, peak = P.reduce((a, b) => (b[2] > a[2] ? b : a));

@@ -8,7 +8,7 @@ const hills = () => { const el = h('div.hills'); el.innerHTML = HILLS; return el
 const EDGE = 16, ORB = 60;
 function ride(pet, tone) {
   const [x, y] = R.spots().lamp;
-  return [tone === 'night' && pet.mood !== 'sleep' ? h('i.beam', { style: { left: x * 100 + '%', top: y * 100 + '%' } }) : null, R.rider(pet)].filter(Boolean);
+  return [R.rider(pet), tone === 'night' && pet.mood !== 'sleep' ? h('i.beam', { style: { left: x * 100 + '%', top: y * 100 + '%' } }) : null, pet.mood === 'sleep' ? h('i.zz', { 'aria-hidden': 'true', style: { left: R.spots().head[1] * 100 - 3 + '%' } }, 'Zz') : null].filter(Boolean);
 }
 
 export function create(onTap) {
@@ -23,7 +23,7 @@ export function create(onTap) {
     pet.style.left = x + 'px';
     // 對話框放在頭旁邊比較空的一側，天氣圖放不擋到的一側
     const right = W - b, sides = [[right - ORB, 'right', 'right'], a > 42 && [right - 8, 'right', 'left'], right > 42 && [a - 8, 'left', 'right'], [a - ORB, 'left', 'left']].filter(Boolean);
-    const [room, where, sun] = sides[0][0] >= 150 ? sides[0] : sides.sort((m, n) => n[0] - m[0])[0];
+    const [room, where, sun] = last.pet?.mood === 'sleep' ? [a - ORB, 'left', 'left'] : sides[0][0] >= 150 ? sides[0] : sides.sort((m, n) => n[0] - m[0])[0];   // 睡著時右邊留給 Zz
     const parts = [...text.children].map(c => c.offsetWidth), pad = 28, all = parts.reduce((m, n) => m + n, 0) + pad;
     say.style.width = Math.ceil(all <= room ? all : Math.max(...parts) + pad) + 'px';   // 一行放不下就在逗號換行
     say.style.left = where === 'right' ? b + 'px' : 'auto'; say.style.right = where === 'left' ? W - a + 'px' : 'auto';

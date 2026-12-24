@@ -307,11 +307,13 @@ async function share() {
 async function copy(text) { try { await navigator.clipboard.writeText(text); toast('連結已複製，貼到 LINE 就能分享'); } catch { prompt('複製這個連結', text); } }
 
 // 選夥伴、車型、車色：存在這支手機，選了馬上換
+let keepT;   // 停在這一組才存，連續試好幾台不會一直下載
+const keepArt = (wait = 0) => { clearTimeout(keepT); keepT = setTimeout(() => navigator.serviceWorker?.ready.then(r => r.active?.postMessage({ art: R.files().map(f => new URL(f, document.baseURI).href) })), wait); };
 function riderBox() {
   const box = h('section.box');
-  const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { store.set(key, id); R.pick({ [key]: id }); draw(); } }, art(id, id === on), key === 'paint' ? null : name))); };
+  const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { store.set(key, id); R.pick({ [key]: id }); draw(); keepArt(2500); } }, art(id, id === on), key === 'paint' ? null : name))); };
   const draw = () => box.replaceChildren(h('h3', null, '選騎車夥伴'), h('p.note', { style: 'margin:0 0 12px' }, '挑一台最像你的車。會出現在行程、地圖和首頁，只影響這支手機。'),
-    Scene.garage(), row('pet', R.PETS, (id, on) => R.face(56, on ? 'happy' : 'open', { pet: id })), row('bike', R.BIKES, id => R.rider({ size: 92, bike: id })),
+    Scene.garage(), row('pet', R.PETS, (id, on) => R.face(56, on ? 'happy' : 'open', { pet: id })), row('bike', R.BIKES, id => R.bike(id)),
     row('paint', R.PAINTS, id => h('i', { style: { '--a': R.PAINTS[id][0], '--b': R.PAINTS[id][1] } })));
   draw();
   return box;
@@ -409,7 +411,7 @@ async function keepFonts(t) {
   const walk = x => { if (typeof x === 'string') { if (x.length < 600) for (const c of x) text.add(c); } else if (x && typeof x === 'object' && !seen.has(x)) { seen.add(x); Object.values(x).forEach(walk); } };
   walk(t);
   try {
-    for (const f of ['main', 'scene', 'weather', 'charts']) for (const c of await (await fetch(`js/${f}.js`)).text()) text.add(c);
+    for (const f of ['main', 'scene', 'rider', 'weather', 'charts']) for (const c of await (await fetch(`js/${f}.js`)).text()) text.add(c);
     if (!(await document.fonts.load('500 16px "Chiron GoRound TC"', [...text].join(''))).length) return;
     const box = await caches.open('fonts'), urls = new Set(performance.getEntriesByType('resource').map(r => r.name).filter(u => /^https:\/\/fonts\.(gstatic|googleapis)\.com\//.test(u)));
     for (const u of urls) if (!(await box.match(u, { ignoreVary: true }))) await box.add(u);
@@ -447,7 +449,7 @@ if (!iOS) document.head.append(h('link', { rel: 'manifest', href: 'manifest.webm
 if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || location.search.includes('sw=1'))) {   // 本機開發時不用離線快取
   const had = !!navigator.serviceWorker.controller;
   let reg = null, asked = Date.now();
-  navigator.serviceWorker.register('sw.js').then(r => { reg = r; }).catch(() => {});
+  navigator.serviceWorker.register('sw.js').then(r => { reg = r; keepArt(); }).catch(() => {});
   // 裝在桌面的 APP 常常只是從背景叫回來，沒有重新載入，這時也問一次有沒有新版
   document.addEventListener('visibilitychange', () => { if (document.hidden || !reg || Date.now() - asked < 10 * 6e4) return; asked = Date.now(); reg.update().catch(() => {}); });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('有新版本', { label: '更新', fn: () => { if (S.trip) store.set('back', { id: S.trip.id, date: S.d.date, tab: S.tab }); location.reload(); } }); });

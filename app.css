@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .art{flex:none;display:block;overflow:visible}
 .t{font-family:var(--num);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums}
 .boot{padding:30vh 24px 0;text-align:center;color:var(--muted)}
-.boot .art{margin:0 auto 10px}
+.boot .rider{margin:0 auto 10px}
 .wrap{max-width:720px;margin:0 auto;padding:0 14px}
 
 /* 頂列與日期頁籤 */
@@ -55,7 +55,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* 小劇場：天色和天氣跟下一站一樣 */
 .hero{margin-top:14px;border:2.5px solid var(--edge);border-radius:26px;box-shadow:0 5px 0 var(--edge);overflow:hidden}
-.scene{--pet:158px;--sky1:#8FDCFA;--sky2:#E2F7FF;--far:#8FD9B6;--near:#5CC48E;position:relative;height:calc(var(--pet)*.94 + 16px);background:linear-gradient(var(--sky1),var(--sky2) 74%);overflow:hidden}
+.scene{--pet:172px;--sky1:#8FDCFA;--sky2:#E2F7FF;--far:#8FD9B6;--near:#5CC48E;position:relative;height:calc(var(--pet)*1.0417 + 7px);background:linear-gradient(var(--sky1),var(--sky2) 74%);overflow:hidden}
 .scene.dusk{--sky1:#FF9F7A;--sky2:#FFE6B0;--far:#C98BA0;--near:#7E9C7C}
 .scene.night{--sky1:#1B2653;--sky2:#4A5CA0;--far:#33457F;--near:#26386A}
 .scene.night::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 1.2px,transparent 1.8px) 12px 16px/74px 46px,radial-gradient(circle,#FFE9A8 1px,transparent 1.6px) 44px 34px/98px 58px}
@@ -73,15 +73,26 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .marks i{position:absolute;top:-4px;left:calc(var(--m)*100% - 6px);width:12px;height:12px;border-radius:50%;background:#fff;border:2.5px solid #22303D}
 .marks i.past{background:var(--amber)}
 .goal{position:absolute;right:5px;bottom:27px}
-.pet{position:absolute;z-index:2;bottom:11px;left:-3px;transition:left .8s}
-.pet .rider{width:var(--pet);height:auto;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)}
+.pet{position:absolute;z-index:2;bottom:7px;left:-3px;transition:left .8s}
+.pet::before{content:"";position:absolute;left:13%;right:3%;bottom:1%;height:11%;border-radius:50%;background:rgba(10,18,32,.36);transform:rotate(8.5deg)}
+/* 騎車夥伴：車、輪子、人三層圖疊在一起，圖上已經有白邊 */
+.rider{position:relative;width:var(--pet);height:calc(var(--pet)*1.0417)}
+.rider.wait{visibility:hidden}
+.rider img{position:absolute;left:0;top:0;width:100%;height:100%}
+.rider img,.face,.by-bike img{display:block;pointer-events:none;-webkit-user-select:none;user-select:none}
+.face{flex:none}
+.rider .w,.rider .v{opacity:0}
+.rider .w:nth-child(2){opacity:1}
 .pet-in{position:relative}
 .pet-in:has(.ride){animation:bob .32s ease-in-out 18 alternate}
 .pet-in.hop{animation:hop .5s cubic-bezier(.3,1.5,.6,1)}
-.beam{position:absolute;width:150px;height:92px;transform:translateY(-50%);background:linear-gradient(90deg,rgba(255,244,186,.95),rgba(255,244,186,0));clip-path:polygon(0 43%,100% 0,100% 100%,0 57%)}
-.ride .wheel{animation:spin .7s linear 9}
-.ride .scarf{animation:flap .36s ease-in-out 16 alternate}
-.arm{animation:wave .4s ease-in-out 12 alternate}
+.beam{position:absolute;width:150px;height:92px;margin-top:-46px;transform-origin:0 50%;transform:rotate(13deg);background:linear-gradient(90deg,rgba(255,244,186,.85),rgba(255,244,186,0));clip-path:polygon(0 41%,100% 0,100% 100%,0 59%);pointer-events:none}
+.ride.moving .w{animation:reel .15s steps(1) 40}
+.ride.moving .w:nth-child(3){animation-delay:-.1s}
+.ride.moving .w:nth-child(4){animation-delay:-.05s}
+.wave.moving .v{animation:wag .6s steps(1) 9}
+.wave.moving img:nth-child(2){animation:wag .6s steps(1) -.3s 9}
+.zz{position:absolute;top:9%;font:700 calc(var(--pet)*.13)/1 var(--num);color:#fff;-webkit-text-stroke:3.5px #22303D;paint-order:stroke fill;animation:zz 1.8s ease-in-out 4 alternate}
 .say{position:absolute;z-index:4;top:10px;padding:4px 12px 5px;border-radius:15px;background:#fff;color:#22303D;border:2px solid #22303D;font-size:14.5px;line-height:1.4;white-space:nowrap}
 .say span{display:flex;flex-wrap:wrap}
 .say b{font-weight:700}
@@ -89,9 +100,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .say.flip::after{left:auto;right:-7px;transform:rotate(225deg)}
 @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-2.5px) rotate(-.8deg)}}
 @keyframes hop{40%{transform:translateY(-15px) rotate(-7deg)}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes wave{to{transform:rotate(16deg)}}
-@keyframes flap{to{transform:rotate(-7deg) scaleX(.94)}}
+@keyframes reel{0%{opacity:1}33.4%,to{opacity:0}}
+@keyframes wag{0%{opacity:1}50%,to{opacity:0}}
+@keyframes zz{to{transform:translate(5px,-7px) rotate(8deg)}}
 @keyframes rain{to{transform:translate(-8px,34px)}}
 @keyframes pop{40%{transform:scale(1.22) rotate(-7deg)}}
 
@@ -226,14 +237,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .qr svg{width:min(260px,70vw);height:auto}
 
 /* 選夥伴、車型、車色 */
-.garage{--pet:196px;border:2.5px solid var(--edge);border-radius:20px}
+.garage{--pet:min(250px,72vw);border:2.5px solid var(--edge);border-radius:20px}
 .garage .pet{left:calc(50% - var(--pet)/2)}
-.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:11px}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:11px}
 .picks button{display:grid;justify-items:center;align-content:end;gap:4px;padding:10px 4px 8px;border:2px solid var(--line);border-radius:18px;font-size:15px;font-weight:700;line-height:1.4}
-.picks .art{filter:drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff)}
+.by-bike{grid-template-columns:repeat(6,minmax(0,1fr))}
+.by-bike button{grid-column:span 2}
+.by-bike button:nth-child(4){grid-column:2/span 2}
+.by-bike img{width:100%;aspect-ratio:16/11;object-fit:cover;object-position:50% 100%;transform:scale(1.14)}
 .picks button[aria-pressed=true]{background:var(--amber);border-color:#14212B;color:#22303D;box-shadow:0 3px 0 #14212B}
 .picks button[aria-pressed=true] .face{animation:pop .4s}
-.by-paint{grid-template-columns:repeat(5,1fr)}
+.by-paint{grid-template-columns:repeat(5,minmax(0,1fr))}
 .by-paint button{padding:8px 0}
 .picks i{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--a) 58%,var(--b) 58%);border:2.5px solid #22303D}
 
@@ -290,7 +304,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
 
 /* 首頁 */
 .home{padding-top:calc(env(safe-area-inset-top) + 16px);padding-bottom:40px}
-.scene.banner{--pet:192px;height:224px;border:2.5px solid var(--edge);border-radius:28px;box-shadow:0 5px 0 var(--edge)}
+.scene.banner{--pet:200px;height:228px;border:2.5px solid var(--edge);border-radius:28px;box-shadow:0 5px 0 var(--edge)}
 .banner .orb{right:12px;top:12px}
 .banner h1{position:absolute;left:20px;top:20px;width:min(41%,220px);line-height:1;color:#14263A}
 .banner h1 svg{display:block;width:100%;height:auto;fill:currentColor}
@@ -320,7 +334,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
   .tabs button[aria-selected=true] .art,.sign .wxi,.scene .wxi{filter:none}
   .tabs button[aria-selected=false] .art{opacity:.88}
 }
-@media (min-width:640px){.scene.banner{--pet:224px;height:256px}.sign h2{font-size:31px}.sign-in{padding:16px 24px 22px}.scene{--pet:182px}.stop,.sunrow{grid-template-columns:62px 42px minmax(0,1fr)}.stops::before{left:82px}.stops::after{left:87.5px}}
-@media (max-height:600px){.hero .scene{--pet:126px}}
-@media (max-width:359px){.scene.banner{--pet:168px;height:200px}.banner h1 small{font-size:11.5px}.hero .scene{--pet:122px}.say{font-size:13.5px;padding:3px 10px 4px}.sign .eta b{font-size:43px}.go{grid-template-columns:1fr}.tile b{font-size:26px}.sign h2{font-size:23px}}
+@media (min-width:640px){.scene.banner{--pet:232px;height:262px}.sign h2{font-size:31px}.sign-in{padding:16px 24px 22px}.scene{--pet:200px}.stop,.sunrow{grid-template-columns:62px 42px minmax(0,1fr)}.stops::before{left:82px}.stops::after{left:87.5px}}
+@media (max-height:600px){.hero .scene{--pet:132px}}
+@media (max-width:359px){.scene.banner{--pet:168px;height:200px}.banner h1 small{font-size:11.5px}.hero .scene{--pet:138px}.say{font-size:13.5px;padding:3px 10px 4px}.sign .eta b{font-size:43px}.go{grid-template-columns:1fr}.tile b{font-size:26px}.sign h2{font-size:23px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

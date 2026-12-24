@@ -1,15 +1,16 @@
 // 離線可看：程式檔存在手機，行程檔先抓新的、沒網路才用舊的
-const VERSION = 'f64da7ba1e';
-const SHELL = 'shell-' + VERSION;
+const VERSION = '40ebb8b909';
+const SHELL = 'shell-' + VERSION, ART = 'art-c54f6132';   // ART：騎車夥伴的圖，有重畫才會換
 const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js',
-  'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/qrcode.js', 'icons/icon-192.png'];
+  'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/qrcode.js', 'icons/icon-192.png',
+  'art/b-adv-red.webp', 'art/p-dog-adv-open.webp', 'art/p-dog-adv-happy.webp', 'art/h-dog-adv-open.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('shell-') && k !== SHELL) await caches.delete(k);
+    for (const k of await caches.keys()) if (/^(shell|art)-/.test(k) && k !== SHELL && k !== ART) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -19,9 +20,19 @@ self.addEventListener('fetch', e => {
   if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return e.respondWith(font(e.request));
   if (u.origin !== location.origin) return;
   if (u.pathname.includes('/t/')) return e.respondWith(freshFirst(e.request));
+  if (u.pathname.includes('/art/')) return e.respondWith(art(e.request));
   const key = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith(caches.open(SHELL).then(c => c.match(key, { ignoreSearch: true })).then(hit => hit || fetch(e.request)));
 });
+self.addEventListener('message', e => {   // 頁面說目前選哪一組，先整組存好
+  if (Array.isArray(e.data?.art)) e.waitUntil(Promise.all(e.data.art.map(u => art(new Request(u)).catch(() => {}))));
+});
+async function art(req) {   // 圖看過一次就用存的
+  for (const k of [SHELL, ART]) { const hit = await (await caches.open(k)).match(req.url); if (hit) return hit; }
+  const r = await fetch(req.url, { cache: 'no-cache' });
+  if (r.ok) { const copy = r.clone(); await (await caches.open(ART)).put(req.url, copy); }
+  return r;
+}
 async function font(req) {   // 字型檔不會變，存過就用存的
   const c = await caches.open('fonts'), old = await c.match(req.url, { ignoreVary: true });
   if (old) return old;
