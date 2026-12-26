@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Fetch alerts
         run: |
-          curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/tools/fetch_alerts.py" -o fetch_alerts.py
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/tools/fetch_alerts.py" -o fetch_alerts.py
           for n in 1 2 3; do python3 fetch_alerts.py out/alerts.json && break; sleep 15; done
           test -s out/alerts.json
       - name: Publish to the data branch
