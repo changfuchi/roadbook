@@ -3,16 +3,17 @@
 // 同一家電信的車友可能共用位址，所以平常不要兩站都寄。要換別家只改這個檔
 const HUBS = ['https://ntfy.envs.net/', 'https://ntfy.hostux.net/'];
 
-export function join(box, on) {   // on.got(信)、on.state(有沒有連上)
-  const hubs = HUBS.map(base => ({ url: base + box, up: false, rest: 0 }));
+// on.got(信, 幾點寄的)、on.state(有沒有連上)。since：從哪一封開始收，預設只拿最後一封；out：寄到別的信箱
+export function join(box, on, { since = () => 'latest', out = box } = {}) {
+  const hubs = HUBS.map(base => ({ url: base + box, out: base + out, up: false, rest: 0 }));
   const tell = () => on.state(hubs.some(x => x.up));
   function listen(x) {
     clearTimeout(x.again); x.es?.close();
-    const es = x.es = new EventSource(`${x.url}/sse?since=latest`);   // 一連上就先拿到最後一封
+    const es = x.es = new EventSource(`${x.url}/sse?since=${since()}`);   // 一連上就先拿到之前的信
     const alive = () => { x.heard = Date.now(); if (!x.up) { x.up = true; tell(); } };
     x.heard = Date.now();
     es.onopen = alive; es.addEventListener('keepalive', alive);
-    es.onmessage = e => { alive(); on.got(JSON.parse(e.data).message); };
+    es.onmessage = e => { alive(); const m = JSON.parse(e.data); on.got(m.message, m.time); };
     es.onerror = () => { if (x.up) { x.up = false; tell(); } if (es.readyState === 2) x.again = setTimeout(listen, 30000, x); };   // 一般斷線瀏覽器會自己重連，被拒絕才要等一下再試
   }
   hubs.forEach(listen);
@@ -20,7 +21,7 @@ export function join(box, on) {   // on.got(信)、on.state(有沒有連上)
   let turn = 0;
   async function post(x, text) {
     const stop = new AbortController(), late = setTimeout(() => stop.abort(), 9000);
-    try { if ((await fetch(x.url, { method: 'POST', body: text, signal: stop.signal })).ok) return true; } catch { /* 沒網路，或那一站壞了 */ } finally { clearTimeout(late); }
+    try { if ((await fetch(x.out, { method: 'POST', body: text, signal: stop.signal })).ok) return true; } catch { /* 沒網路，或那一站壞了 */ } finally { clearTimeout(late); }
     x.rest = Date.now() + 120000;   // 這一站先休息兩分鐘
     throw 0;
   }
@@ -32,7 +33,7 @@ export function join(box, on) {   // on.got(信)、on.state(有沒有連上)
       for (const x of use) if (await post(x, text).catch(() => false)) return true;   // 寄不出去就換另一站
       return false;
     },
-    last(text) { for (const x of hubs) navigator.sendBeacon?.(x.url, text); },   // 離開畫面時用，瀏覽器會在背景送完
+    last(text) { for (const x of hubs) navigator.sendBeacon?.(x.out, text); },   // 離開畫面時用，瀏覽器會在背景送完
     close() { clearInterval(watch); for (const x of hubs) { clearTimeout(x.again); x.es.close(); } },
   };
 }

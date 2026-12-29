@@ -3,11 +3,12 @@ import { h, icon, put, store, toast, now, dateIn, md, hav, onLine } from './util
 import * as K from './links.js';
 import * as R from './rider.js';
 import * as P from './riders.js';
+import { sheet, close, redraw, isOpen } from './sheet.js';
 
-let S, act, dlg = null, boxNow = null;   // S：主程式的狀態；act：主程式提供的動作
+let S, act, boxNow = null;   // S：主程式的狀態；act：主程式提供的動作
 export function init(state, actions) {
   S = state; act = actions;
-  P.onChange(() => act.calm(() => { act.redraw(); dlg?.draw?.(); if (boxNow?.isConnected) drawBox(); awake(); }));
+  P.onChange(() => act.calm(() => { act.redraw(); redraw(); if (boxNow?.isConnected) drawBox(); awake(); }));
   document.addEventListener('visibilitychange', awake);   // 手機一切走就會取消「螢幕保持亮著」，回來要重新開
 }
 
@@ -62,22 +63,7 @@ function drawBox() {
     h('button.btn.big', { type: 'button', class: joined ? null : 'solid', onclick: open }, icon('crew'), joined ? '看車友' : '加入車隊')]);
 }
 
-/* ---------- 從下面滑出來的視窗 ---------- */
-export function close() {
-  if (!dlg) return;
-  const d = dlg; dlg = null;
-  d.el.remove(); document.getElementById('app').inert = false; d.shut?.();
-}
-function sheet(title, kids, draw, shut) {
-  close();
-  const el = h('div.dlg', { onclick: e => { if (e.target === el) close(); } }, h('section.dlg-in', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: '-1' },
-    h('div.dlg-top', null, h('h2', null, title), h('button', { type: 'button', 'aria-label': '關閉', onclick: close }, icon('x', 24))), kids));
-  dlg = { el, draw, shut };
-  document.body.append(el); document.getElementById('app').inert = true;
-  draw?.(); el.firstChild.focus({ preventScroll: true });
-}
-addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-
+/* ---------- 加入車隊、車友名單 ---------- */
 const nameField = () => h('input.name', { type: 'text', value: P.myName(), maxlength: '10', placeholder: '例如：阿明', 'aria-label': '車友看到的名字', autocomplete: 'nickname', enterkeyhint: 'done' });
 function start() { P.share(S.trip, true); act.setGps(true); if (S.gps) P.fix(S.gps); }
 
@@ -136,11 +122,11 @@ export function begin(t) {
   P.enter(t).then(() => { if (S.trip === t && S.gps) P.fix(S.gps); });
   if (P.over(t)) return;
   if (P.sharing(t)) act.setGps(true);
-  else if (!P.choice(t).asked) setTimeout(() => { if (S.trip === t && !dlg) joinSheet(); }, 900);
+  else if (!P.choice(t).asked) setTimeout(() => { if (S.trip === t && !isOpen()) joinSheet(); }, 900);
 }
 export function end() { close(); P.leave(); awake(); }
 export function tick() {   // 每 30 秒一次
-  P.tidy(); P.flush(); awake(); dlg?.draw?.();
+  P.tidy(); P.flush(); awake(); redraw();
   const on = P.sharing(S.trip), stopped = was && !on;
   was = on;
   if (stopped && !P.tripDay(S.trip)) act.setGps(false);   // 試用的那天過了，定位也關掉，省電

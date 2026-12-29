@@ -1,7 +1,7 @@
 // 離線可看：程式檔存在手機，行程檔先抓新的、沒網路才用舊的
-const VERSION = 'a3afef608f';
+const VERSION = '25d0b9bc6a';
 const SHELL = 'shell-' + VERSION, ART = 'art-c54f6132';   // ART：騎車夥伴的圖，有重畫才會換
-const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/crew.js', 'js/riders.js', 'js/relay.js',
+const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/sheet.js', 'js/crew.js', 'js/riders.js', 'js/relay.js', 'js/voice.js', 'js/desk.js',
   'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/qrcode.js', 'icons/icon-192.png',
   'art/b-adv-red.webp', 'art/p-dog-adv-open.webp', 'art/p-dog-adv-happy.webp', 'art/h-dog-adv-open.webp'];
 

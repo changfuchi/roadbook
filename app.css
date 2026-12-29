@@ -358,6 +358,75 @@ td em{font-style:normal;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .awake input:checked+span{color:inherit;text-decoration:none}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 
+/* 用說的排行程（管理者的手機才看得到） */
+.dlg [hidden]{display:none}
+.about{font-size:15px;font-weight:700}
+.lamp{display:flex;align-items:baseline;gap:9px;margin:3px 0 11px;font-size:14.5px;font-weight:700;line-height:1.5;color:var(--muted)}
+.lamp i{flex:none;width:13px;height:13px;border-radius:50%;background:var(--line);border:2px solid #14212B}
+.lamp.on i{background:#2FCB86}
+.lamp.off i{background:#FF8A5C}
+.feed{display:grid;gap:12px}
+.feed:not(:empty){margin-top:10px}
+.feed>li{scroll-margin-top:72px}
+.feed p{overflow-wrap:anywhere;white-space:pre-line;line-height:1.55}
+.feed .me{justify-self:end;max-width:88%}
+.feed .me p{padding:8px 15px 9px;border-radius:18px 18px 5px 18px;background:var(--amber);border:2px solid #14212B;color:#22303D;font-size:16px;font-weight:700}
+.feed .pal{display:grid;grid-template-columns:38px minmax(0,1fr);gap:9px;align-items:start}
+.feed .pal>p{justify-self:start;padding:8px 14px 9px;border-radius:5px 18px 18px 18px;background:var(--paper);border:2px solid var(--line);font-size:16px}
+.feed .now{display:flex;align-items:center;gap:12px;min-height:46px;font-size:15px;font-weight:700;line-height:1.5;color:var(--muted)}
+.feed .now .bars{flex:none;color:var(--sign-hi)}
+.feed .bad{color:var(--red-ink)}
+.feed .now .btn{flex:none;margin-left:auto;color:var(--ink)}
+.plan{border:2px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
+.pal .plan{grid-column:1/-1}
+.plan h3{padding:11px 14px 9px;font-size:18px;line-height:1.35}
+.plan h4{display:flex;justify-content:space-between;gap:10px;padding:8px 14px 7px;background:var(--grid);font-size:15.5px}
+.plan h4 small{font-size:14px;font-weight:500;color:var(--muted)}
+.plan ul{padding:4px 0}
+.plan li{display:grid;grid-template-columns:47px minmax(0,1fr);gap:9px;padding:5px 14px;font-size:15px;line-height:1.45;color:var(--muted)}
+.plan li b{font-size:17px;line-height:1.3}
+.plan li b small{white-space:nowrap}
+.plan li small{display:block;font-size:13.5px;font-weight:500}
+.plan .add,.plan .chg,.plan .del{color:var(--ink);font-weight:700}
+.plan .add{background:var(--mint)}
+.plan .chg{background:var(--amber-bg);color:var(--amber-ink)}
+.plan .del{background:var(--red-bg);color:var(--red-ink)}
+.plan .del b,.plan .del span{text-decoration:line-through}
+.plan em{display:inline-block;margin-right:7px;padding:0 7px;border-radius:7px;background:#22303D;color:#fff;font-size:13px;font-style:normal;line-height:20px;text-decoration:none}
+.plan>p{padding:9px 14px 11px;border-top:2px dotted var(--line);font-size:14.5px}
+.acts2:not(:empty){position:sticky;bottom:calc(env(safe-area-inset-bottom)*-1 - 20px);z-index:1;margin:14px -18px calc(env(safe-area-inset-bottom)*-1 - 20px);padding:1px 18px calc(env(safe-area-inset-bottom) + 15px);background:var(--bg);border-top:2px solid var(--line)}
+.acts2 .grid2{margin-top:0;grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.code{height:60px;margin-top:12px;text-align:center;text-transform:uppercase;font:600 25px var(--num);letter-spacing:.04em}
+.tell i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--amber);border:2.5px solid #14212B;color:#22303D}
+.tell b{flex:1;min-width:0;line-height:1.4}
+.tell small{display:block;font-size:14px;font-weight:500;color:var(--muted)}
+.tell>.ic{color:var(--muted)}
+.pills{margin-top:6px}
+.pills+.pills{margin-top:12px}
+.pills p{font-size:15px;font-weight:700}
+.pills div{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.pills button{min-height:44px;max-width:100%;padding:4px 15px;border-radius:22px;border:2px solid var(--line);background:var(--paper);font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.pills button[aria-pressed=true]{background:var(--amber);border-color:#14212B;color:#22303D;box-shadow:0 3px 0 #14212B}
+.hear{display:flex;align-items:center;gap:15px;margin-top:17px}
+.hear p{position:relative;padding:7px 15px 8px;border-radius:16px;background:#fff;border:2px solid #22303D;color:#22303D;font-size:16.5px;font-weight:700;line-height:1.45}
+.hear p::before{content:"";position:absolute;left:-7px;top:calc(50% - 6px);width:10px;height:10px;background:#fff;border:solid #22303D;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.dlg .mic{min-height:62px;margin-top:12px;background:var(--amber);border:2.5px solid #14212B;box-shadow:0 4px 0 #14212B;color:#22303D;font-size:19px;font-weight:800}
+.dlg .mic:active{transform:translateY(3px);box-shadow:0 1px 0 #14212B}
+.dlg .mic.on{background:#C8361F;color:#fff}
+.bars{display:inline-flex;align-items:center;gap:4px;height:24px}
+.bars i{width:5px;height:8px;border-radius:3px;background:currentColor;animation:talk .55s ease-in-out infinite alternate}
+.bars i:nth-child(2){animation-delay:-.3s}
+.bars i:nth-child(3){animation-delay:-.45s}
+@keyframes talk{to{height:23px}}
+.words{display:block;width:100%;min-height:118px;max-height:34vh;margin-top:15px;padding:11px 15px;border-radius:18px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:500 17px/1.6 var(--txt);resize:none;field-sizing:content}
+.words::placeholder{color:var(--muted);opacity:.85}
+.btn[aria-disabled=true]{opacity:.5;box-shadow:none}
+.dlg .solid .ic:last-child:not(:first-child){margin-right:-6px}
+.steps{counter-reset:n;margin-top:8px}
+.steps li{position:relative;counter-increment:n;padding:7px 0 7px 41px;font-size:15.5px;line-height:1.6}
+.steps li::before{content:counter(n);position:absolute;left:0;top:6px;width:29px;height:29px;border-radius:50%;background:var(--sign);color:#fff;font:600 17px/29px var(--num);text-align:center}
+.boss{display:block;min-height:44px;margin:2px auto 0;padding:0 16px;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+
 /* 底部頁籤 */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper);border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs div{display:flex;max-width:720px;margin:0 auto}
@@ -413,5 +482,6 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
 }
 @media (min-width:640px){.scene.banner{--pet:232px;height:262px}.sign h2{font-size:31px}.sign-in{padding:16px 24px 22px}.scene{--pet:200px}.stop,.sunrow{grid-template-columns:62px 42px minmax(0,1fr)}.stops::before{left:82px}.stops::after{left:87.5px}}
 @media (max-height:600px){.hero .scene{--pet:132px}}
+@media (max-height:480px) and (min-width:560px){.acts2:not(:empty){display:flex;gap:9px}.acts2>.grid2{display:contents}.acts2 .btn{flex:1;margin:12px 0 0}}
 @media (max-width:359px){.scene.banner{--pet:168px;height:200px}.banner h1 small{font-size:11.5px}.hero .scene{--pet:138px}.say{font-size:13.5px;padding:3px 10px 4px}.sign .eta b{font-size:43px}.go{grid-template-columns:1fr}.tile b{font-size:26px}.sign h2{font-size:23px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

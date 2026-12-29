@@ -9,6 +9,8 @@ import * as R from './rider.js';
 import * as Scene from './scene.js';
 import * as P from './riders.js';
 import * as Crew from './crew.js';
+import * as Voice from './voice.js';
+import { close, isOpen } from './sheet.js';
 
 const app = document.getElementById('app');
 const S = { trip: null, d: null, tab: 'plan', wx: {}, off: false, alerts: null, gps: null, watch: null, map: null, refs: null, who: null, run: {}, loaded: 0, fetched: 0, chat: 0, tick: 0 };
@@ -140,7 +142,7 @@ const discord = () => S.trip.discord ? h('section.box', null, h('h3', null, '車
 function plan() {
   const d = S.d, r = S.refs = { sign: h('section.sign', { 'aria-label': '下一站' }), ctl: h('div'), crew: h('div.crew'), alert: h('div'), elev: h('div'), rows: new Map() };
   r.scene = Scene.create(() => { S.chat++; paint(); });
-  const el = h('div.wrap', null, h('div.hero', null, r.scene.el, r.sign), r.crew, r.ctl, r.alert,
+  const el = h('div.wrap', null, h('div.hero', null, r.scene.el, r.sign), r.crew, r.ctl, r.alert, P.over(S.trip) ? null : Voice.row(S.trip, d.date),
     h('section.facts', null, h('h2', null, d.title), h('p', null, d.route),
       h('div.shields', null, d.roads.map(shield), h('span.km', null, h('b.t', null, d.km), ' 公里')),
       h('p.cap', null, h('b', null, '沿路海拔'), h('span', null, '按著圖左右滑，看每一點幾公尺')), r.elev),
@@ -357,15 +359,15 @@ function prep() {
 
 /* ---------- 外框與切換 ---------- */
 const TABS = [['plan', () => A.pic('plan', 30), '行程', plan], ['map', () => A.pic('map', 30), '地圖', mapView], ['wx', () => A.weather(1, false, 32), '天氣', weather], ['prep', () => A.pic('bag', 30), '準備', prep]];
-function frame() {
-  const t = S.trip;
+function frame(keep) {
+  const t = S.trip, y = scrollY;
   app.replaceChildren(
     h('header.top', null, simulated() ? h('div.preview', null, `預覽畫面，時間設在 ${md(dateIn(tz(), now()))} ${hm(tz(), now())}`) : null,
       h('div.bar', null, h('button', { type: 'button', 'aria-label': P.over(t) ? '已完成的行程' : '所有行程', onclick: () => (P.over(t) ? past() : home()) }, icon('back', 24)), h('h1', null, t.title), h('button', { type: 'button', 'aria-label': '分享行程', onclick: share }, icon('share', 22))),
       h('div.days', { role: 'tablist', 'aria-label': '日期' }, t.days.map(d => h('button', { type: 'button', role: 'tab', 'aria-selected': String(d === S.d), onclick: () => setDay(d) }, h('b.t', null, md(d.date), h('i', null, weekday(d.date))), h('small', null, d.label))))),
     h('main', { id: 'view' }),
     h('nav.tabs', { 'aria-label': '功能' }, h('div', { role: 'tablist' }, TABS.map(([id, ic, name]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === S.tab), onclick: () => setTab(id) }, h('span.tb', null, ic()), name)))));
-  view();
+  view(); if (keep) scrollTo(0, y);
 }
 function view(keep) {
   const y = scrollY, el = document.getElementById('view');
@@ -388,7 +390,7 @@ const calm = fn => { held && Date.now() - held < 2000 ? setTimeout(calm, 300, fn
 function redraw() {
   if (S.tab === 'plan' && S.refs) put(S.refs.crew, Crew.row()); else if (S.tab === 'map') S.refs?.sheet();
 }
-Crew.init(S, { kmNow, setGps, askGps, calm, redraw, refresh: () => { if (S.tab === 'plan' || S.tab === 'map') update(); }, toMap: m => { Crew.close(); if (S.tab === 'map' && S.refs) return S.refs.mates([m.id]); S.who = [m.id]; setTab('map'); } });
+Crew.init(S, { kmNow, setGps, askGps, calm, redraw, refresh: () => { if (S.tab === 'plan' || S.tab === 'map') update(); }, toMap: m => { close(); if (S.tab === 'map' && S.refs) return S.refs.mates([m.id]); S.who = [m.id]; setTab('map'); } });
 
 async function refresh(force) {
   const { trip, d } = S, k = d.date;
@@ -403,8 +405,17 @@ async function recheck() {
   if (!S.trip || Date.now() - S.loaded < 15 * 6e4) return;
   S.loaded = Date.now();
   const old = S.trip;
-  try { const t = await T.open(old.id, old.code); if (S.trip === old && t.built !== old.built) { S.trip = t; S.d = t.days[Math.min(S.d.i, t.days.length - 1)]; S.wx = {}; P.enter(t); view(true); refresh(); toast('行程已更新'); } } catch { /* 離線時沿用手上的版本 */ }
+  try { const t = await T.open(old.id, old.code); if (S.trip === old && t.built !== old.built) swap(t); } catch { /* 離線時沿用手上的版本 */ }
 }
+function swap(t) { S.trip = t; S.d = t.days[Math.min(S.d.i, t.days.length - 1)]; S.wx = {}; S.loaded = Date.now(); P.enter(t); frame(true); refresh(); if (!isOpen()) toast('行程已更新'); }
+// 電腦說改好了：馬上換成新的。網站各地換新有先後，抓到舊的就等一下再試
+async function renew(id, code, built, left = 12) {
+  let t = null;
+  try { t = await T.open(id, code); } catch { /* 沒網路，等一下 */ }
+  if (!t || t.built < built) return void (left && setTimeout(renew, 1e4, id, code, built, left - 1));
+  if (S.trip?.id === id) { if (S.trip.built !== t.built) swap(t); } else if (!S.trip && document.querySelector('.home')) home();
+}
+Voice.init({ calm, renew, show });
 
 function pickDay(t, key) {
   const today = dateIn(t.tz, now());
@@ -429,7 +440,7 @@ async function keepFonts(t) {
   const walk = x => { if (typeof x === 'string') { if (x.length < 600) for (const c of x) text.add(c); } else if (x && typeof x === 'object' && !seen.has(x)) { seen.add(x); Object.values(x).forEach(walk); } };
   walk(t);
   try {
-    for (const f of ['main', 'crew', 'scene', 'rider', 'weather', 'charts']) for (const c of await (await fetch(`js/${f}.js`)).text()) text.add(c);
+    for (const f of ['main', 'crew', 'voice', 'desk', 'scene', 'rider', 'weather', 'charts']) for (const c of await (await fetch(`js/${f}.js`)).text()) text.add(c);
     if (!(await document.fonts.load('500 16px "Chiron GoRound TC"', [...text].join(''))).length) return;
     const box = await caches.open('fonts'), urls = new Set(performance.getEntriesByType('resource').map(r => r.name).filter(u => /^https:\/\/fonts\.(gstatic|googleapis)\.com\//.test(u)));
     for (const u of urls) if (!(await box.match(u, { ignoreVary: true }))) await box.add(u);
@@ -459,10 +470,10 @@ function home(msg) {
   const go = () => { const l = T.parseLink(input.value); l ? show(l.id, l.code, l.day) : toast('這不是行程連結，請貼上完整網址'); };
   app.replaceChildren(h('div.wrap.home', null, Scene.banner(new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'night' : 'day'), h('p', null, list.length ? '下一趟，準備好了嗎？' : done ? '目前沒有新行程，用分享連結加入下一趟。' : '用車友給的分享連結打開行程。'),
     typeof msg === 'string' ? h('div.warnbar', { role: 'alert' }, icon('warn', 18), msg) : null,
-    list.map(tripCard),
+    list.map(tripCard), Voice.row(),
     done ? h('button.tolog', { type: 'button', onclick: past }, A.pic('finish', 32), h('b', null, '已完成的行程'), h('span', null, `${done} 趟`), icon('go', 22)) : null,
     h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開'))),
-    h('p.note.about', null, '3275 公尺，武嶺的海拔，台灣公路最高點。')));
+    h('p.note.about', null, '3275 公尺，武嶺的海拔，台灣公路最高點。'), h('button.boss', { type: 'button', onclick: () => Voice.settings(home) }, '行程管理者')));
 }
 function past() {
   const list = Object.entries(T.saved()).filter(([, t]) => ended(t)).sort(([, a], [, b]) => (a.start < b.start ? 1 : -1));

@@ -163,7 +163,7 @@ export const store = {
 let tt;
 export function toast(msg, action) {
   const t = document.getElementById('toast');
-  t.replaceChildren(msg, action ? h('button', { type: 'button', onclick: action.fn }, action.label) : '');
+  t.replaceChildren(msg, action ? h('button', { type: 'button', onclick: () => { t.classList.remove('on'); action.fn(); } }, action.label) : '');
   t.classList.add('on'); clearTimeout(tt);
-  if (!action) tt = setTimeout(() => t.classList.remove('on'), 3200);
+  if (!action || action.ms) tt = setTimeout(() => t.classList.remove('on'), action?.ms || 3200);
 }
