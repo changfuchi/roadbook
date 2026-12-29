@@ -22,6 +22,14 @@ function add(el, kids) {
     else el.append(k.nodeType ? k : document.createTextNode(k));
   }
 }
+// 內容一樣就不動，手指按到一半時按鈕才不會被換掉
+export function put(el, kids) {
+  const box = h('div', null, kids), html = box.innerHTML;
+  if (el.drawn === html) return;
+  const at = [...el.querySelectorAll('.roll')].map(x => [x.scrollLeft, x.scrollTop]);   // 正在捲的清單不要跳回開頭
+  el.drawn = html; el.replaceChildren(...box.childNodes);
+  el.querySelectorAll('.roll').forEach((x, i) => at[i] && x.scrollTo(...at[i]));
+}
 const NS = 'http://www.w3.org/2000/svg';
 export function s(tag, attrs, ...kids) {
   const el = document.createElementNS(NS, tag);
@@ -47,6 +55,9 @@ const I = {
   talk: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3M6 11.500a6 6 0 0 0 12 0M12 17.500V21',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2',
   refresh: 'M20 11a8 8 0 1 0-2.300 6M20 5v6h-6',
+  crew: 'M9 11.500a3.700 3.700 0 1 0 0-7.400 3.700 3.700 0 0 0 0 7.400M2.500 20c0-3.800 2.600-5.800 6.500-5.800s6.500 2 6.500 5.800M15.500 4.500a3.700 3.700 0 0 1 0 6.800M18 14.800c2.300.700 3.500 2.500 3.500 5.200',
+  x: 'M6 6l12 12M18 6 6 18',
+  go: 'M9 5l7 7-7 7',
 };
 export function icon(name, size = 20) {
   return s('svg', { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'ic' }, s('path', { d: I[name] }));

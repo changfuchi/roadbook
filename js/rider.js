@@ -15,6 +15,7 @@ const SPOT = {
 const LIST = { pet: PETS, bike: BIKES, paint: PAINTS }, BASE = { pet: 'dog', bike: 'adv', paint: 'red' }, now = { ...BASE };
 export const pick = o => { for (const k in o) if (LIST[k]?.[o[k]]) now[k] = o[k]; };
 export const picked = () => ({ ...now });
+export const valid = o => Object.fromEntries(Object.keys(LIST).map(k => [k, Object.hasOwn(LIST[k], o?.[k]) ? o[k] : BASE[k]]));   // 別人傳來的造型，不在清單裡就用預設
 export function spots() { const { lamp, head } = SPOT[now.bike]; return { lamp, head: [head - .15, head + .15] }; }
 
 const url = n => `art/${n}.webp`, img = (n, cls) => h('img', { src: url(n), class: cls, alt: '', draggable: 'false' });

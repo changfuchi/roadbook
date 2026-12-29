@@ -15,7 +15,7 @@ const TILE = {
   other: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap 貢獻者' }],
 };
 
-export async function mount(el, trip, day, { onPick, onLocate }) {
+export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, sticker }) {
   const L = await leaflet();
   if (!el.isConnected) return null;
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -37,8 +37,33 @@ export async function mount(el, trip, day, { onPick, onLocate }) {
   }
   const all = () => map.fitBounds(line.getBounds(), { paddingTopLeft: [32, 46], paddingBottomRight: [80, 206] });   // 右邊留給按鈕，下方留給站點卡片
   all();
-  let dot, ring, follow = false;
+  let dot, ring, follow = false, crew = [], self = null;
   map.on('dragstart', () => { follow = false; });
+  // 車友貼紙：在畫面上太近的疊成一張，寫幾個人；跟我重疊時往右挪，兩張都看得到
+  const stuck = new Map(), badge = h('i');
+  function place() {
+    const z = map.getZoom(), groups = [], keep = new Set(), me = self && map.project(self, z);
+    for (const m of crew) {
+      const at = map.project([m.lat, m.lon], z), g = groups.find(x => x.at.distanceTo(at) < 46);
+      g ? g.who.push(m) : groups.push({ at, who: [m] });
+    }
+    for (const g of groups) {
+      const key = g.who.map(m => m.id).join(), at = [g.who[0].lat, g.who[0].lon], el = sticker(g.who), side = !!me && me.distanceTo(g.at) < 46;
+      if (side) el.classList.add('side');
+      const sig = el.outerHTML;
+      let x = stuck.get(key);
+      if (x?.sig !== sig) {
+        const ic = L.divIcon({ className: '', iconSize: [46, 46], iconAnchor: [side ? -22 : 23, 23], html: el });
+        if (x) x.m.setIcon(ic);
+        else { x = { m: L.marker(at, { icon: ic, title: g.who.map(m => m.name).join('、'), zIndexOffset: 800 }).addTo(map) }; x.m.on('click', () => onMates(g.who.map(m => m.id))); stuck.set(key, x); }
+        x.sig = sig;
+      }
+      x.m.setLatLng(at); keep.add(key);
+    }
+    for (const [k, x] of stuck) if (!keep.has(k)) { x.m.remove(); stuck.delete(k); }
+    badge.textContent = crew.length || '';
+  }
+  map.on('zoomend', place);
   const api = {
     all,
     focus(p) { map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13)); for (const [q, m] of pins) m.getElement()?.firstChild.classList.toggle('on', q === p); },
@@ -48,15 +73,19 @@ export async function mount(el, trip, day, { onPick, onLocate }) {
         ring = L.circle(at, { radius: g.acc, color: '#1a73e8', weight: 1, fillOpacity: .12, interactive: false }).addTo(map);
         dot = L.marker(at, { interactive: false, zIndexOffset: 900, icon: L.divIcon({ className: '', iconSize: [46, 44], html: `<span class="medot">${R.face(46).outerHTML}</span>` }) }).addTo(map);
       }
-      dot.setLatLng(at); ring.setLatLng(at).setRadius(g.acc);
+      dot.setLatLng(at); ring.setLatLng(at).setRadius(g.acc); self = at; if (crew.length) place();
       if (follow) map.setView(at, Math.max(map.getZoom(), 13));
     },
     follow() { follow = true; },
+    crew(list) { if (list.length || crew.length) { crew = list; place(); } },
+    look(list, us, low = 220) { follow = false; const pts = list.map(m => [m.lat, m.lon]); if (self && us) pts.push(self);   // us：連我自己一起放進畫面
+      map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [56, 60], paddingBottomRight: [104, low], maxZoom: 14 }); },
     size() { map.invalidateSize(); },
     destroy() { map.remove(); },
   };
   el.append(h('div.mapbtns', null,
     h('button', { type: 'button', 'aria-label': '顯示我的位置', onclick: () => { follow = true; onLocate(); } }, icon('me', 24)),
-    h('button', { type: 'button', 'aria-label': '顯示整天路線', onclick: () => { follow = false; all(); } }, icon('map', 24))));
+    h('button', { type: 'button', 'aria-label': '顯示整天路線', onclick: () => { follow = false; all(); } }, icon('map', 24)),
+    onCrew ? h('button.crewbtn', { type: 'button', onclick: onCrew }, icon('crew', 22), h('small', null, '車友'), badge) : null));
   return api;
 }

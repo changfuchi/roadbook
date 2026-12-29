@@ -15,6 +15,7 @@ export function toStop(d, p, km) {
   const w = (p.via || []).filter(v => v.km > km + 1).map(v => v[0].slice(1));
   return dir({ d: query(p), w: w.slice(0, 3), avoid: d.avoid });
 }
+export const toPoint = (lat, lon, avoid) => dir({ d: `${lat},${lon}`, avoid });   // 到某個車友的位置
 // 整天導航：還沒出發給完整路線，路上則從目前位置接續
 export function wholeDay(d, km) {
   const via = new Map(d.stops.flatMap(p => (p.via || []).map(v => [v[0], v.km])));

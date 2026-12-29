@@ -5,9 +5,13 @@
 - 每一站的即時溫度、到站時間的預報、海拔
 - 時間軸、下一站、一鍵導航、路線地圖
 - 全國示警（強風、豪雨、道路封閉）
+- 車友位置：輸入名字、打開定位，就能在地圖上看到彼此；點頭像可以導航到對方的位置
 - 沒訊號時仍可看行程
+- 騎完的行程自動移到「已完成的行程」
 - 騎車夥伴會照天氣、時間和進度提醒你；動物（柴犬、貓咪、兔子）、車型（街車、ADV、仿賽、美式、踏板）和車色可以自己選
 
 行程內容是加密檔，要有分享連結裡的代碼才看得到。
+
+車友位置要本人打開分享、APP 開在畫面上才會送出，隨時可以關，行程結束自動停。名字和位置在手機上先加密，再由兩個公開的 [ntfy](https://ntfy.sh/) 伺服器（[ntfy.envs.net](https://ntfy.envs.net/)、[ntfy.hostux.net](https://ntfy.hostux.net/)）轉送，保留 12 小時；有行程連結的人才解得開。
 
 資料來源：[Open-Meteo](https://open-meteo.com/)（天氣、海拔）、[國家災害防救科技中心](https://alerts.ncdr.nat.gov.tw/)（示警）、[國土測繪中心](https://maps.nlsc.gov.tw/)與 [OpenStreetMap](https://www.openstreetmap.org/copyright)（地圖）、[BRouter](https://brouter.de/)（路線）。字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[Fredoka](https://fonts.google.com/specimen/Fredoka)，標題字形取自 [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（都是 SIL OFL 1.1）。
