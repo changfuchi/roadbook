@@ -474,6 +474,7 @@ function home(msg) {
     done ? h('button.tolog', { type: 'button', onclick: past }, A.pic('finish', 32), h('b', null, '已完成的行程'), h('span', null, `${done} 趟`), icon('go', 22)) : null,
     h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開'))),
     h('p.note.about', null, '3275 公尺，武嶺的海拔，台灣公路最高點。'), h('button.boss', { type: 'button', onclick: () => Voice.settings(home) }, '行程管理者')));
+  T.sweep(list.filter(([, t]) => !t.gone).map(([id]) => id)).then(x => { if (x && input.isConnected && !input.value && !isOpen()) home(msg); });
 }
 function past() {
   const list = Object.entries(T.saved()).filter(([, t]) => ended(t)).sort(([, a], [, b]) => (a.start < b.start ? 1 : -1));

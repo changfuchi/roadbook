@@ -15,6 +15,12 @@ export function forget(id) {
   if (window.caches) caches.open('trips').then(c => c.delete(`t/${id}.json`)).catch(() => {});
 }
 export function markGone(id) { const t = saved(); if (t[id]) { t[id].gone = true; store.set('trips', t); } }
+// 首頁順便問一下哪幾趟被主揪刪掉了。沒網路、網站出錯都不算，下次再看
+export async function sweep(ids) {
+  const gone = await Promise.all(ids.map(id => fetch(`t/${id}.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).then(b => !!b.gone, () => false)));
+  ids.forEach((id, i) => gone[i] && markGone(id));
+  return gone.includes(true);
+}
 
 async function keyFor(id, code, box) {
   const c = store.get('k.' + id);
@@ -31,7 +37,9 @@ export async function open(id, code) {
   try { res = await fetch(`t/${id}.json`, { cache: 'no-cache' }); } catch { throw new Error('offline'); }
   if (!res.ok) throw new Error(res.status === 404 ? 'missing' : 'offline');
   if (window.caches) caches.open('trips').then(c => c.put(`t/${id}.json`, res)).catch(() => {});   // 第一次打開就存起來，之後沒訊號也能看
-  const box = await res.clone().json(), { raw, key } = await keyFor(id, code, box);
+  const box = await res.clone().json();
+  if (box.gone) throw new Error('missing');   // 刪掉的行程，網站上只留一個記號
+  const { raw, key } = await keyFor(id, code, box);
   let plain;
   try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(box.iv) }, key, bytes(box.ct)); } catch { throw new Error('code'); }
   const trip = prepare(JSON.parse(new TextDecoder().decode(plain)));
