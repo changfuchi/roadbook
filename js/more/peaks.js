@@ -33,7 +33,7 @@ export async function open(c) {
   let W = 0, H = 0, k = 1, raf = 0, v = null, cam = false, f = 0, az = 0, el = 3, zoom = 1, off = { az: 0, y: 0 }, basis = null, stop = null, placed = [], pick = null, job = 0, spin = 0, ask = null; const pts = new Map();
   const box = full('peaks', [stage, h('div.pktop', null, head, sub), h('div.pkside', null, card, spots, h('div.fxacts', null, lens, snap))], () => { free(); stop?.(); camera.stop(video); ro.disconnect(); cancelAnimationFrame(raf); job = -1; });
   const kick = () => { if (!raf && !box.over) raf = requestAnimationFrame(frame); }, face = () => { const a = az * rad, e = el * rad; return { right: [cos(a), -sin(a), 0], up: [-sin(a) * sin(e), -cos(a) * sin(e), cos(e)], fwd: [sin(a) * cos(e), cos(a) * cos(e), sin(e)] }; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const ro = new ResizeObserver(() => { W = stage.clientWidth; H = stage.clientHeight; k = min(devicePixelRatio || 1, 2); cv.width = round(W * k); cv.height = round(H * k); kick(); }); ro.observe(stage);
+  const ro = new ResizeObserver(() => { if (!stage.clientWidth) return; W = stage.clientWidth; H = stage.clientHeight; k = min(devicePixelRatio || 1, 2); cv.width = round(W * k); cv.height = round(H * k); kick(); }); ro.observe(stage);
   function focal() {   // 鏡頭的視角每支手機不一樣，先用常見的 66 度，兩指可以微調
     if (!cam) return max(W, H * .62) / 1.12 * zoom; const vw = video.videoWidth || 9, vh = video.videoHeight || 16; return max(vw, vh) / 2 / Math.tan(33 * rad) * max(W / vw, H / vh) * zoom;
   }

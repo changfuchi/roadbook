@@ -235,7 +235,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
   let raf = 0, last = 0, spin = 0, tilt = 0, dead = false, gear = 1, best = 1, easy = 0, slow = 16, tick0 = 0, tick1 = 0, gone = -1, home = { d: 4 }, up = null, ride = null; const pts = new Map();
   function kick() { if (!raf && !dead) { last = 0; raf = requestAnimationFrame(step); } }
   function step(t) {
-    raf = -1; if (dead) return; if (!cv.isConnected) return destroy(); const dt = last ? min(t - last, 70) : 16; let busy = pts.size > 0 || !!film; tick0++; tick1 += dt / 1000;
+    raf = -1; if (dead) return; if (!cv.isConnected) return destroy(); if (!film && !cv.clientWidth) { raf = last = 0; return; } const dt = last ? min(t - last, 70) : 16; let busy = pts.size > 0 || !!film; tick0++; tick1 += dt / 1000;
     if (last) {   // 畫得慢就先畫小張一點，跟得上再加回來；停下來一定畫最清楚的
       slow = mix(slow, min(t - last, 55), .06); if (slow > 29 && gear > .5) { if (easy < 0) best = gear * .8; gear = max(.5, gear * .8); slow = 19; easy = 0; } else if (slow < 19.5 && gear < best) { if (++easy > 80) { gear = min(best, gear / .8); easy = -240; } } else if (easy < 0) easy++;
     } last = t;

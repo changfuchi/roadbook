@@ -4,7 +4,7 @@ import * as A from '../art.js';
 import * as R from '../rider.js';
 import { clean } from '../riders.js';
 import { sheet, close } from '../sheet.js';
-import { leaflet, TILE } from '../map.js';
+import { leaflet, fit, TILE } from '../map.js';
 import { profile, months } from '../charts.js';
 import { clock, kms, draw as repaint } from '../rec.js';
 import { full, style, give, save } from './full.js';
@@ -126,7 +126,7 @@ export function gpxOf(r) {
 
 /* ---------- 地圖 ---------- */
 async function chart(el, key, r, { look, go }) {
-  const L = await leaflet(); if (!el.isConnected) return null; const p0 = r.path[0], m = L.map(el, { zoomControl: false, zoomSnap: .5, preferCanvas: true, scrollWheelZoom: false }), tw = p0[0] > 21 && p0[0] < 26.6 && p0[1] > 117.9 && p0[1] < 122.6, t = TILE[tw ? 'tw' : 'other']; m.attributionControl.setPrefix(false).setPosition('bottomleft'); L.tileLayer(t[0], t[1]).addTo(m);
+  const L = await leaflet(); if (!el.isConnected) return null; const p0 = r.path[0], m = fit(L.map(el, { zoomControl: false, zoomSnap: .5, preferCanvas: true, scrollWheelZoom: false })), tw = p0[0] > 21 && p0[0] < 26.6 && p0[1] > 117.9 && p0[1] < 122.6, t = TILE[tw ? 'tw' : 'other']; m.attributionControl.setPrefix(false).setPosition('bottomleft'); L.tileLayer(t[0], t[1]).addTo(m);
   const all = L.latLngBounds(r.path), fit = () => m.fitBounds(all, { padding: [34, 40], maxZoom: 16 }); fit(); const ink = L.layerGroup().addTo(m), tint = L.layerGroup().addTo(m), pins = L.layerGroup().addTo(m), segs = []; let run = []; r.path.forEach((p, i) => { if (r.f[i] === 3 && run.length) { segs.push(run); run = []; } run.push(p); }); segs.push(run); for (const g of segs) L.polyline(g, { color: '#22303D', weight: 9, interactive: false }).addTo(ink);
   for (const [i, p] of [[0, r.path[0]], [1, r.path.at(-1)]]) L.marker(p, { interactive: false, zIndexOffset: -100, icon: L.divIcon({ className: '', iconSize: [20, 20], html: `<span class="endpin${i ? ' z' : ''}"></span>` }) }).addTo(m);
   let dot = null; m.on('click', e => { const q = onLine(r.path, r.cum, [e.latlng.lat, e.latlng.lng], 0); go(q.km); }); el.append(h('button.lgme', { type: 'button', 'aria-label': '看整條路線', onclick: fit }, icon('map', 24)));

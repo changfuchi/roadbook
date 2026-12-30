@@ -3,6 +3,8 @@ import { h, icon } from './util.js';
 import * as A from './art.js';
 import * as R from './rider.js';
 
+// 外框大小變了（轉方向、縮成小視窗又回來），地圖跟著重算，不然會缺一塊
+export const fit = m => { const el = m.getContainer(), o = new ResizeObserver(() => { if (el.clientWidth) m.invalidateSize({ animate: false }); }); o.observe(el); m.on('unload', () => o.disconnect()); return m; };
 let lib;
 export function leaflet() {
   return lib || (lib = new Promise((ok, no) => {
@@ -19,7 +21,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
   const L = await leaflet();
   if (!el.isConnected) return null;
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-  const map = L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: .5 });
+  const map = fit(L.map(el, { zoomControl: false, attributionControl: true, zoomSnap: .5 }));
   map.attributionControl.setPrefix(false).setPosition('topleft');
   const t = TILE[trip.region] || TILE.other;
   L.tileLayer(t[0], t[1]).addTo(map);

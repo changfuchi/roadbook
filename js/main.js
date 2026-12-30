@@ -499,7 +499,8 @@ async function renew(id, code, built, left = 12) {
 }
 Voice.init({ calm, renew, show });
 // 路線記錄要用的資料：ask 是真的，表示手指剛點下去，可以順便問動作感應器
-Rec.init(ask => ({ trip: S.trip, tz: S.trip?.tz, mates: () => (S.trip ? Crew.ranked() : []), ok: ask ? sensors() : null, temp: g => { const w = S.trip && S.wx[S.d.date]?.now, p = w && S.d.stops.filter(p => w[p.id]).map(p => [hav([g.lat, g.lon], [p.lat, p.lon]), p]).sort((a, b) => a[0] - b[0])[0]; return p && p[0] < 30 ? w[p[1].id].t : null; } }), {
+Rec.init(ask => ({ trip: S.trip, tz: S.trip?.tz, mates: () => (S.trip ? Crew.ranked() : []), ok: ask ? sensors() : null, temp: g => { const w = S.trip && S.wx[S.d.date]?.now, p = w && S.d.stops.filter(p => w[p.id]).map(p => [hav([g.lat, g.lon], [p.lat, p.lon]), p]).sort((a, b) => a[0] - b[0])[0]; return p && p[0] < 30 ? w[p[1].id].t : null; },
+  nav: () => { const p = S.trip && dateIn(tz(), now()) === S.d.date && status(S.d).next; return p ? K.toStop(S.d, p, kmNow(S.d)) : null; } }), {
   started: () => { if (S.trip && isLive() && S.watch == null) { recGps = true; setGps(true); } }, ended: () => { if (recGps && S.trip && !P.sharing(S.trip)) setGps(false); recGps = false; } });
 let recGps = false;   // 定位是路線記錄幫忙開的，記完再關掉
 

@@ -245,6 +245,9 @@
 .lgbar .goon{background:#12996A;color:#fff}
 .lgbar .over{background:#FFC93C}
 .goon .ic,.over .ic{fill:currentColor}
+.lgbar a.dbtn{text-decoration:none}
+.lgpock{position:absolute;z-index:600;left:12px;bottom:26px;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px 0 12px;border-radius:99px;background:#fff;border:2.5px solid #22303D;box-shadow:0 3px 0 #22303D;font-size:15px;font-weight:800}
+.lgpock:active{transform:translateY(3px);box-shadow:none}.lgpock[hidden]{display:none}
 .lgme{position:absolute;z-index:600;right:12px;bottom:14px;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#fff;border:2.5px solid #22303D;box-shadow:0 3px 0 #22303D}
 .lgme:active{transform:translateY(3px);box-shadow:none}
 .lgside{flex:none;display:flex;flex-direction:column;gap:9px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#101A33}

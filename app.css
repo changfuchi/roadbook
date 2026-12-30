@@ -496,8 +496,16 @@ td em{font-style:normal;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .bar .recchip:active{background:#3A4D5E}
 .bar .recchip[hidden],.rec [hidden]{display:none}
 .recchip .recdot{width:13px;height:13px;border-width:1.5px;box-shadow:none}
+/* 切去導航也繼續記：影片墊在頁面底色下面，平常看不到 */
+.floats{background:var(--bg)}.floats body{min-height:100vh}
+.floatv{position:fixed;inset:0;z-index:-1;width:100%;height:100%;object-fit:contain;background:#101A33;pointer-events:none}
+.fscene svg{display:block;width:min(100%,350px);margin:6px auto 4px;font-family:var(--num);overflow:visible}
+.fsteps{display:grid;gap:10px;margin-top:12px;counter-reset:n}
+.fsteps li{position:relative;min-height:30px;padding:1px 0 0 41px;font-size:16px;line-height:1.55;counter-increment:n}
+.fsteps li::before{content:counter(n);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--amber);color:#22303D;border:2.5px solid var(--edge);font:600 17px/25px var(--num);text-align:center}
 .tips li{font-size:15px;color:var(--ink);padding:5px 0 5px 16px}.tips li::before{top:14px}
 .covered #toast{z-index:3500}
+body:has(.logs) #toast{bottom:calc(env(safe-area-inset-bottom) + 112px)}
 @media (max-width:359px){.recnums b{font-size:21px}.recacts button{font-size:15px;gap:4px}}
 @media (prefers-reduced-motion:reduce){.recdot{animation:none}}
 
