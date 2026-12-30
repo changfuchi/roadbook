@@ -26,10 +26,10 @@ export function dresser(stage, onDone) {
   };
 }
 
-// el：試車台的外框；look：目前選的；onBusy(true／false)：正在組裝
-export async function open(el, look, onBusy) {
+// el：試車台的外框；look：目前選的；onBusy(true／false)：正在組裝；onPoke：點了夥伴
+export async function open(el, look, onBusy, onPoke) {
   const cv = document.createElement('canvas'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; cv.className = 'cv3d'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', '立體的車，左右滑可以轉'); cv.tabIndex = 0;
-  const stage = new Stage(cv, { disc: 1 }), v = stage.view; let raf = 0, spin = 0, tilt = 0, intro = 0, zoom = 1, gear = 1, slow = 0, last = 0, dead = false, live = false; const pts = new Map();
+  const stage = new Stage(cv, { disc: 1 }), v = stage.view; let raf = 0, spin = 0, tilt = 0, intro = 0, zoom = 1, gear = 1, slow = 0, last = 0, dead = false, live = false, tap = null; const pts = new Map();
   const dress = dresser(stage), kick = () => { stage.i = 0; if (!raf && live && !dead) { last = 0; raf = requestAnimationFrame(tick); } };
   function fit() {
     const w = el.clientWidth, h = el.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (!w || !h) return;
@@ -47,13 +47,13 @@ export async function open(el, look, onBusy) {
     } else { last = 0; if (stage.rest()) raf = requestAnimationFrame(tick); }
   }
   const mid = () => { const a = [...pts.values()]; return a.length < 2 ? 0 : Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); };
-  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]); intro = spin = tilt = 0; kick(); };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]); tap = pts.size > 1 ? null : [e.clientX, e.clientY, e.timeStamp]; intro = spin = tilt = 0; kick(); };
   cv.onpointermove = e => {
     const p = pts.get(e.pointerId); if (!p) return; const d0 = mid(), dx = e.clientX - p[0], dy = e.clientY - p[1], dt = Math.max(e.timeStamp - p[2], 1); pts.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]);
     if (pts.size === 1) { v.az -= dx * .55; v.el = Math.max(2, Math.min(62, v.el + dy * .3)); spin = spin * .5 - dx * .55 / dt * .5; tilt = tilt * .5 + dy * .3 / dt * .5; } else if (d0) { zoom = Math.max(1, Math.min(3, zoom * mid() / d0)); spin = tilt = 0; fit(); }
     kick();
   };
-  cv.onpointerup = cv.onpointercancel = e => { const p = pts.get(e.pointerId); pts.delete(e.pointerId); if (p && e.timeStamp - p[2] > 90) spin = tilt = 0; kick(); };
+  cv.onpointerup = cv.onpointercancel = e => { const p = pts.get(e.pointerId); pts.delete(e.pointerId); if (p && e.timeStamp - p[2] > 90) spin = tilt = 0; if (tap && e.type === 'pointerup' && e.timeStamp - tap[2] < 350 && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 8) { onPoke?.(); cv.classList.remove('hop'); void cv.offsetWidth; cv.classList.add('hop'); } tap = null; kick(); };
   cv.ondblclick = () => { zoom = 1; Object.assign(v, { az: VIEW.az, el: VIEW.el }); fit(); };
   cv.onkeydown = e => { const k = { ArrowLeft: [12, 0], ArrowRight: [-12, 0], ArrowUp: [0, 6], ArrowDown: [0, -6] }[e.key]; if (!k) return; e.preventDefault(); v.az += k[0]; v.el = Math.max(2, Math.min(62, v.el + k[1])); kick(); };
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); end(); });

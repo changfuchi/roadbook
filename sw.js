@@ -1,5 +1,5 @@
 // 離線可看：程式檔存在手機，行程檔先抓新的、沒網路才用舊的
-const VERSION = '9abf5a3729';
+const VERSION = 'f7c44714ab';
 const SHELL = 'shell-' + VERSION, ART = 'art-4710f779';   // ART：騎車夥伴的圖和立體地形，有重做才會換
 const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/sheet.js', 'js/crew.js', 'js/riders.js', 'js/relay.js', 'js/voice.js', 'js/desk.js', 'js/tilt.js',
   'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/qrcode.js', 'icons/icon-192.png',
@@ -21,7 +21,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin) return;
   if (u.pathname.includes('/t/')) return e.respondWith(freshFirst(e.request));
   if (/\/(art|land)\//.test(u.pathname)) return e.respondWith(art(e.request));
-  if (u.pathname.includes('/js/3d/')) return e.respondWith(later(e.request));
+  if (/\/(js\/(3d|more)\/|more\.css)/.test(u.pathname)) return e.respondWith(later(e.request));
   const key = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith(caches.open(SHELL).then(c => c.match(key, { ignoreSearch: true })).then(hit => hit || fetch(e.request)));
 });

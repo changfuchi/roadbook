@@ -243,6 +243,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* 選夥伴、車型、車色 */
 .garage{--pet:min(250px,72vw);border:2.5px solid var(--edge);border-radius:20px}
 .garage .pet{left:calc(50% - var(--pet)/2)}
+.turn.vroom{right:auto;left:10px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.turn.vroom.hot.hot,.on3d .turn.turn.vroom.hot{background:linear-gradient(90deg,var(--red) calc(var(--rpm,0)*100%),var(--amber) 0);color:#22303D}
+.on3d .turn.turn.vroom{min-height:44px;padding:0 14px 0 11px;border:2.5px solid var(--edge);box-shadow:0 3px 0 var(--edge);background:var(--paper);color:var(--ink);font-size:15px;font-weight:800;pointer-events:auto}
+.cv3d.hop{animation:hop .5s cubic-bezier(.3,1.5,.6,1)}
+.alive .pet,.alive .cv3d{animation:rumble .09s linear infinite}
+@keyframes rumble{0%,to{transform:translate(0,0)}25%{transform:translate(calc(var(--shake,0)*.6px),calc(var(--shake,0)*-1px))}75%{transform:translate(calc(var(--shake,0)*-.6px),calc(var(--shake,0)*.8px))}}
+@media (prefers-reduced-motion:reduce){.alive .pet,.alive .cv3d{animation:none}}
 .garage.on3d{height:clamp(300px,92vw,400px);background:linear-gradient(var(--sky1),var(--sky2) 70%)}
 .garage.on3d .pet,.garage.on3d .lane{display:none}
 .garage.on3d .hills{bottom:0;height:46%;opacity:.8}
@@ -329,6 +336,20 @@ td em{font-style:normal;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .north span{position:absolute;inset:0;pointer-events:none}
 .north span i{position:absolute;left:50%;top:2px;margin-left:-5px;border:5px solid transparent;border-top:0;border-bottom:9px solid var(--red)}
 .north small{position:absolute;inset:0;display:grid;place-items:center;font-size:13.5px;font-weight:800}
+.sky3{top:128px;display:grid;place-items:center;color:#B26A00}
+@media (prefers-color-scheme:dark){.sky3{color:var(--amber)}}
+.land::before{content:"";position:absolute;inset:0;opacity:var(--stars,0);background:radial-gradient(circle,#fff 1.2px,transparent 1.8px) 12px 16px/74px 58px,radial-gradient(circle,#FFE9A8 1px,transparent 1.6px) 44px 34px/98px 76px}
+.time3 .hill3{height:44px;border-radius:12px;border:2px solid var(--edge);background:var(--day)}
+.time3 .hill3 input::-webkit-slider-runnable-track{height:44px}
+.time3 .hill3 input::-webkit-slider-thumb{height:54px;margin-top:-5px}
+.kit{margin:14px -14px 0}
+.kit .roll{display:flex;gap:9px;overflow-x:auto;padding:2px 14px 7px;scrollbar-width:none;scroll-snap-type:x proximity}
+.kit .roll::-webkit-scrollbar{display:none}
+.kit button{flex:0 0 78px;display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:800;line-height:1.25;white-space:nowrap;scroll-snap-align:start;scroll-margin-left:14px}
+.kit i{display:grid;place-items:center;width:62px;height:58px;border-radius:19px;background:var(--paper);border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
+.kit button:active i{transform:translateY(4px);box-shadow:none}
+.kit .busy i{animation:kit .7s ease-in-out infinite alternate}
+@keyframes kit{to{transform:translateY(-5px) rotate(5deg)}}
 .key3{position:absolute;left:14px;bottom:calc(var(--low) - 6px);z-index:700;display:grid;gap:3px;color:#22303D;font:600 11.5px/1 var(--num);pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .key3 span{display:flex;align-items:center;gap:5px}
 .key3 i{width:88px;height:9px;border-radius:6px;border:1.5px solid #22303D;background:linear-gradient(90deg,#BDE899,#8FD485 6%,#5CB878 19%,#4D9E6B 35%,#8CB066 50%,#DBBD6E 66%,#D9945A 82%,#B06948)}
@@ -345,6 +366,8 @@ td em{font-style:normal;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .big3 b{font:600 30px/1.1 var(--num);font-variant-numeric:tabular-nums}
 .play3{flex:none;width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:var(--sign);color:#fff;border:2.5px solid var(--edge);box-shadow:0 3px 0 var(--edge)}
 .play3:active{transform:translateY(3px);box-shadow:none}
+.ear3{align-self:flex-start;flex:none;width:44px;height:44px;margin:-4px -4px 0 0;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
+.ear3[aria-pressed=true]{color:var(--sign-ink)}
 .shut3{flex:none;align-self:flex-start;width:44px;height:44px;margin:-4px -4px 0 0;display:grid;place-items:center;border-radius:50%}
 .hill3{position:relative;height:52px;margin-top:9px}
 .hill3 svg{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;background:var(--grid)}

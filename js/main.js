@@ -1,5 +1,5 @@
 // 3275 主程式：首頁、行程、地圖、天氣、準備
-import { h, s, icon, put, store, toast, now, setClock, simulated, dateIn, hm, md, weekday, addDays, dayDiff, span, onLine, along, sun } from './util.js';
+import { h, s, icon, put, store, toast, now, setClock, simulated, dateIn, hm, md, weekday, addDays, dayDiff, span, onLine, along, sun, hav } from './util.js';
 import * as T from './trips.js';
 import * as W from './weather.js';
 import * as C from './charts.js';
@@ -144,12 +144,28 @@ function plan() {
   const d = S.d, r = S.refs = { sign: h('section.sign', { 'aria-label': '下一站' }), ctl: h('div'), crew: h('div.crew'), alert: h('div'), elev: h('div'), rows: new Map() };
   r.scene = Scene.create(() => { S.chat++; paint(); });
   const el = h('div.wrap', null, h('div.hero', null, r.scene.el, r.sign), r.crew, r.ctl, r.alert, P.over(S.trip) ? null : Voice.row(S.trip, d.date),
-    h('section.facts', null, h('h2', null, d.title), h('p', null, d.route),
+    kit(d), h('section.facts', null, h('h2', null, d.title), h('p', null, d.route),
       h('div.shields', null, d.roads.map(shield), h('span.km', null, h('b.t', null, d.km), ' 公里')),
       h('p.cap', null, h('b', null, '沿路海拔'), h('span', null, '按著圖左右滑，看每一點幾公尺')), r.elev),
     d.segs.map(g => segment(g, d)), listBox('判斷點與備案', d.judge), listBox('注意事項', [...d.notes, ...S.trip.rules]), discord());
   paint();
   return el;
+}
+
+// 百寶箱：點了才下載，平常不占流量
+const lookNow = () => { const { pet, bike, paint } = R.picked(); return { pet, bike, paint: R.PAINTS[paint].slice(0, 3) }; };
+let opening = false;
+const run = (b, fn) => async () => { if (opening) return; opening = true; b?.classList.add('busy'); try { await fn(); } catch { toast(navigator.onLine === false ? '第一次打開要有網路' : '這支手機打不開這個功能'); } finally { opening = false; b?.classList.remove('busy'); } };
+function tagline() {   // 合照角落的字：現在在哪、多高
+  const d = S.d, t = now(), g = S.gps, near = g && d.stops.filter(p => p.lat).map(p => [hav([g.lat, g.lon], [p.lat, p.lon]), p]).sort((a, b) => a[0] - b[0])[0], p = near && near[0] < 1 ? near[1] : null, alt = p?.alt ?? S.run.alt;
+  return [p ? p.n : alt != null ? '在路上' : S.trip.title, [alt != null ? `海平面以上 ${meters(alt)}` : null, `${dateIn(tz(), t).replaceAll('-', '/')} ${hm(tz(), t)}`].filter(Boolean).join('　')];
+}
+function kit() {
+  const tool = (pic, name, fn) => { const b = h('button', { type: 'button' }, h('i', null, A.pic(pic, 34)), name); b.addEventListener('click', run(b, fn)); return b; };
+  return h('section.kit', { 'aria-label': '百寶箱' }, h('div.roll', null,
+    can3d && tool('cube', '立體地圖', () => { S.land = true; setTab('map'); }),
+    can3d && tool('film', '做短片', async () => (await import('./3d/film.js')).open(S.trip, P.over(S.trip))),
+    can3d && tool('cam', '跟車合照', async () => (await import('./3d/photo.js')).open({ look: lookNow(), tag: tagline }))));
 }
 
 // 騎車夥伴說的話：先講跟現在有關的，點一下換下一句
@@ -342,15 +358,25 @@ const keepArt = (wait = 0) => { clearTimeout(keepT); keepT = setTimeout(() => na
 function riderBox() {
   const box = h('section.box');
   const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { store.set(key, id); R.pick({ [key]: id }); draw(); keepArt(2500); } }, art(id, id === on), key === 'paint' ? null : name))); };
-  const look = () => { const { pet, bike, paint } = R.picked(); return { pet, bike, paint: R.PAINTS[paint].slice(0, 3) }; };
-  const chip = h('button.turn', { type: 'button', onclick: async () => {
+  let Snd = null; import('./more/sound.js').then(m => { Snd = m; }, () => {}); const poke = () => Snd?.pet(R.picked().pet);   // 先下載好，手指一點就能出聲
+  const look = lookNow, chip = h('button.turn', { type: 'button', onclick: async () => {
     if (spin || chip.classList.contains('busy')) return;
-    try { spin = await (await import('./3d/garage.js')).open(stand, look(), busy); } catch { toast('這支手機開不了立體版，先看貼紙圖'); chip.remove(); }
+    try { spin = await (await import('./3d/garage.js')).open(stand, look(), busy, poke); } catch { toast('這支手機開不了立體版，先看貼紙圖'); chip.remove(); }
     if (spin) chip.replaceChildren('左右滑可以轉');
   } }, icon('turn', 20), '轉著看');
+  const vroom = h('button.turn.vroom', { type: 'button', 'aria-label': '按住催油門' }, icon('sound', 20), '發動'); let gas = 0, going = null;
+  vroom.addEventListener('click', async () => {   // 第一下發動，之後按住催油門
+    if (going) return; if (!Snd) return toast('第一次發動要有網路'); going = true;
+    const c = Snd.audio(), wait = Snd.crank(); vroom.replaceChildren('按住催油門'); vroom.classList.add('hot'); navigator.vibrate?.([60, 25, 60, 25, 60, 25, 60, 25, 120]); await new Promise(ok => setTimeout(ok, wait * 1000));
+    let kind = R.picked().bike, m = Snd.engine(kind), last = performance.now(), idle = 0, buzz = 0; going = m;
+    const step = t => { const dt = Math.min(t - last, 60); last = t; idle = gas ? 0 : idle + dt; if (!vroom.isConnected || document.hidden || idle > 14000) { m.stop(); going = null; vroom.replaceChildren(icon('sound', 20), '發動'); vroom.classList.remove('hot'); stand.style.setProperty('--shake', 0); return; }
+      if (R.picked().bike !== kind) { m.stop(.1); kind = R.picked().bike; m = going = Snd.engine(kind); } m.rev(gas, dt); const k = (m.rpm - m.E.idle) / (m.E.top - m.E.idle); stand.style.setProperty('--shake', (.35 + k * 1.5).toFixed(2)); vroom.style.setProperty('--rpm', k.toFixed(3)); if (gas && t - buzz > 90) { buzz = t; navigator.vibrate?.(20 + k * 45); } requestAnimationFrame(step); };
+    stand.classList.add('alive'); requestAnimationFrame(step);
+  });
+  vroom.addEventListener('pointerdown', () => { gas = 1; }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) vroom.addEventListener(e, () => { gas = 0; }); vroom.addEventListener('contextmenu', e => e.preventDefault());
   const busy = on => { chip.classList.toggle('busy', on); if (on || spin) chip.replaceChildren(on ? '組裝中…' : '左右滑可以轉'); else chip.replaceChildren(icon('turn', 20), '轉著看'); };
   let stand = null;
-  const stage = () => { if (spin && stand.classList.contains('on3d')) { spin.set(look()).catch(() => {}); return stand; } spin = null; busy(false); stand = Scene.garage(); if (can3d) stand.append(chip); return stand; };
+  const stage = () => { if (spin && stand.classList.contains('on3d')) { spin.set(look()).catch(() => {}); return stand; } spin = null; busy(false); stand = Scene.garage(); const pet = stand.querySelector('.pet'), body = pet.firstChild; pet.onclick = () => { poke(); body.classList.remove('hop'); void body.offsetWidth; body.classList.add('hop'); }; if (can3d) stand.append(chip); stand.append(vroom); if (going) stand.classList.add('alive'); return stand; };
   const draw = () => box.replaceChildren(h('h3', null, '選騎車夥伴'), h('p.note', { style: 'margin:0 0 12px' }, '挑一台最像你的車。會出現在行程、地圖和首頁，只影響這支手機。'),
     stage(), row('pet', R.PETS, (id, on) => R.face(56, on ? 'happy' : 'open', { pet: id })), row('bike', R.BIKES, id => R.bike(id)),
     row('paint', R.PAINTS, id => h('i', { style: { '--a': R.PAINTS[id][0], '--b': R.PAINTS[id][1] } })));

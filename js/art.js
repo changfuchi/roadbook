@@ -58,6 +58,10 @@ const PIC = {
   temple: `<path d="M9 14h14v13H9z" fill="#fff"/><path d="M13.500 27v-7h5v7z" fill="${SUN}"/><path d="M3 14q5-1 7-7h12q2 6 7 7-3 2-6 1H9q-3 1-6-1z" fill="${RED}"/><path d="M6 27.500h20"/>`,
   warn: `<path d="M16 4.500L29 27H3z" fill="${SUN}"/><path d="M16 12.500v6.500M16 23v.01" stroke-width="3"/>`,
   star: `<path d="M16 4l3.700 7.700 8.300 1.200-6 5.900 1.500 8.300L16 23.100l-7.500 4L10 18.800l-6-5.900 8.300-1.200z" fill="${SUN}"/>`,
+  film: `<path d="M5 12h22v13a2.500 2.500 0 0 1-2.500 2.500h-17A2.500 2.500 0 0 1 5 25z" fill="#fff"/><path d="M5 12l-1-4.500 21-4 1 4.500z" fill="${RED}"/><path d="M10 6.400l3 4.200M16 5.200l3 4.200"/><path d="M13.500 16v7.500l6.500-3.700z" fill="${SUN}"/>`,
+  cam: `<path d="M4 10h6l2-3.500h8l2 3.500h6v16H4z" fill="${SKY}"/><circle cx="16" cy="17.500" r="5.800" fill="#fff"/><circle cx="16" cy="17.500" r="2.200" fill="${K}"/>`,
+  cube: `<path d="M3 21l8-12 5 7 4-5 9 10-13 7z" fill="${MINT}"/><path d="M11 9l5 7-2 3-4-2-3 2z" fill="#fff"/><path d="M6 23c6-3 9 2 12-1s5-2 8-1.500" stroke="${RED}" stroke-width="2.600"/>`,
+  horn: `<circle cx="16" cy="16" r="11.500" fill="#fff"/><path d="M8.500 20.500a9 9 0 0 1 11-12.500" stroke="${MINT}" stroke-width="3"/><path d="M22 9.500a9 9 0 0 1 2 11" stroke="${RED}" stroke-width="3"/><path d="M16 16.500l5-6" stroke-width="2.800"/><circle cx="16" cy="16.500" r="1.800" fill="${K}"/>`,
   // 底部頁籤
   plan: `<path d="M16 28V7" stroke-width="3"/><path d="M6 5h16l5 4.500-5 4.500H6z" fill="${MINT}"/><path d="M26 15H11l-5 4 5 4h15z" fill="${SUN}"/>`,
   map: `<path d="M4 9l8-4 8 4 8-4v18l-8 4-8-4-8 4z" fill="${SKY}"/><path d="M12 5v18l8 4V9z" fill="#fff"/><path d="M12 5v18M20 9v18"/><path d="M20 21c4-4 5.500-6.300 5.500-8.600a5.500 5.500 0 0 0-11 0c0 2.300 1.500 4.600 5.500 8.600z" fill="${RED}"/><circle cx="20" cy="12.400" r="1.900" fill="#fff" stroke="none"/>`,
