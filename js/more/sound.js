@@ -1,44 +1,45 @@
-// 聲音：全部在手機上現場合成，不下載音檔。引擎、夥伴的叫聲、快門、短片配樂
+// 聲音：全部在手機上現場合成，不下載音檔。引擎（本體在 motor.js）、夥伴的叫聲、快門、短片配樂
+import { BIKE, Motor } from './motor.js';
 let ctx;
-export function audio() { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); return ctx; }
-const { sin, exp, PI, random, min, max, tanh, floor, round } = Math;
+export function audio() { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ready(ctx); if (ctx.state !== 'running') ctx.resume().catch(() => {}); return ctx; }
+const { sin, cos, exp, log2, LN10, PI, random, min, max, tanh, floor, round } = Math;
 
 /* ---------- 引擎 ---------- */
-// at：一個循環 720 度裡哪幾度點火，間隔不平均就是雙缸的節奏；body：排氣管的共鳴
-const ENGINE = {
-  naked: { at: [0, 180, 360, 540], idle: 1250, top: 9800, body: [170, 560, 1500], low: 5, dirt: .35 },
-  adv: { at: [0, 270], idle: 1150, top: 7600, body: [92, 300, 950], low: 8, dirt: .5 },
-  sport: { at: [0, 180, 360, 540], idle: 1400, top: 13200, body: [230, 850, 2500], low: 3, dirt: .45 },
-  cruiser: { at: [0, 315], idle: 860, top: 5400, body: [58, 160, 560], low: 12, dirt: .75 },
-  scooter: { at: [0, 360], idle: 1350, top: 7200, body: [130, 400, 1100], low: 5, dirt: .22 },
-};
-const books = {}, BASE = 1200;   // 先用每分鐘 1200 轉錄好 12 個循環，再照轉速放快
-function cycle(c, kind) {
-  if (books[kind]) return books[kind]; const E = ENGINE[kind], one = c.sampleRate * 120 / BASE, n = round(one * 12), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
-  for (let k = 0; k < 12; k++) for (const a of E.at) {
-    const s = round((k + a / 720) * one + (random() - .5) * one * .006), g = .82 + random() * .36, f = 70 + random() * 8; let last = 0;
-    for (let i = 0; i < c.sampleRate * .06; i++) { const t = i / c.sampleRate; last += (random() * 2 - 1 - last) * .5; d[(s + i + n) % n] += g * (sin(2 * PI * f * t * (1 - t * 4)) * exp(-t * 75) + last * E.dirt * exp(-t * 190)); }
-  }
-  return books[kind] = b;
+let motor; const BAND = 31.5, books = {};   // motor：引擎的程式載好了沒
+const ready = c => motor ||= c.audioWorklet ? c.audioWorklet.addModule(new URL('./motor.js', import.meta.url).href).then(() => true, () => false) : Promise.resolve(false);
+function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } } for (let l = 2; l <= n; l <<= 1) { const h = l >> 1, a = -2 * PI / l; for (let k = 0; k < h; k++) { const c = cos(a * k), d = sin(a * k); for (let i = k; i < n; i += l) { const x = re[i + h] * c - im[i + h] * d, y = re[i + h] * d + im[i + h] * c; re[i + h] = re[i] - x; im[i + h] = im[i] - y; re[i] += x; im[i] += y; } } } }
+// 音色表變成一小段殘響：最小相位（聲音不會糊掉），再加上地面和牆壁的回音，左右耳不一樣
+function room(c, id, k) {
+  if (books[id + k]) return books[id + k]; const n = 4096, sr = c.sampleRate, dB = BIKE[id].tone[k].split(' ').map(Number), re = new Float64Array(n), im = new Float64Array(n), top = dB.length - 1;
+  for (let i = 0; i <= n / 2; i++) { const p = log2(max(i * sr / n, 4) / BAND) * 3, j = min(top - 1, max(0, floor(p))), v = p < 0 ? dB[0] + p * 5 : p > top ? dB[top] - (p - top) * 6 : dB[j] + (dB[j + 1] - dB[j]) * (p - j); re[i] = re[(n - i) % n] = v / 20 * LN10; }
+  fft(re, im); for (let i = 0; i < n; i++) { const g = (i === 0 || i === n / 2 ? 1 : i < n / 2 ? 2 : 0) / n; re[i] *= g; im[i] = 0; } fft(re, im); for (let i = 0; i < n; i++) { const m = exp(re[i]), a = im[i]; re[i] = m * cos(a); im[i] = -m * sin(a); } fft(re, im);
+  const len = round(sr * .26), b = c.createBuffer(2, len, sr), h = 1400; for (const ch of [0, 1]) { const d = b.getChannelData(ch), add = (t, g) => { const at = round(t * sr); for (let i = 0; i < h && at + i < len; i++) d[at + i] += re[i] / n * g * (i > h - 200 ? (h - i) / 200 : 1); }; add(0, 1); for (const [t, g] of ch ? [[.0083, .26], [.0141, -.15], [.0229, .13]] : [[.0071, .28], [.0163, .16], [.0257, -.11]]) add(t, g); for (let i = 0; i < 26; i++) { const t = .03 + (i + random()) * .0078; add(t, (random() < .5 ? -1 : 1) * .10 * exp(-t / .07)); } }
+  return books[id + k] = b;
 }
+const plain = (c, id) => { const m = new Motor(id, c.sampleRate), n = c.createScriptProcessor(1024, 0, 2), p = n.now = { rpm: 0, gas: 0, start: 0 }; n.onaudioprocess = ({ outputBuffer: b }) => m.run(b.getChannelData(0), b.getChannelData(1), p.rpm || m.B.idle, p.gas, p.start); return n; };
+// 接線：引擎 → 怠速和催油門兩種音色（混著用）＋機械聲 → 壓一點 → 音量
+export function wire(c, id, out, ok) {
+  const node = ok ? new AudioWorkletNode(c, 'motor', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { kind: id } }) : plain(c, id), cut = c.createChannelSplitter(2), g = c.createGain(), sh = c.createWaveShaper(), mech = c.createGain(), mix = [0, 1].map(k => { const v = c.createGain(), r = c.createConvolver(); r.normalize = false; r.buffer = room(c, id, k); cut.connect(v, 0).connect(r).connect(sh); return v; });
+  sh.curve = Float32Array.from({ length: 1025 }, (_, i) => tanh((i / 512 - 1) * 1.8)); node.connect(cut); cut.connect(mech, 1).connect(sh); sh.connect(g).connect(out);
+  return { node, g, mix, mech, set(k, v, t) { const p = node.parameters?.get(k); if (p) p.setValueAtTime(v, t); else node.now[k] = v; } };
+}
+export const levels = (E, rpm, gas) => { const k = max(0, (rpm - E.idle) / (E.top - E.idle)), x = min(1, .7 * gas + .55 * k); return [1 - x, x, .55 + .25 * k + .2 * gas]; };   // 怠速音色、催油門音色、音量
 export function engine(kind, out) {
-  const c = audio(), E = ENGINE[kind] || ENGINE.adv, src = c.createBufferSource(), sh = c.createWaveShaper(), low = c.createBiquadFilter(), mid = c.createBiquadFilter(), hi = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
-  src.buffer = cycle(c, kind in ENGINE ? kind : 'adv'); src.loop = true; sh.curve = Float32Array.from({ length: 257 }, (_, i) => tanh((i / 128 - 1) * 2.6)); g.gain.value = 0;
-  for (const [f, type, i, q, gain] of [[low, 'peaking', 0, 1.1, E.low], [mid, 'peaking', 1, 1.6, 6], [hi, 'peaking', 2, 1.2, 4]]) { f.type = type; f.frequency.value = E.body[i]; f.Q.value = q; f.gain.value = gain; } lp.type = 'lowpass'; lp.frequency.value = 700;
-  src.connect(sh).connect(low).connect(mid).connect(hi).connect(lp).connect(g).connect(out || c.destination); src.start();
-  let rpm = E.idle, gas = 0; const put = () => { const t = c.currentTime, k = (rpm - E.idle) / (E.top - E.idle); src.playbackRate.setTargetAtTime(rpm / BASE, t, .03); lp.frequency.setTargetAtTime(520 + 900 * k + gas * (1500 + 3600 * k), t, .05); g.gain.setTargetAtTime((.16 + .13 * gas + .07 * k) * me.vol, t, .05); };
+  const c = audio(), id = kind in BIKE ? kind : 'adv', E = BIKE[id]; let rpm = E.idle, gas = 0, start = 0, cut = 0, gear = 0, W = null, over = false;
+  const put = () => { if (!W) return; const t = c.currentTime, on = cut > 0 ? 0 : gas, [a, b, v] = levels(E, rpm, on); W.set('rpm', rpm, t); W.set('gas', on, t); W.set('start', start, t); W.mix[0].gain.setTargetAtTime(a, t, .035); W.mix[1].gain.setTargetAtTime(b, t, .035); W.g.gain.setTargetAtTime(v * E.vol * me.vol, t, .04); };
   const me = { vol: 1, get rpm() { return rpm; }, E,
-    // 催油門：gas 0–1；dt 毫秒
-    rev(want, dt) { gas += (want - gas) * (1 - exp(-dt / 60)); const to = E.idle + (E.top - E.idle) * gas * .96, k = to > rpm ? 230 : 420; rpm += (to - rpm) * (1 - exp(-dt / k)); if (rpm > E.top * .93 && gas > .9) rpm -= random() * E.top * .05; rpm += (random() - .5) * E.idle * .02; put(); },
-    // 騎車：v 是 0–1 的快慢，up 是上坡；自己換檔
-    ride(v, up, dt) { const n = 5, q = v * n * .98, gear = floor(q), to = E.idle * 1.5 + (E.top * .62 - E.idle) * (.35 + .65 * (q - gear)) * (.55 + .45 * min(1, v * 2)); gas += (min(1, .35 + v * .3 + max(0, up) * .5) - gas) * (1 - exp(-dt / 200)); rpm += (to - rpm) * (1 - exp(-dt / 160)); put(); },
-    stop(s = .25) { const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, s / 3); setTimeout(() => { src.stop(); g.disconnect(); }, s * 1000 + 200); } };
-  put(); return me;
+    // 啟動馬達轉起來，點著後先衝一下再回怠速。回傳幾秒後點著
+    start() { start = 1; rpm = 260; put(); setTimeout(() => { start = 0; rpm = E.idle * 1.9; put(); }, E.crank * 1000); return E.crank; },
+    // 催油門：want 0–1；dt 毫秒。到紅線會斷油，轉速上下跳
+    rev(want, dt) { if (start) return; gas += (want - gas) * (1 - exp(-dt / 40)); cut -= dt; if (cut > 0) rpm -= E.top * .0011 * dt; else { const to = E.idle + (E.top * 1.1 - E.idle) * gas ** .8; rpm += (to - rpm) * (1 - exp(-dt / (to > rpm ? E.up : E.down))); if (rpm > E.top * .985) { rpm = E.top * .985; cut = 60; } } if (gas < .1) rpm += (random() - .5) * E.idle * .012; put(); },
+    // 騎車：v 是 0–1 的快慢，up 是上坡。會自己換檔；踏板是無段變速，轉速幾乎不動
+    ride(v, up, dt) { cut -= dt; let to; if (E.cvt) to = E.idle * 2.6 + (E.top * .68 - E.idle * 2.6) * min(1, .35 + .4 * v + .5 * max(0, up)); else { const q = v * 5.9, n = floor(q); if (n !== gear) { gear = n; cut = 90; } to = E.idle * 1.5 + (E.top * .62 - E.idle) * (.35 + .65 * (q - n)) * (.55 + .45 * min(1, v * 2)); } gas += (min(1, .35 + v * .3 + max(0, up) * .5) - gas) * (1 - exp(-dt / 200)); rpm += (to - rpm) * (1 - exp(-dt / 160)); put(); },
+    stop(s = .25) { over = true; if (!W) return; const t = c.currentTime, w = W; w.g.gain.cancelScheduledValues(t); w.g.gain.setTargetAtTime(0, t, s / 3); setTimeout(() => { w.node.port?.postMessage('end'); w.node.disconnect(); w.g.disconnect(); }, s * 1000 + 200); W = null; } };
+  ready(c).then(ok => { if (over) return; W = wire(c, id, out || c.destination, ok); W.g.gain.value = 0; put(); }); return me;
 }
 const noise = (c, len) => { const b = c.createBuffer(1, round(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; return s; };
 function puff(c, out, t, { f = 1000, q = 1, type = 'bandpass', len = .1, g = .3, to } = {}) { const s = noise(c, len + .02), b = c.createBiquadFilter(), v = c.createGain(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + len); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b).connect(v).connect(out); s.start(t); s.stop(t + len + .02); }
 function tone(c, out, t, { f = 440, to, len = .2, g = .2, type = 'sine', a = .005, cut, q = 1 } = {}) { const o = c.createOscillator(), v = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(g, t + a); v.gain.exponentialRampToValueAtTime(.0008, t + len); let n = o; if (cut) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = cut; b.Q.value = q; n = n.connect(b); } n.connect(v).connect(out); o.start(t); o.stop(t + len + .03); }
-export function crank(out) { const c = audio(), t = c.currentTime + .02; for (let i = 0; i < 6; i++) { puff(c, out || c.destination, t + i * .085, { f: 420, q: 2.5, len: .06, g: .5 }); tone(c, out || c.destination, t + i * .085, { f: 150, to: 210, len: .07, g: .12, type: 'sawtooth', cut: 900 }); } return .52; }   // 啟動馬達
 
 /* ---------- 小聲音 ---------- */
 export function pet(kind) {
