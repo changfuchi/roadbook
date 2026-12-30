@@ -14,7 +14,7 @@ import * as Voice from './voice.js';
 import { close, isOpen } from './sheet.js';
 
 const app = document.getElementById('app');
-const S = { trip: null, d: null, tab: 'plan', wx: {}, off: false, alerts: null, gps: null, watch: null, map: null, refs: null, who: null, run: {}, loaded: 0, fetched: 0, chat: 0, tick: 0 };
+const S = { trip: null, d: null, tab: 'plan', wx: {}, off: false, alerts: null, gps: null, watch: null, map: null, refs: null, who: null, run: {}, eyes: new Set(), loaded: 0, fetched: 0, chat: 0, tick: 0 };
 R.pick({ pet: store.get('pet'), bike: store.get('bike'), paint: store.get('paint') });
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -68,8 +68,8 @@ function status(d) {
 }
 const GPS = { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 };
 function onFix(p) {
-  S.gps = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
-  S.map?.me(S.gps); P.fix(S.gps);
+  const c = p.coords; S.gps = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, v: c.speed, dir: Number.isFinite(c.heading) ? c.heading : null, at: Date.now() };
+  S.map?.me(S.gps); P.fix(S.gps); for (const f of S.eyes) f(S.gps); talk();
   if (S.tab !== 'wx' && Date.now() - S.tick > 3000) { S.tick = Date.now(); update(); }
 }
 const askGps = () => navigator.geolocation.getCurrentPosition(onFix, () => {}, GPS);
@@ -154,6 +154,18 @@ function plan() {
 
 // 百寶箱：點了才下載，平常不占流量
 const lookNow = () => { const { pet, bike, paint } = R.picked(); return { pet, bike, paint: R.PAINTS[paint].slice(0, 3) }; };
+// 儀表、語音播報要用的資料
+const cab = () => ({ S, status, eta, etd, kmNow, wxNow, tone, setGps, tz: tz(), over: P.over(S.trip), locate: () => locate(S.d), live: () => dateIn(tz(), now()) === S.d.date, at: p => W.onArrival(S.wx[S.d.date], p, eta(p), tz()), alt: () => S.run.alt ?? null, sky: W.sky, gale: W.gale, nav: p => K.toStop(S.d, p, kmNow(S.d)), crew: Crew, mates: Crew.ranked, warnsAhead: Crew.warnsAhead, sharing: () => P.sharing(S.trip), look: lookNow() });
+let Talk = null, talked = 0;
+async function talk() {   // 語音播報：開了才載入，定位有動才檢查
+  if (!store.get('talk', 0) || !S.trip || !S.gps || document.hidden || Date.now() - talked < 2000) return; talked = Date.now(); locate(S.d);
+  try { Talk ||= await import('./more/speak.js'); if (S.trip) Talk.tick(cab()); } catch { /* 沒網路就先不說 */ }
+}
+if (store.get('talk', 0) && 'speechSynthesis' in window) addEventListener('click', () => { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }, { once: true, capture: true });   // iPhone 重開 APP 後，要先碰一下畫面才准出聲
+function heard(name, text, rel, bad) { import('./more/sound.js').then(m => m.ding(bad ? 4 : 2), () => {}); if (store.get('talk', 0)) import('./more/speak.js').then(m => m.heard(name, text, rel), () => {}); }
+const dash = async () => { const ok = sensors(), t = S.trip.days.find(x => x.date === dateIn(tz(), now())); if (t && t !== S.d) setDay(t); await (await import('./more/dash.js')).open({ ...cab(), ok }); };
+// iPhone 要用動作感應器，得在手指點下去的當下問，晚一點問就不算數
+const sensors = () => { const E = window.DeviceOrientationEvent; return typeof E?.requestPermission === 'function' ? E.requestPermission().then(x => x === 'granted', () => false) : Promise.resolve(!!E); };
 let opening = false;
 const run = (b, fn) => async () => { if (opening) return; opening = true; b?.classList.add('busy'); try { await fn(); } catch { toast(navigator.onLine === false ? '第一次打開要有網路' : '這支手機打不開這個功能'); } finally { opening = false; b?.classList.remove('busy'); } };
 function tagline() {   // 合照角落的字：現在在哪、多高
@@ -162,10 +174,11 @@ function tagline() {   // 合照角落的字：現在在哪、多高
 }
 function kit() {
   const tool = (pic, name, fn) => { const b = h('button', { type: 'button' }, h('i', null, A.pic(pic, 34)), name); b.addEventListener('click', run(b, fn)); return b; };
-  return h('section.kit', { 'aria-label': '百寶箱' }, h('div.roll', null,
+  const out = P.over(S.trip), ride = out ? [] : [tool('gauge', '騎乘儀表', dash), tool('mega', '隊伍快訊', async () => Crew.talk())];
+  return h('section.kit', { 'aria-label': '百寶箱' }, h('div.roll', null, ride,
     can3d && tool('cube', '立體地圖', () => { S.land = true; setTab('map'); }),
     can3d && tool('film', '做短片', async () => (await import('./3d/film.js')).open(S.trip, P.over(S.trip))),
-    can3d && tool('cam', '跟車合照', async () => (await import('./3d/photo.js')).open({ look: lookNow(), tag: tagline }))));
+    can3d && tool('cam', '跟車合照', async () => { const ok = sensors(); await (await import('./3d/photo.js')).open({ look: lookNow(), tag: tagline, ok }); })));
 }
 
 // 騎車夥伴說的話：先講跟現在有關的，點一下換下一句
@@ -280,7 +293,7 @@ function weather() {
   return h('div.wrap', null,
     tiles ? h('div.tiles', null, tiles) : null,
     h('p.note', null, S.off ? offNote(w) : w ? `${stamp} 更新。` : '讀取天氣中。', fc ? '數字是照到站時間抓的預報。' : `當天預報 ${md(from)} 起才有，先看即時天氣和往年同期。`),
-    fc ? listBox('騎車注意', care.size ? [...care].map(([a, b]) => [a, b.join('、')]) : [['照預報看沒有特別狀況', '出發前再看一次，預報會變。']]) : null,
+    roadBox(d, w), fc ? listBox('騎車注意', care.size ? [...care].map(([a, b]) => [a, b.join('、')]) : [['照預報看沒有特別狀況', '出發前再看一次，預報會變。']]) : null,
     has || fc ? h('section.box', null, h('h3', null, '沿路氣溫'),
       h('div.legend', null, h('span', null, h('i'), fc ? '到站氣溫' : '現在氣溫'), h('span', null, h('i.ref'), fc ? '體感' : '往年同期（灰底是常見範圍）')),
       fc ? C.temperature(rows, { key: 't', name: '到站氣溫' }, { key: 'a', name: '體感' }) : C.temperature(rows, { key: 'now', name: '現在氣溫' }, { key: 'ct', lo: 'clo', hi: 'chi', name: '往年同期' }),
@@ -293,6 +306,10 @@ function weather() {
     h('p.note', null, '天氣是 Open-Meteo 的模式推估，不是測站實測，山區可能差幾度。' + (S.trip.region === 'tw' ? '示警來自國家災害防救科技中心，約每 30 分鐘更新。' : '')));
 }
 
+// 太陽、側風、天黑、彎道：用算的，放在天氣頁
+function roadBox(d, w) {
+  const slot = h('div'); import('./more/road.js').then(m => put(slot, m.box(m.ahead(d, { lag: S.run.lag ?? manual(d).m, wx: w, tz: tz(), gale: W.gale })) || []), () => {}); return slot;
+}
 // 示警資料太舊時要講清楚，不能讓人以為沒有示警
 function alertNote(n) {
   const a = S.alerts;
@@ -310,14 +327,14 @@ function mapView() {
   const draw = () => {
     locate(d);
     const all = Crew.ranked(), ms = who ? all.filter(m => who.includes(m.id)) : [];
-    S.map?.crew(all);
+    S.map?.crew(all); S.map?.warns(P.warns());
     if (ms.length) return put(sheet, Crew.card(ms, m => mates([m.id]), () => { who = null; draw(); }));
     who = null;
     const p = pick || status(d).next || d.stops.at(-1);
     put(sheet, [h('h3', null, p.n), h('div.line', null, h('span', null, h('b.t', null, hm(tz(), eta(p))), p.tag ? ` ${p.tag}` : ''), wxLine(p)), S.run.alt != null ? h('div.line', null, h('span', null, `你目前在海拔 ${meters(S.run.alt)}`)) : null, h('div.acts', null, ext(K.toStop(d, p, kmNow(d)), 'btn', icon('nav', 18), '導航到這站'), ext(K.wholeDay(d, kmNow(d)), 'btn', kmNow(d) > 0 ? '導航後面全部' : '整天導航'))].filter(Boolean));
   };
   S.refs = { sheet: draw, mates };
-  const on = { sheet, onPick: p => { pick = p; who = null; S.map?.focus(p); draw(); }, onLocate: () => { S.gps ? S.map.me(S.gps) : setGps(true); }, sticker: Crew.sticker, onMates: ids => mates(ids),
+  const on = { sheet, onPick: p => { pick = p; who = null; S.map?.focus(p); draw(); }, onLocate: () => { S.gps ? S.map.me(S.gps) : setGps(true); }, sticker: Crew.sticker, onMates: ids => mates(ids), onWarn: Crew.onWarn,
     onCrew: P.over(S.trip) ? null : () => { const all = Crew.ranked(); all.length ? mates(all.map(m => m.id), true) : Crew.open(); } };
   let box = null, busy = false;
   const show = async land => {   // 平面或立體。新的準備好才換掉舊的
@@ -442,7 +459,7 @@ const calm = fn => { held && Date.now() - held < 2000 ? setTimeout(calm, 300, fn
 function redraw() {
   if (S.tab === 'plan' && S.refs) put(S.refs.crew, Crew.row()); else if (S.tab === 'map') S.refs?.sheet();
 }
-Crew.init(S, { kmNow, setGps, askGps, calm, redraw, refresh: () => { if (S.tab === 'plan' || S.tab === 'map') update(); }, toMap: m => { close(); if (S.tab === 'map' && S.refs) return S.refs.mates([m.id]); S.who = [m.id]; setTab('map'); } });
+Crew.init(S, { kmNow, setGps, askGps, heard, calm, redraw, refresh: () => { if (S.tab === 'plan' || S.tab === 'map') update(); }, toMap: m => { close(); if (S.tab === 'map' && S.refs) return S.refs.mates([m.id]); S.who = [m.id]; setTab('map'); } });
 
 async function refresh(force) {
   const { trip, d } = S, k = d.date;

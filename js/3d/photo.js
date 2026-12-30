@@ -3,12 +3,12 @@ import { h, icon, toast } from '../util.js';
 import { Stage } from './show.js';
 import { dresser, rest } from './garage.js';
 import { full, give, style } from '../more/full.js';
-import { aim, allow, camera } from '../more/aim.js';
+import { aim, camera } from '../more/aim.js';
 import { shutter } from '../more/sound.js';
 
 const { min, max, atan2, hypot, PI, round } = Math, rad = PI / 180, clamp = (v, a, b) => max(a, min(b, v)), turn = a => ((a + 180) % 360 + 360) % 360 - 180;
-export async function open({ look, tag }) {   // tag()：寫在照片角落的字
-  const ok = allow(); await style(); const video = h('video', { playsInline: true, muted: true, autoplay: true }), pic = h('img', { alt: '' }), cv = h('canvas'), tip = h('div.camtip', null, '組裝中…'), words = tag(), cap = h('button.camtag', { type: 'button', 'aria-pressed': 'true', 'aria-label': '照片上的字，點一下拿掉', onclick: () => { cap.setAttribute('aria-pressed', String(cap.getAttribute('aria-pressed') !== 'true')); } }, h('b', null, words[0]), h('span', null, words[1]));
+export async function open({ look, tag, ok }) {   // tag()：寫在照片角落的字；ok：能不能用動作感應器
+  await style(); const video = h('video', { playsInline: true, muted: true, autoplay: true }), pic = h('img', { alt: '' }), cv = h('canvas'), tip = h('div.camtip', null, '組裝中…'), words = tag(), cap = h('button.camtag', { type: 'button', 'aria-pressed': 'true', 'aria-label': '照片上的字，點一下拿掉', onclick: () => { cap.setAttribute('aria-pressed', String(cap.getAttribute('aria-pressed') !== 'true')); } }, h('b', null, words[0]), h('span', null, words[1]));
   const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; if (!f) return; camera.stop(video); pic.src = URL.createObjectURL(f); still = true; box.el.classList.add('pic'); } }), pickOne = () => file.click();
   const bar = h('div.cambar', null, h('button.fxb', { type: 'button', onclick: pickOne }, icon('file', 22), '相簿'), h('button.shot', { type: 'button', 'aria-label': '拍照', onclick: snap }), h('button.fxb', { type: 'button', onclick: () => { back = !back; lens(); } }, icon('turn', 22), '換鏡頭')), stage0 = h('div.camview', null, video, pic, cv, tip);
   let back = true, still = false, off = null, raf = 0, live = false, base = null, last = null; const o = { x: 0, y: 0, s: 1 }, pts = new Map(), box = full('cam', [stage0, cap, bar, file], () => { off?.(); camera.stop(video); cancelAnimationFrame(raf); rest(); stage?.end(); });

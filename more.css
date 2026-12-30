@@ -40,3 +40,67 @@
   .shot{width:64px;height:64px}.camtag{bottom:14px}.camtip{top:12px}
 }
 @media (prefers-reduced-motion:reduce){.full,.camshot img{animation:none}}
+/* 騎乘儀表 */
+.covered .dlg{z-index:3200}
+.dash{align-items:stretch;background:#101A33;color:#22303D}
+.dview.scene{flex:1 1 0;min-height:0;height:auto;container-type:size;color:#22303D}
+.dworld{position:absolute;inset:-32% -30%;transform-origin:50% 72%;transition:transform .12s linear}
+.dworld::before{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(var(--near),color-mix(in srgb,var(--near) 72%,#22303D))}
+.dworld .hills{left:0;right:0;bottom:calc(46% - 2px);height:15%}
+.droad{position:absolute;left:0;right:0;bottom:0;height:46%;overflow:hidden;perspective:240px;perspective-origin:50% 0}
+.droad div{position:absolute;left:50%;bottom:0;width:360px;height:1500px;margin-left:-180px;transform-origin:50% 100%;transform:rotateX(78deg);background:#4A5A68;border:solid #fff;border-width:0 9px;box-shadow:0 0 0 7px #22303D}
+.droad i{position:absolute;left:50%;top:-160px;bottom:0;width:14px;margin-left:-7px;background:repeating-linear-gradient(#FFC93C 0 64px,transparent 64px 160px);animation:droad var(--pace,0s) linear infinite}
+@keyframes droad{to{transform:translateY(160px)}}
+.darc{position:absolute;left:50%;bottom:17cqh;width:min(94cqw,96cqh);transform:translateX(-50%);overflow:visible}
+.dbike{position:absolute;left:50%;bottom:3cqh;height:54cqh;transform-origin:50% 95%;transform:translateX(-50%);display:flex;align-items:flex-end}
+.dbike canvas{height:100%;width:auto;display:block}
+.dbike::after{content:"";position:absolute;left:50%;top:56%;width:26%;aspect-ratio:1;margin-left:-13%;border-radius:50%;background:radial-gradient(circle,rgba(255,60,40,.9),rgba(255,60,40,0) 68%);opacity:0;transition:opacity .15s}
+.brake .dbike::after{opacity:1}
+.dtop{position:absolute;left:16px;top:calc(12px + env(safe-area-inset-top));display:flex;align-items:baseline;gap:9px;font:600 26px/1.2 var(--num);color:#22303D}
+.dtop span{font-size:21px}
+.night .dtop,.dusk .dtop{color:#fff;text-shadow:0 1px 4px rgba(16,26,51,.7)}
+.dorb{position:absolute;right:66px;top:calc(4px + env(safe-area-inset-top))}
+.dspeed{position:absolute;left:0;right:0;top:calc(38px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;line-height:1;pointer-events:none}
+.dspeed b{font:700 min(30cqh,38cqw)/.92 var(--num);color:#fff;-webkit-text-stroke:min(3.4cqh,13px) #22303D;paint-order:stroke fill;letter-spacing:.01em}
+.dspeed small{margin-top:3px;padding:2px 12px;border-radius:99px;background:#22303D;color:#fff;font-size:15px;font-weight:700}
+.dlean{position:absolute;left:12px;bottom:12px;display:grid;justify-items:start;gap:4px}
+.dlean b{padding:4px 14px;border-radius:99px;background:#fff;border:2.5px solid #22303D;font-size:19px;font-weight:800}
+.dlean small{font-size:13px;font-weight:700;color:#fff;text-shadow:0 0 4px #22303D,0 0 4px #22303D}
+.dlean small:empty{display:none}
+.dsay{position:absolute;right:10px;bottom:52cqh;max-width:min(58%,260px);padding:9px 14px;border-radius:18px;background:#fff;border:2.5px solid #22303D;font-size:16.5px;font-weight:700;line-height:1.4;opacity:0;transform:translateY(8px) scale(.9);transition:.2s;pointer-events:none;z-index:4}
+.dsay.on{opacity:1;transform:none}
+.dside{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#101A33}
+.dnums{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+.dnums>div{padding:7px 14px 8px;border-radius:18px;background:#fff;border:2.5px solid #22303D;min-width:0}
+.dnums small{display:block;font-size:14px;font-weight:700;color:#4C5E6B}
+.dnums span{display:flex;align-items:baseline;gap:5px;font-size:15px;font-weight:800;white-space:nowrap}
+.dnums b{font:700 36px/1.1 var(--num)}
+.dnums div:last-child b{font-family:"Chiron GoRound TC",system-ui,sans-serif;font-size:25px;line-height:1.55;font-weight:800}
+.dnums i{align-self:center;display:grid;color:#E2412C}
+.dsign{display:flex;align-items:stretch;gap:12px;padding:12px;border-radius:22px;background:#0B7A52;color:#fff;border:2.5px solid #fff}
+.dtext{flex:1;min-width:0}
+.dtext small{font-size:15px;font-weight:700;color:#CDEFDF}
+.dtext h2{margin:1px 0 3px;font-size:23px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dtext div{display:flex;align-items:baseline;gap:12px;font:600 21px/1.2 var(--num)}
+.dtext b{font-size:30px;color:#FFD75E}.dtext b i{font-family:"Chiron GoRound TC",system-ui,sans-serif;font-size:16px;font-weight:800;font-style:normal;margin-left:4px}.dtext div>*{white-space:nowrap}
+.dnav{text-decoration:none;flex:none;width:88px;display:grid;place-content:center;justify-items:center;gap:3px;border-radius:17px;background:#FFC93C;color:#22303D;border:2.5px solid #22303D;box-shadow:0 4px 0 #22303D;font-size:18px;font-weight:800}
+.dnav:active{transform:translateY(4px);box-shadow:none}
+.dcrew{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.dcrew:empty{display:none}
+.dcrew button{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:2px 14px 2px 4px;border-radius:99px;background:#22335C;color:#fff;font-size:15px;font-weight:700;white-space:nowrap}
+.dcrew small{font-size:14px;color:#C6D3EE}
+.dbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.dbtn{min-height:66px;display:grid;place-content:center;justify-items:center;gap:2px;border-radius:18px;background:#22335C;color:#fff;border:2.5px solid #3C5187;font-size:16px;font-weight:800}
+.dbtn[aria-pressed=true]{background:#FFC93C;color:#22303D;border-color:#22303D}
+.dbtn.hot{background:#FF6B57;color:#fff;border-color:#fff;animation:kit .5s ease-in-out infinite alternate}
+/* 畫面矮：速度放左邊，車往右站 */
+@container (max-height:370px){
+  .dspeed{left:14px;right:auto;top:calc(58px + env(safe-area-inset-top));align-items:flex-start}.dspeed b{font-size:min(31cqh,27cqw)}
+  .darc,.dbike{left:66%}.darc{width:min(62cqw,100cqh);bottom:14cqh}.dworld{margin:0 -16% 0 16%}.dsay{right:auto;left:10px;bottom:40px;max-width:58%}
+}
+@media (max-height:700px) and (orientation:portrait){.dtext h2{font-size:20px;-webkit-line-clamp:1}.dbtn{min-height:58px}.dnums b{font-size:30px}.dside{gap:8px;padding-top:9px}.dcrew{display:none}}
+@media (orientation:landscape) and (max-height:560px){
+  .dash{flex-direction:row}.dside{width:min(46%,430px);justify-content:center;gap:8px;padding:10px calc(12px + env(safe-area-inset-right)) 10px 12px}
+  .dash .fx{right:auto;left:calc(10px + env(safe-area-inset-left))}.dtop{left:calc(70px + env(safe-area-inset-left))}.dorb{right:10px}.dtext h2{font-size:20px;-webkit-line-clamp:1}.dbtn{min-height:54px}.dnums b{font-size:29px}.dcrew{display:none}
+}
+@media (prefers-reduced-motion:reduce){.droad i{animation:none}.dworld{transform:none!important}}

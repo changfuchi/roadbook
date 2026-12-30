@@ -3,6 +3,7 @@ import { h, s, icon, along, store, hm, now, dateIn, epochOf, md, addDays } from 
 import * as A from '../art.js';
 import * as R from '../rider.js';
 import { mul4, look, program } from './show.js';
+import { ground } from './ground.js';
 import { lookAt, blend, paper, clockOf, forecast, clock, CLOUD_VS, CLOUD_FS } from './sky.js';
 
 const { sin, cos, tan, abs, min, max, hypot, round, floor, exp, PI, sqrt, atan2 } = Math, rad = PI / 180;
@@ -10,17 +11,6 @@ const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t
 const num = v => round(v).toLocaleString();
 
 /* ---------- 地形 ---------- */
-let maps; const pics = new Map();
-const index = () => maps ||= fetch('land/index.json').then(r => (r.ok ? r.json() : {})).catch(e => { maps = null; throw e; });
-async function ground(pts) {   // 哪一張地形圖蓋得到這條路線
-  for (const [name, m] of Object.entries(await index())) {
-    const N = 256 * 2 ** m.z, px = (la, lo) => { const q = sin(la * rad); return [(lo + 180) / 360 * N - m.x, (.5 - Math.log((1 + q) / (1 - q)) / (4 * PI)) * N - m.y]; };
-    if (!pts.every(p => { const [x, y] = px(p[0], p[1]); return x > 2 && y > 2 && x < m.w - 2 && y < m.h - 2; })) continue;
-    if (!pics.has(name)) pics.set(name, fetch(`land/${name}.webp`).then(r => { if (!r.ok) throw new Error('land'); return r.blob(); }).then(b => createImageBitmap(b)).catch(e => { pics.delete(name); throw e; }));
-    return { ...m, px, ll: (x, y) => [Math.atan(Math.sinh(PI * (1 - 2 * (y + m.y) / N))) / rad, (x + m.x) / N * 360 - 180], img: await pics.get(name), mpp: 40075016.7 * cos(pts[0][0] * rad) / N };
-  }
-  throw new Error('none');
-}
 function blur(a, w, hh, r) {   // 橫直各平均一次
   const b = new Float32Array(a.length), k = 1 / (2 * r + 1);
   for (let y = 0; y < hh; y++) { const o = y * w; let t = a[o] * r; for (let x = 0; x < r; x++) t += a[o + min(x, w - 1)]; for (let x = 0; x < w; x++) { t += a[o + min(x + r, w - 1)]; b[o + x] = t * k; t -= a[o + max(x - r, 0)]; } }
@@ -112,7 +102,7 @@ void main() {
 }`;
 
 /* ---------- 地圖 ---------- */
-export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, onTurn, sticker, sheet, film }) {   // film：做影片用，不放按鈕
+export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, onTurn, onWarn, sticker, sheet, film }) {   // film：做影片用，不放按鈕
   const g = await ground(day.path); if (!el.isConnected) return null;
   const room = [el.clientWidth || 375, max((el.clientHeight || 600) - 236, 200)], shape = clamp(room[0] / room[1] * .74, .62, 1.35);
   const at = day.path.map(p => g.px(p[0], p[1])); let a = [1e9, 1e9, -1e9, -1e9]; for (const [x, y] of at) a = [min(a[0], x), min(a[1], y), max(a[2], x), max(a[3], y)];
@@ -194,7 +184,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
 
   /* 站點、位置、車友：貼在地圖上的貼紙 */
   const over = h('div.over3'), marks = new Set(); let n = 0;
-  const mark = (node, x, z, up = 0) => { const m = { node, x, z, up, y: high(x, z) }; node.style.left = node.style.top = '0'; over.append(node); marks.add(m); return m; };
+  let flags = []; const mark = (node, x, z, up = 0) => { const m = { node, x, z, up, y: high(x, z) }; node.style.left = node.style.top = '0'; over.append(node); marks.add(m); return m; };
   const pins = new Map();
   for (const p of day.stops) {
     if (!p.lat) continue; const main = p.goal || p.k === 'opt', [x, z] = world(p.lat, p.lon); if (main) n++; if (!inside(x, z)) continue;
@@ -301,6 +291,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
     me(p) { const [x, z] = world(p.lat, p.lon); if (!inside(x, z)) { if (follow) { follow = false; api.all(); } return; } if (!dot) { dot = mark(h('div.me3', null, h('span.medot', null, R.face(46))), x, z, 1); dot.top = 300; } dot.g = p; Object.assign(dot, { x, z, y: high(x, z) }); if (follow) { to({ x, z, d: min(c.d, max(home.d * .42, 26 * km1)) }); follow = true; } if (crew.length) stick(); kick(); },
     follow() { follow = true; },
     crew(list) { if (list.length || crew.length) { crew = list; stick(); kick(); } },
+    warns(list) { const k = list.map(w => w.id).join(); if (k === flags.key) return; flags.forEach(m => { marks.delete(m); m.node.remove(); }); flags = list.map(w => [w, ...world(w.lat, w.lon)]).filter(([, x, z]) => inside(x, z)).map(([w, x, z]) => Object.assign(mark(h('div.warnpin.w3', { title: `${w.name}：這裡要小心`, onclick: () => onWarn?.(w) }, A.pic('warn', 38)), x, z, 1), { top: 180 })); flags.key = k; kick(); },
     look(list, us, pad = 220) { follow = false; const p = list.map(m => world(m.lat, m.lon)).filter(q => inside(...q)).map(([x, z]) => [x, high(x, z), z]); if (dot && us) p.push([dot.x, dot.y, dot.z]); if (!p.length) return; const o = fit(p, [70, 104, pad, 56], { az: c.az, el: c.el }); o.d = max(o.d, 24 * km1); to(o); },
     size() { resize(); },
     sky: setSky, grow() { rise = 0; up = 0; }, start, cv, marks, c, whole, to, light: () => blend(sky.b, sky.k), size2: () => [cw, ch],

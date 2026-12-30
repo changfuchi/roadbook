@@ -11,6 +11,11 @@ const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), b64 = u => bt
 const abc = 'abcdefghijklmnopqrstuvwxyz0123456789', newId = () => [...crypto.getRandomValues(new Uint8Array(10))].map(x => abc[x % 36]).join('');
 const mates = new Map();   // 全隊，包含自己：{id, t 秒, name, pet, bike, paint, lat, lon, acc}；停止分享的人只剩 {id, t, gone}
 // mine：我最近一次要送的變動 {pos, sent}，pos 是 null 代表「把我拿掉」；ready：封好放著的信，離開畫面時來不及加密，直接寄這封
+// 隊伍快訊：信裡只寫代號，舊版 APP 看不懂的會跳過，所以只能往後加、不能改
+export const SAYS = { 1: ['fuel', '要加油'], 2: ['toilet', '要上廁所'], 3: ['rest', '想停一下'], 4: ['clock', '等我一下'], 5: ['warn', '這裡要小心'], 6: ['sos', '需要幫忙'], 7: ['flag', '我到了'], 8: ['ok', '收到'] };
+const lasting = x => ({ 5: 7200, 6: 7200 }[x[0]] || 900), heard = new Set();   // 小心、幫忙留兩小時，其他 15 分鐘
+const words = l => (Array.isArray(l) ? l : []).filter(x => Array.isArray(x) && SAYS[x[0]] && Number.isFinite(x[1]) && x[1] < sec() + 300 && sec() - x[1] < lasting(x) && Math.abs(x[2]) <= 90 && Math.abs(x[3]) <= 180).slice(0, 2);   // [代號, 秒, 緯度, 經度]
+let hear = () => {}; export const onSay = fn => { hear = fn; };
 let room = null, tell = () => {}, mine = null, ready = '', link = false, busy = false, failed = false, seq = 0, sealedAt = 0, triedAt = 0, sentAt = 0, sentPos = null;
 
 export const onChange = fn => { tell = fn; };
@@ -36,19 +41,25 @@ export function share(t, on) {
 export function forget(id) { store.del(slot(id)); store.del(seen(id)); }
 
 /* ---------- 全隊的位置 ---------- */
-const pack = m => (m.gone ? [m.id, m.t] : [m.id, m.t, m.name, m.pet, m.bike, m.paint, m.lat, m.lon, m.acc]);
-const rows = () => [...mates.values()].filter(m => sec() - m.t < KEEP).sort((a, b) => b.t - a.t).slice(0, MAX).map(pack);
-function merge(list) {   // 同一個人只留時間最新的
-  let news = false;
+const pack = m => (m.gone ? [m.id, m.t] : [m.id, m.t, m.name, m.pet, m.bike, m.paint, m.lat, m.lon, m.acc, ...(words(m.say).length ? [words(m.say)] : [])]);
+function rows() {   // 一封信最多 4096 個字，太長就先拿掉最舊那幾位的快訊
+  const all = [...mates.values()].filter(m => sec() - m.t < KEEP).sort((a, b) => b.t - a.t).slice(0, MAX).map(pack);
+  for (let i = all.length - 1; i >= 0 && enc.encode(JSON.stringify(all)).length > 2900; i--) if (all[i].length > 9) all[i].length = 9;
+  return all;
+}
+function merge(list, loud) {   // 同一個人只留時間最新的。loud：剛收到的，新的快訊要跳出來
+  let news = false; const fresh = [];
   for (const x of Array.isArray(list) ? list : []) {
-    const [id, t, name, pet, bike, paint, lat, lon, acc] = Array.isArray(x) ? x : [];
+    const [id, t, name, pet, bike, paint, lat, lon, acc, say] = Array.isArray(x) ? x : [];
     if (typeof id !== 'string' || !/^[a-z0-9]{10}$/.test(id) || !Number.isFinite(t) || sec() - t > KEEP || mates.get(id)?.t >= t) continue;
     if (name == null) mates.set(id, { id, t, gone: true });
-    else if (clean(name) && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) mates.set(id, { id, t, name: clean(name), ...R.valid({ pet, bike, paint }), lat, lon, acc: Number(acc) || 0 });
+    else if (clean(name) && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) mates.set(id, { id, t, name: clean(name), ...R.valid({ pet, bike, paint }), lat, lon, acc: Number(acc) || 0, say: words(say) });
     else continue;
     news = true;
+    for (const w of mates.get(id).say || []) { const k = `${id}.${w[0]}.${w[1]}`; if (heard.has(k)) continue; heard.add(k); if (loud && id !== room?.who) fresh.push([id, w]); }
   }
   if (news && room) store.set(seen(room.t.id), rows());
+  for (const [id, w] of fresh.slice(-3)) hear(mates.get(id), w);
   return news;
 }
 export function list() {
@@ -86,7 +97,7 @@ function connect() {
       let x;
       try { const b = unb64(text); x = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, at.key, b.slice(12)))); } catch { return; }   // 不是這趟行程的人寫的，解不開就不理
       if (room !== at || !Array.isArray(x)) return;
-      const news = merge(x);
+      const news = merge(x, true);
       if (news) prep();
       if (!at.synced) setTimeout(synced, 300, at);   // 等一下另一個中繼站，兩邊都收齊再寄
       tidy(); mend(at, x);
@@ -124,12 +135,21 @@ export function fix(g) {   // 手機每次定位都會呼叫，這裡決定要�
   sealedAt = Date.now();
   const me = R.picked(), old = mates.get(room.who);
   if (old?.gone) triedAt = 0;   // 停了又重新開始，馬上送，不用等
-  merge([[room.who, Math.max(Math.round(g.at / 1000), old ? old.t + 1 : 0), myName(), me.pet, me.bike, me.paint, +g.lat.toFixed(5), +g.lon.toFixed(5), Math.round(g.acc || 0)]]);
+  merge([[room.who, Math.max(Math.round(g.at / 1000), old ? old.t + 1 : 0), myName(), me.pet, me.bike, me.paint, +g.lat.toFixed(5), +g.lon.toFixed(5), Math.round(g.acc || 0), old?.say]]);
   mine = { pos: [g.lat, g.lon], sent: false };
   prep();
   const wait = failed ? RETRY : sentPos && hav(sentPos, mine.pos) < .05 ? STILL : MOVING;
   if (Date.now() - triedAt > wait) push();
 }
+// 傳一句快訊給全隊：不等下一次定時，馬上送
+export function say(code, g) {
+  if (!room?.key || !sharing(room.t) || !g) return false;
+  const me = R.picked(), old = mates.get(room.who), t = Math.max(sec(), old ? old.t + 1 : 0), at = [+g.lat.toFixed(5), +g.lon.toFixed(5)];
+  sealedAt = Date.now(); merge([[room.who, t, myName(), me.pet, me.bike, me.paint, ...at, Math.round(g.acc || 0), [[code, t, ...at], ...(old?.say || []).filter(x => x[0] !== code)]]]);
+  mine = { pos: [g.lat, g.lon], sent: false, now: true }; prep(); push(); tell(); return true;
+}
+// 大家回報「這裡要小心」的地方
+export const warns = () => [...mates.values()].filter(m => !m.gone).flatMap(m => words(m.say).filter(x => x[0] === 5).map(x => ({ id: `${m.id}.${x[1]}`, name: m.id === room?.who ? '我' : m.name, at: x[1] * 1000, lat: x[2], lon: x[3] })));
 async function push(again) {   // again：沒有新位置也要寄
   const at = room, m = mine;
   if (busy || !at?.relay || !at.synced || !(again || (m && !m.sent))) return;   // 還沒連好就先放著，連好會補送
@@ -139,7 +159,7 @@ async function push(again) {   // again：沒有新位置也要寄
   if (room !== at) return;
   failed = !ok;
   if (ok && m) { m.sent = true; sentAt = Date.now(); sentPos = m.pos; }
-  if (mine !== m && !mine.pos !== !m.pos) push();   // 送到一半按了停止（或重新開始），馬上接著送
+  if (mine !== m && (mine.now || !mine.pos !== !m?.pos)) push();   // 送到一半按了停止（或重新開始），馬上接著送
   tell();
 }
 function bye() {   // 告訴大家把我拿掉

@@ -1,6 +1,7 @@
 // 車友位置的畫面：加入車隊、行程頁那一列、車友名單、地圖上的貼紙和卡片
 import { h, icon, put, store, toast, now, dateIn, md, hav, onLine } from './util.js';
 import * as K from './links.js';
+import * as A from './art.js';
 import * as R from './rider.js';
 import * as P from './riders.js';
 import { sheet, close, redraw, isOpen } from './sheet.js';
@@ -9,6 +10,7 @@ let S, act, boxNow = null;   // S：主程式的狀態；act：主程式提供�
 export function init(state, actions) {
   S = state; act = actions;
   P.onChange(() => act.calm(() => { act.redraw(); redraw(); if (boxNow?.isConnected) drawBox(); awake(); }));
+  P.onSay((m, x) => act.calm(() => hear(m, x)));
   document.addEventListener('visibilitychange', awake);   // 手機一切走就會取消「螢幕保持亮著」，回來要重新開
 }
 
@@ -34,7 +36,8 @@ export const ranked = () => P.list().map(m => ({ ...m, ...where(m), old: Date.no
 const ring = paint => R.PAINTS[paint][paint === 'white' ? 1 : 0];
 const head = (m, size = 36) => h('span.head', { style: { '--p': ring(m.paint), '--s': size + 8 + 'px' } }, R.face(size, m.old ? 'sleep' : 'open', m));
 const nav = (m, cls, size) => h('a', { href: K.toPoint(m.lat, m.lon, (dayNow() || S.d).avoid), class: cls, target: '_blank', rel: 'noopener' }, icon('nav', size), cls === 'pri' ? `導航到${m.name}的位置` : `導航到${brief(m.name)}`);
-const about = m => h('div.who', null, h('b', null, m.name, h('i', null, age(m))), h('span', null, m.rel || m.place || '位置在地圖上'), m.rel && m.place ? h('small', null, m.place) : null);
+const said = m => { const x = m.say?.find(x => x[0] !== 8); return x ? h('em', null, A.pic(P.SAYS[x[0]][0], 20), `${P.SAYS[x[0]][1]}（${ago(x[1] * 1000)}）`) : null; };   // 對方最近的快訊
+const about = m => h('div.who', null, h('b', null, m.name, h('i', null, age(m))), said(m), h('span', null, m.rel || m.place || '位置在地圖上'), m.rel && m.place ? h('small', null, m.place) : null);
 const item = (m, pick) => h('li', { class: m.old ? 'old' : null }, h('button', { type: 'button', onclick: () => pick(m) }, head(m), about(m), icon('go', 22)));
 const brief = n => { const c = [...n]; return c.length > 6 ? c.slice(0, 5).join('') + '…' : n; };
 
@@ -106,6 +109,29 @@ function mateSheet(id) {   // 點了某個車友
       h('div.go', { style: 'grid-template-columns:1fr' }, nav(m, 'pri', 22)), h('button.btn.big', { type: 'button', onclick: () => act.toMap(m) }, icon('map'), '在地圖上看')] : [h('p.note', null, '這位車友停止分享了。')]);
   });
 }
+
+/* ---------- 隊伍快訊：點一下，全隊的 APP 都會跳出來 ---------- */
+export function talk() {
+  if (!P.sharing(S.trip)) { toast('先加入車隊，才傳得出去'); return open(); }
+  const send = code => { if (!S.gps) return toast('等手機定位好再傳'); if (!P.say(code, S.gps)) return toast('還在連線，等一下再傳'); close(); toast(navigator.onLine === false ? '沒有網路，連上會自動送出' : `傳給全隊了：${P.SAYS[code][1]}`); };
+  sheet('隊伍快訊', [h('div.says', null, [1, 2, 3, 4, 5, 7, 8].map(id => h('button', { type: 'button', onclick: () => send(id) }, A.pic(P.SAYS[id][0], 40), P.SAYS[id][1]))),
+    h('button.btn.big.sos', { type: 'button', onclick: () => help(send) }, A.pic('sos', 28), '需要幫忙'),
+    h('ul.fine', null, ['點一下就傳給全隊，對方的 APP 開在畫面上會跳出來、響一聲。', '「這裡要小心」會插在大家的地圖上兩小時。'].map(x => h('li', null, x)))]);
+}
+function help(send) {   // 出事時：先打電話，再把位置傳出去
+  const g = S.gps, d = dayNow(), r = g && d && onLine(d.path, d.cum, [g.lat, g.lon], act.kmNow(d)), next = r && r.off < 2 && d.stops.find(p => p.goal && !p.offroute && p.km > r.km), at = g ? `${g.lat.toFixed(5)},${g.lon.toFixed(5)}` : '', text = `我需要幫忙，我在這裡${next ? `（往 ${next.n} 的路上，還有 ${far(next.km - r.km)}）` : ''}：https://www.google.com/maps/search/?api=1&query=${at}`;
+  sheet('需要幫忙', [h('div.says.two', null, h('a', { href: 'tel:119' }, icon('phone', 34), '打 119', h('small', null, '救護、消防')), h('a', { href: 'tel:110' }, icon('phone', 34), '打 110', h('small', null, '警察'))),
+    h('p.where', null, g ? [h('b', null, `北緯 ${g.lat.toFixed(5)}，東經 ${g.lon.toFixed(5)}`), next ? `往 ${next.n} 的路上，還有 ${far(next.km - r.km)}` : null].filter(Boolean).flatMap((x, i) => (i ? [h('br'), x] : [x])) : '還沒抓到你的位置'),
+    h('button.btn.big.sos', { type: 'button', onclick: () => send(6) }, A.pic('mega', 26), '告訴全隊'),
+    g ? h('button.btn.big', { type: 'button', onclick: async () => { if (navigator.share) try { return await navigator.share({ text }); } catch (e) { if (e.name === 'AbortError') return; } window.open(K.lineLink(text), '_blank', 'noopener'); } }, icon('share', 20), '把位置傳給別人') : null]);
+}
+function hear(m, x) {   // 收到車友的快訊
+  document.querySelector('.sayit')?.remove(); const [pic, text] = P.SAYS[x[0]], w = ranked().find(o => o.id === m.id) || m, bad = x[0] === 6, el = h('div.sayit', { class: bad ? 'bad' : null, role: 'alert' }, head(w, 46), h('div', null, h('b', null, `${m.name}：${text}`), h('small', null, [ago(x[1] * 1000), w.rel].filter(Boolean).join('・'))), A.pic(pic, 40), h('button', { type: 'button', 'aria-label': '關閉', onclick: () => el.remove() }, icon('x', 24)));
+  el.addEventListener('click', e => { if (!e.target.closest('button')) { el.remove(); mateSheet(m.id); } }); document.body.append(el); if (!bad) setTimeout(() => el.remove(), 25000); navigator.vibrate?.(bad ? [300, 120, 300, 120, 300] : [120, 80, 120]); act.heard(m.name, text, w.rel, bad);
+}
+export const warnsAhead = most => { const d = dayNow(); return S.run.km == null || !d ? [] : P.warns().map(w => { const r = onLine(d.path, d.cum, [w.lat, w.lon], S.run.km); return r.off < 1 ? { ...w, left: r.km - S.run.km } : null; }).filter(w => w && w.left < most); };
+export const onWarn = w => toast(`${w.name}：這裡要小心（${ago(w.at)}）`);
+export const chips = () => ranked().map(m => h('button', { type: 'button', class: m.old ? 'old' : null, onclick: () => mateSheet(m.id) }, head(m, 34), h('span', null, m.name, ' ', h('small', null, m.old ? ago(m.at) : m.tiny))));   // 儀表上的車友
 
 /* ---------- 地圖 ---------- */
 export const sticker = ms => h('span.mate', { class: ms.every(m => m.old) ? 'old' : null }, head(ms[0], 36), ms.length > 1 ? h('i', null, ms.length) : null, h('b', null, brief(ms[0].name) + (ms.length > 1 ? ` 等 ${ms.length} 人` : ms[0].old ? ` ${ago(ms[0].at)}` : '')));

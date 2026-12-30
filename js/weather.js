@@ -2,8 +2,8 @@
 import { store, dateIn, dayDiff, partsIn } from './util.js';
 
 const API = 'https://api.open-meteo.com/v1/forecast';
-const CUR = 'temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m,wind_gusts_10m';
-const HR = 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_gusts_10m';
+const CUR = 'temperature_2m,apparent_temperature,weather_code,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m';
+const HR = 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_gusts_10m,wind_direction_10m';
 const ALERTS = 'https://raw.githubusercontent.com/changfuchi/roadbook/data/alerts.json';
 const FRESH = 10 * 6e4;
 
@@ -34,7 +34,7 @@ export async function loadDay(trip, d, force) {
   pts.forEach((p, i) => {
     const c = list[i].current, H = list[i].hourly;
     out.now[p.id] = { t: c.temperature_2m, a: c.apparent_temperature, w: c.weather_code, mm: c.precipitation, s: c.wind_speed_10m, g: c.wind_gusts_10m };
-    if (H) out.hr[p.id] = { t: H.temperature_2m, a: H.apparent_temperature, p: H.precipitation_probability, mm: H.precipitation, w: H.weather_code, g: H.wind_gusts_10m };
+    if (H) out.hr[p.id] = { t: H.temperature_2m, a: H.apparent_temperature, p: H.precipitation_probability, mm: H.precipitation, w: H.weather_code, g: H.wind_gusts_10m, d: H.wind_direction_10m };
   });
   store.set(key, out);
   return out;
@@ -45,7 +45,7 @@ export function onArrival(wx, p, ts, tz) {
   const H = wx && wx.hr && wx.hr[p.id];
   if (H) {
     const i = dateIn(tz, ts) > p.day.date ? 23 : +partsIn(tz, ts).hour;
-    if (H.t[i] != null) return { kind: 'fc', t: H.t[i], a: H.a[i], p: H.p[i], mm: H.mm[i], w: H.w[i], g: H.g[i] };
+    if (H.t[i] != null) return { kind: 'fc', t: H.t[i], a: H.a[i], p: H.p[i], mm: H.mm[i], w: H.w[i], g: H.g[i], d: H.d?.[i] };
   }
   return p.clim ? { kind: 'clim', t: p.clim.t, lo: p.clim.lo, hi: p.clim.hi, p: p.clim.r, g: p.clim.g } : null;
 }

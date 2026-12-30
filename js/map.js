@@ -15,7 +15,7 @@ const TILE = {
   other: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap 貢獻者' }],
 };
 
-export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, onTurn, sticker }) {
+export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, onTurn, onWarn, sticker }) {
   const L = await leaflet();
   if (!el.isConnected) return null;
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -37,7 +37,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
   }
   const all = () => map.fitBounds(line.getBounds(), { paddingTopLeft: [32, 46], paddingBottomRight: [80, 206] });   // 右邊留給按鈕，下方留給站點卡片
   all();
-  let dot, ring, follow = false, crew = [], self = null;
+  let flags = [], dot, ring, follow = false, crew = [], self = null;
   map.on('dragstart', () => { follow = false; });
   // 車友貼紙：在畫面上太近的疊成一張，寫幾個人；跟我重疊時往右挪，兩張都看得到
   const stuck = new Map(), badge = h('i');
@@ -78,6 +78,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
     },
     follow() { follow = true; },
     crew(list) { if (list.length || crew.length) { crew = list; place(); } },
+    warns(list) { const k = list.map(w => w.id).join(); if (k === flags.key) return; flags.forEach(m => m.remove()); flags = list.map(w => L.marker([w.lat, w.lon], { title: `${w.name}：這裡要小心`, zIndexOffset: 950, icon: L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 36], html: h('span.warnpin', null, A.pic('warn', 38)) }) }).on('click', () => onWarn?.(w)).addTo(map)); flags.key = k; },
     look(list, us, low = 220) { follow = false; const pts = list.map(m => [m.lat, m.lon]); if (self && us) pts.push(self);   // us：連我自己一起放進畫面
       map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [56, 60], paddingBottomRight: [104, low], maxZoom: 14 }); },
     size() { map.invalidateSize(); },

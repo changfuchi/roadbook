@@ -4,7 +4,7 @@ import * as A from './art.js';
 import * as R from './rider.js';
 
 const HILLS = '<svg viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path class="far" d="M0 60V36l30-18 28 20 40-31 42 33 36-19 38 24 46-31 34 25 32-15 34 17v19z"/><path class="near" d="M0 60V47q42-22 88-7 44 13 92-4 52-17 98 4 42 15 82-5v25z"/></svg>';
-const hills = () => { const el = h('div.hills'); el.innerHTML = HILLS; return el; };
+export const hills = () => { const el = h('div.hills'); el.innerHTML = HILLS; return el; };
 const EDGE = 16, ORB = 60;
 function ride(pet, tone) {
   const [x, y] = R.spots().lamp;

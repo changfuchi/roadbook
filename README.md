@@ -10,14 +10,19 @@
 - 全國示警（強風、豪雨、道路封閉）
 - 車友位置：輸入名字、打開定位，就能在地圖上看到彼此；點頭像可以導航到對方的位置
 - 行程管理者可以在 APP 裡用說的新增、修改行程（要先和自己的電腦配對）
+- 騎乘儀表：時速、海拔、方向、車身傾角、下一站和車友距離放大顯示；語音播報快到站、爬高、天黑和車友快訊；也可以用說的問下一站、加油站、天氣
+- 隊伍快訊：點一下「要加油」「等我一下」「這裡要小心」，全隊的 APP 都會跳出來；需要幫忙時可以馬上打 119、把位置傳出去
+- 路況提醒：照行程時間算出哪一段太陽在正前方、側風、天黑、彎道多
 - 沒訊號時仍可看行程
 - 騎完的行程自動移到「已完成的行程」
 - 騎車夥伴會照天氣、時間和進度提醒你；動物（柴犬、貓咪、兔子）、車型（街車、ADV、仿賽、美式、踏板）和車色可以自己選，也有可以轉著看的立體版
 
 行程內容是加密檔，要有分享連結裡的代碼才看得到。
 
-車友位置要本人打開分享、APP 開在畫面上才會送出，隨時可以關，行程結束自動停。名字和位置在手機上先加密，再由兩個公開的 [ntfy](https://ntfy.sh/) 伺服器（[ntfy.envs.net](https://ntfy.envs.net/)、[ntfy.hostux.net](https://ntfy.hostux.net/)）轉送，保留 12 小時；有行程連結的人才解得開。
+車友位置要本人打開分享、APP 開在畫面上才會送出，隨時可以關，行程結束自動停。名字、位置和快訊在手機上先加密，再由兩個公開的 [ntfy](https://ntfy.sh/) 伺服器（[ntfy.envs.net](https://ntfy.envs.net/)、[ntfy.hostux.net](https://ntfy.hostux.net/)）轉送，保留 12 小時；有行程連結的人才解得開。
 
 管理者說的話也是在手機上先加密，經過同樣的伺服器送到自己的電腦；配對時換好的鑰匙只在那支手機和那台電腦上。語音轉文字由手機瀏覽器內建的服務處理。
+
+鏡頭畫面、動作感應器、速度和傾角只在手機上用，不會上傳。
 
 資料來源：[Open-Meteo](https://open-meteo.com/)（天氣、海拔）、[國家災害防救科技中心](https://alerts.ncdr.nat.gov.tw/)（示警）、[國土測繪中心](https://maps.nlsc.gov.tw/)與 [OpenStreetMap](https://www.openstreetmap.org/copyright)（地圖）、[BRouter](https://brouter.de/)（路線）、[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（立體地形，含 USGS 的 SRTM、GMTED2010 和 NOAA 的 ETOPO1）。字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[Fredoka](https://fonts.google.com/specimen/Fredoka)，標題字形取自 [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（都是 SIL OFL 1.1）。
