@@ -342,11 +342,12 @@ td em{font-style:normal;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .time3 .hill3{height:44px;border-radius:12px;border:2px solid var(--edge);background:var(--day)}
 .time3 .hill3 input::-webkit-slider-runnable-track{height:44px}
 .time3 .hill3 input::-webkit-slider-thumb{height:54px;margin-top:-5px}
-.kit{margin:14px -14px 0}
-.kit .roll{display:flex;gap:9px;overflow-x:auto;padding:2px 14px 7px;scrollbar-width:none;scroll-snap-type:x proximity}
-.kit .roll::-webkit-scrollbar{display:none}
-.kit button{flex:0 0 78px;display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:800;line-height:1.25;white-space:nowrap;scroll-snap-align:start;scroll-margin-left:14px}
-.kit i{display:grid;place-items:center;width:62px;height:58px;border-radius:19px;background:var(--paper);border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
+.kit{margin:16px -6px 0}
+.kit>div{display:grid;grid-template-columns:repeat(4,1fr);gap:13px 2px}
+.kit.few>div{grid-template-columns:repeat(5,1fr)}
+.kit button{display:grid;justify-items:center;gap:4px;min-width:0;font-size:14px;font-weight:800;line-height:1.25;white-space:nowrap}
+.kit i{display:grid;place-items:center;width:min(62px,17.500vw);height:56px;border-radius:19px;background:var(--paper);border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
+@media (min-width:640px){.kit>div{grid-template-columns:repeat(8,1fr)}}
 .kit button:active i{transform:translateY(4px);box-shadow:none}
 .kit .busy i{animation:kit .7s ease-in-out infinite alternate}
 @keyframes kit{to{transform:translateY(-5px) rotate(5deg)}}

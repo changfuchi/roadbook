@@ -13,6 +13,9 @@
 - 騎乘儀表：時速、海拔、方向、車身傾角、下一站和車友距離放大顯示；語音播報快到站、爬高、天黑和車友快訊；也可以用說的問下一站、加油站、天氣
 - 隊伍快訊：點一下「要加油」「等我一下」「這裡要小心」，全隊的 APP 都會跳出來；需要幫忙時可以馬上打 119、把位置傳出去
 - 路況提醒：照行程時間算出哪一段太陽在正前方、側風、天黑、彎道多
+- 看山：算出眼前看得到哪些山、海平面以上幾公尺，可以開鏡頭對著真的山看
+- 沿路即時影像：離路線近的公路局攝影機，照里程排好
+- 騎士護照：到站停下來自動蓋章，集徽章，一頁可以存成圖片分享；章只存在自己的手機
 - 沒訊號時仍可看行程
 - 騎完的行程自動移到「已完成的行程」
 - 騎車夥伴會照天氣、時間和進度提醒你；動物（柴犬、貓咪、兔子）、車型（街車、ADV、仿賽、美式、踏板）和車色可以自己選，也有可以轉著看的立體版
@@ -25,4 +28,4 @@
 
 鏡頭畫面、動作感應器、速度和傾角只在手機上用，不會上傳。
 
-資料來源：[Open-Meteo](https://open-meteo.com/)（天氣、海拔）、[國家災害防救科技中心](https://alerts.ncdr.nat.gov.tw/)（示警）、[國土測繪中心](https://maps.nlsc.gov.tw/)與 [OpenStreetMap](https://www.openstreetmap.org/copyright)（地圖）、[BRouter](https://brouter.de/)（路線）、[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（立體地形，含 USGS 的 SRTM、GMTED2010 和 NOAA 的 ETOPO1）。字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[Fredoka](https://fonts.google.com/specimen/Fredoka)，標題字形取自 [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（都是 SIL OFL 1.1）。
+資料來源：[Open-Meteo](https://open-meteo.com/)（天氣、海拔）、[國家災害防救科技中心](https://alerts.ncdr.nat.gov.tw/)（示警）、[國土測繪中心](https://maps.nlsc.gov.tw/)與 [OpenStreetMap](https://www.openstreetmap.org/copyright)（地圖）、[BRouter](https://brouter.de/)（路線）、交通部公路局[省道攝影機](https://data.gov.tw/)（沿路影像）、[Wikidata](https://www.wikidata.org/)（山的名字和位置）、[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（立體地形，含 USGS 的 SRTM、GMTED2010 和 NOAA 的 ETOPO1）。字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[Fredoka](https://fonts.google.com/specimen/Fredoka)，標題字形取自 [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（都是 SIL OFL 1.1）。

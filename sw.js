@@ -1,5 +1,5 @@
 // 離線可看：程式檔存在手機，行程檔先抓新的、沒網路才用舊的
-const VERSION = 'cc23526e5b';
+const VERSION = '52f22a6604';
 const SHELL = 'shell-' + VERSION, ART = 'art-4710f779';   // ART：騎車夥伴的圖和立體地形，有重做才會換
 const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/sheet.js', 'js/crew.js', 'js/riders.js', 'js/relay.js', 'js/voice.js', 'js/desk.js', 'js/tilt.js',
   'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/qrcode.js', 'icons/icon-192.png',

@@ -102,6 +102,7 @@ let shift = 0;
 export function setClock(iso, tz) { shift = iso ? epochOf(iso.slice(0, 10), iso.slice(11, 16), tz) - Date.now() : 0; }
 export const now = () => Date.now() + shift;
 export const simulated = () => shift !== 0;
+export const bookKey = () => (simulated() ? 'stamps.try' : 'stamps');   // 護照的章；預覽畫面蓋的另外放
 
 // ---- 地理 ----
 const R = Math.PI / 180;

@@ -1,5 +1,5 @@
 // 3275 主程式：首頁、行程、地圖、天氣、準備
-import { h, s, icon, put, store, toast, now, setClock, simulated, dateIn, hm, md, weekday, addDays, dayDiff, span, onLine, along, sun, hav } from './util.js';
+import { h, s, icon, put, store, toast, now, setClock, simulated, dateIn, hm, md, weekday, addDays, dayDiff, span, onLine, along, sun, hav, bookKey } from './util.js';
 import * as T from './trips.js';
 import * as W from './weather.js';
 import * as C from './charts.js';
@@ -69,7 +69,7 @@ function status(d) {
 const GPS = { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 };
 function onFix(p) {
   const c = p.coords; S.gps = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, v: c.speed, dir: Number.isFinite(c.heading) ? c.heading : null, at: Date.now() };
-  S.map?.me(S.gps); P.fix(S.gps); for (const f of S.eyes) f(S.gps); talk();
+  S.map?.me(S.gps); P.fix(S.gps); for (const f of S.eyes) f(S.gps); talk(); stamp();
   if (S.tab !== 'wx' && Date.now() - S.tick > 3000) { S.tick = Date.now(); update(); }
 }
 const askGps = () => navigator.geolocation.getCurrentPosition(onFix, () => {}, GPS);
@@ -163,6 +163,16 @@ async function talk() {   // 語音播報：開了才載入，定位有動才檢
 }
 if (store.get('talk', 0) && 'speechSynthesis' in window) addEventListener('click', () => { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }, { once: true, capture: true });   // iPhone 重開 APP 後，要先碰一下畫面才准出聲
 function heard(name, text, rel, bad) { import('./more/sound.js').then(m => m.ding(bad ? 4 : 2), () => {}); if (store.get('talk', 0)) import('./more/speak.js').then(m => m.heard(name, text, rel), () => {}); }
+// 騎士護照：在站牌 250 公尺內停下來就蓋章。沒有時速的手機，待滿 40 秒才算
+let near = null, stamping = false;
+const stampsOf = id => store.get(bookKey(), {})[id]?.list || [], stampSum = () => Object.values(store.get(bookKey(), {})).reduce((n, t) => n + t.list.length, 0);
+async function stamp() {
+  const g = S.gps, d = S.d; if (stamping || !S.trip || !g || g.acc > 150 || document.hidden || dateIn(tz(), now()) !== d.date) return;
+  const got = stampsOf(S.trip.id), p = d.stops.find(p => A.canStamp(d, p) && hav([g.lat, g.lon], [p.lat, p.lon]) < .25 && !got.some(x => x[0] === d.date && x[1] === p.n)); if (!p) { near = null; return; }
+  if (near?.p !== p) near = { p, at: Date.now() }; if (g.v == null ? Date.now() - near.at < 40000 : g.v > 2.500) return; stamping = true;
+  try { await (await import('./more/pass.js')).arrive(S.trip, d, p, wxNow(p)); } catch { /* 沒網路，下次再蓋 */ } finally { stamping = false; }
+}
+const passport = async t => (await import('./more/pass.js')).open(t);
 const dash = async () => { const ok = sensors(), t = S.trip.days.find(x => x.date === dateIn(tz(), now())); if (t && t !== S.d) setDay(t); await (await import('./more/dash.js')).open({ ...cab(), ok }); };
 // iPhone 要用動作感應器，得在手指點下去的當下問，晚一點問就不算數
 const sensors = () => { const E = window.DeviceOrientationEvent; return typeof E?.requestPermission === 'function' ? E.requestPermission().then(x => x === 'granted', () => false) : Promise.resolve(!!E); };
@@ -174,11 +184,12 @@ function tagline() {   // 合照角落的字：現在在哪、多高
 }
 function kit() {
   const tool = (pic, name, fn) => { const b = h('button', { type: 'button' }, h('i', null, A.pic(pic, 34)), name); b.addEventListener('click', run(b, fn)); return b; };
-  const out = P.over(S.trip), ride = out ? [] : [tool('gauge', '騎乘儀表', dash), tool('mega', '隊伍快訊', async () => Crew.talk())];
-  return h('section.kit', { 'aria-label': '百寶箱' }, h('div.roll', null, ride,
+  const out = P.over(S.trip), ride = out ? [] : [tool('gauge', '騎乘儀表', dash), tool('mega', '隊伍快訊', async () => Crew.talk()), tool('cctv', '沿路影像', async () => { if (S.gps) locate(S.d); await (await import('./more/cams.js')).open(cab()); })];
+  return h('section.kit', { 'aria-label': '百寶箱', class: out ? 'few' : null }, h('div', null, ride, tool('peak', '看山', async () => { const ok = sensors(); await (await import('./more/peaks.js')).open({ ...cab(), ok }); }),
     can3d && tool('cube', '立體地圖', () => { S.land = true; setTab('map'); }),
     can3d && tool('film', '做短片', async () => (await import('./3d/film.js')).open(S.trip, P.over(S.trip))),
-    can3d && tool('cam', '跟車合照', async () => { const ok = sensors(); await (await import('./3d/photo.js')).open({ look: lookNow(), tag: tagline, ok }); })));
+    can3d && tool('cam', '跟車合照', async () => { const ok = sensors(); await (await import('./3d/photo.js')).open({ look: lookNow(), tag: tagline, ok }); }),
+    tool('passport', '騎士護照', () => passport(S.trip))));
 }
 
 // 騎車夥伴說的話：先講跟現在有關的，點一下換下一句
@@ -541,10 +552,12 @@ function home(msg) {
     typeof msg === 'string' ? h('div.warnbar', { role: 'alert' }, icon('warn', 18), msg) : null,
     list.map(tripCard), Voice.row(),
     done ? h('button.tolog', { type: 'button', onclick: past }, A.pic('finish', 32), h('b', null, '已完成的行程'), h('span', null, `${done} 趟`), icon('go', 22)) : null,
+    all.length ? passRow() : null,
     h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開'))),
     h('p.note.about', null, '3275 公尺，武嶺的海拔，台灣公路最高點。'), h('button.boss', { type: 'button', onclick: () => Voice.settings(home) }, '行程管理者')));
   T.sweep(list.filter(([, t]) => !t.gone).map(([id]) => id)).then(x => { if (x && input.isConnected && !input.value && !isOpen()) home(msg); });
 }
+const passRow = () => { const n = stampSum(), b = h('button.tolog', { type: 'button' }, A.pic('passport', 32), h('b', null, '騎士護照'), h('span', null, n ? `${n} 枚章` : '到站蓋章'), icon('go', 22)); b.addEventListener('click', run(b, () => passport())); return b; };
 function past() {
   const list = Object.entries(T.saved()).filter(([, t]) => ended(t)).sort(([, a], [, b]) => (a.start < b.start ? 1 : -1));
   if (!list.length) return home();

@@ -70,6 +70,10 @@ const PIC = {
   eye: `<path d="M3 16c3.500-6 8-9 13-9s9.500 3 13 9c-3.500 6-8 9-13 9s-9.500-3-13-9z" fill="#fff"/><circle cx="16" cy="16" r="5" fill="${SUN}"/><path d="M16 1.500v2.500M6 4l1.500 2.200M26 4l-1.500 2.200"/>`,
   bend: `<path d="M9 29c0-7 14-6 14-13S9 11 9 3" stroke-width="7"/><path d="M9 29c0-7 14-6 14-13S9 11 9 3" stroke="${SUN}" stroke-width="2" stroke-dasharray="3 3.500"/>`,
   gust: `<path d="M3 12h16a4 4 0 1 0-4-4M3 17h22a4 4 0 1 1-4 4M3 22h11" stroke="${BLUE}" stroke-width="3"/>`,
+  peak: `<path d="M2 27L11.500 9l5 8.500L20 12l10 15z" fill="${MINT}"/><path d="M11.500 9l-3.300 6.300 3.300 2 2.800-3z" fill="#fff" stroke-width="1.500"/><path d="M20 12V3.500" stroke-width="2.200"/><path d="M20 4l6.500 2L20 8.500z" fill="${RED}" stroke-width="1.700"/>`,
+  cctv: `<path d="M5 28V15"/><path d="M5 20h7l3-4"/><path d="M7 7.500l19 4.500-2.200 8.500-19-4.500z" fill="#fff"/><path d="M7 7.500l19 4.500-.9 3.400-19-4.500z" fill="${SKY}"/><path d="M26 12l3 1.500-1.500 6-3.700 1z" fill="${K}"/><circle cx="10.500" cy="14.200" r="1.500" fill="${RED}" stroke="none"/>`,
+  passport: `<path d="M7 3.500h16a2.500 2.500 0 0 1 2.500 2.500v20a2.500 2.500 0 0 1-2.500 2.500H7z" fill="#1E9A6C"/><path d="M7 3.500v25" stroke-width="3.400"/><circle cx="16.500" cy="13" r="4.800" stroke="${SUN}"/><path d="M13.500 14.500l2.200-3 1.300 1.600 1-1.100 1.800 2.500" stroke="${SUN}" stroke-width="1.500"/><path d="M12.500 22.500h8" stroke="${SUN}" stroke-width="2.400"/>`,
+  stamp: `<path d="M12.500 5a3.500 3.500 0 0 1 7 0c0 3.500-1.500 4.500-1 10h-5c.5-5.500-1-6.500-1-10z" fill="${SUN}"/><path d="M6.500 15h19v6.500h-19z" fill="${RED}"/><path d="M5 27.500h22" stroke-width="3"/>`,
   // 底部頁籤
   plan: `<path d="M16 28V7" stroke-width="3"/><path d="M6 5h16l5 4.500-5 4.500H6z" fill="${MINT}"/><path d="M26 15H11l-5 4 5 4h15z" fill="${SUN}"/>`,
   map: `<path d="M4 9l8-4 8 4 8-4v18l-8 4-8-4-8 4z" fill="${SKY}"/><path d="M12 5v18l8 4V9z" fill="#fff"/><path d="M12 5v18M20 9v18"/><path d="M20 21c4-4 5.500-6.300 5.500-8.600a5.500 5.500 0 0 0-11 0c0 2.300 1.500 4.600 5.500 8.600z" fill="${RED}"/><circle cx="20" cy="12.400" r="1.900" fill="#fff" stroke="none"/>`,
@@ -80,9 +84,11 @@ export const pic = (name, size = 24) => svg('0 0 32 32', PIC[name] || PIC.star, 
 // 依標籤和名稱挑貼紙；行程檔寫 ic 可以指定
 const RULES = [
   ['bed', /住宿|旅館|飯店|民宿|旅店/], ['food', /餐|小吃|便當|海鮮|麵|吃/], ['fuel', /加油/], ['flag', /集合|出發/], ['finish', /解散|終點/],
-  ['lighthouse', /燈塔/], ['tunnel', /隧道|トンネル/], ['bridge', /橋/], ['onsen', /溫泉|温泉|湯/], ['temple', /宮|廟|寺|神社/],
+  ['food', /豆腐|香腸|冰城|海鮮|便當|小吃|餐廳|麵店|包子/], ['lighthouse', /燈塔/], ['tunnel', /隧道|トンネル/], ['bridge', /橋(?!頭)/], ['onsen', /溫泉|温泉|湯/], ['temple', /宮|廟|寺|神社/],
   ['boat', /漁港|碼頭/], ['store', /7-ELEVEN|7-11|全家|萊爾富|ローソン/], ['rest', /休息/], ['scene', /公園|鹽田|海|山|湖|展望|瀑布|景/],
 ];
+// 騎士護照可以蓋章的站：超商、加油、休息和「某某旅館出發」不算
+export const canStamp = (d, p) => p.lat != null && !['store', 'fuel', 'road', 'warn', 'tunnel', 'rest'].includes(kindOf(p)) && !(d.i && /出發$/.test(p.n));
 export function kindOf(p) {
   if (p.ic) return p.ic;
   const byTag = p.tag && RULES.slice(0, 5).find(([, re]) => re.test(p.tag));
