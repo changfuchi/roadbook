@@ -15,7 +15,7 @@ const TILE = {
   other: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap 貢獻者' }],
 };
 
-export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, sticker }) {
+export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, onTurn, sticker }) {
   const L = await leaflet();
   if (!el.isConnected) return null;
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -86,6 +86,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
   el.append(h('div.mapbtns', null,
     h('button', { type: 'button', 'aria-label': '顯示我的位置', onclick: () => { follow = true; onLocate(); } }, icon('me', 24)),
     h('button', { type: 'button', 'aria-label': '顯示整天路線', onclick: () => { follow = false; all(); } }, icon('map', 24)),
-    onCrew ? h('button.crewbtn', { type: 'button', onclick: onCrew }, icon('crew', 22), h('small', null, '車友'), badge) : null));
+    onCrew ? h('button.crewbtn', { type: 'button', onclick: onCrew }, icon('crew', 22), h('small', null, '車友'), badge) : null,
+    onTurn ? h('button.crewbtn', { type: 'button', onclick: onTurn }, icon('hill', 23), h('small.turnto', null, '立體')) : null));
   return api;
 }

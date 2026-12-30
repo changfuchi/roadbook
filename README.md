@@ -4,12 +4,13 @@
 
 - 每一站的即時溫度、到站時間的預報、海拔
 - 時間軸、下一站、一鍵導航、路線地圖
+- 立體路線地圖：真實地形，手指可以轉、可以放大，還能讓自己的騎車夥伴沿路騎一遍，看每一段的海拔
 - 全國示警（強風、豪雨、道路封閉）
 - 車友位置：輸入名字、打開定位，就能在地圖上看到彼此；點頭像可以導航到對方的位置
 - 行程管理者可以在 APP 裡用說的新增、修改行程（要先和自己的電腦配對）
 - 沒訊號時仍可看行程
 - 騎完的行程自動移到「已完成的行程」
-- 騎車夥伴會照天氣、時間和進度提醒你；動物（柴犬、貓咪、兔子）、車型（街車、ADV、仿賽、美式、踏板）和車色可以自己選
+- 騎車夥伴會照天氣、時間和進度提醒你；動物（柴犬、貓咪、兔子）、車型（街車、ADV、仿賽、美式、踏板）和車色可以自己選，也有可以轉著看的立體版
 
 行程內容是加密檔，要有分享連結裡的代碼才看得到。
 
@@ -17,4 +18,4 @@
 
 管理者說的話也是在手機上先加密，經過同樣的伺服器送到自己的電腦；配對時換好的鑰匙只在那支手機和那台電腦上。語音轉文字由手機瀏覽器內建的服務處理。
 
-資料來源：[Open-Meteo](https://open-meteo.com/)（天氣、海拔）、[國家災害防救科技中心](https://alerts.ncdr.nat.gov.tw/)（示警）、[國土測繪中心](https://maps.nlsc.gov.tw/)與 [OpenStreetMap](https://www.openstreetmap.org/copyright)（地圖）、[BRouter](https://brouter.de/)（路線）。字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[Fredoka](https://fonts.google.com/specimen/Fredoka)，標題字形取自 [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（都是 SIL OFL 1.1）。
+資料來源：[Open-Meteo](https://open-meteo.com/)（天氣、海拔）、[國家災害防救科技中心](https://alerts.ncdr.nat.gov.tw/)（示警）、[國土測繪中心](https://maps.nlsc.gov.tw/)與 [OpenStreetMap](https://www.openstreetmap.org/copyright)（地圖）、[BRouter](https://brouter.de/)（路線）、[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（立體地形，含 USGS 的 SRTM、GMTED2010 和 NOAA 的 ETOPO1）。字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[Fredoka](https://fonts.google.com/specimen/Fredoka)，標題字形取自 [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（都是 SIL OFL 1.1）。
