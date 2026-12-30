@@ -9,8 +9,8 @@ export const PAINTS = {   // 主色、暗面、亮面、名稱
 };
 // 大燈的位置、頭的中心，占圖寬高的比例。燈光和對話框靠這個對位
 const SPOT = {
-  naked: { lamp: [.698, .581], head: .49 }, adv: { lamp: [.733, .507], head: .50 }, sport: { lamp: [.728, .609], head: .53 },
-  cruiser: { lamp: [.745, .594], head: .44 }, scooter: { lamp: [.726, .614], head: .46 },
+  naked: { lamp: [.730, .581], head: .48 }, adv: { lamp: [.749, .567], head: .48 }, sport: { lamp: [.724, .603], head: .53 },
+  cruiser: { lamp: [.750, .586], head: .44 }, scooter: { lamp: [.727, .613], head: .46 },
 };
 const LIST = { pet: PETS, bike: BIKES, paint: PAINTS }, BASE = { pet: 'dog', bike: 'adv', paint: 'red' }, now = { ...BASE };
 export const pick = o => { for (const k in o) if (LIST[k]?.[o[k]]) now[k] = o[k]; };
