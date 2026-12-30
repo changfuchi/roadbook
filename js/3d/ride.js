@@ -40,14 +40,14 @@ export function start(o) {
   const time = () => o.when(km, said && wait > 0 && Math.abs(said.km - km) < .1 ? 1 - wait / 1500 : 1);
   function jump(k) { km = clamp(k, 0, end); wait = 0; said = null; self.free = false; self.off = 0; sign.classList.remove('on'); o.kick(); }
   function out(quiet) { if (gone) return; gone = true; snd?.stop(); snd = null; panel.remove(); node.remove(); sign.remove(); el.classList.remove('riding'); go.replaceChildren(icon('play', 20), '騎一遍'); stage?.end(); rest(); for (const m of pins.values()) m.node.firstChild.classList.remove('on'); if (!quiet) o.done(); }
-  function call(p, text) { said = p; for (const [q, m] of pins) m.node.firstChild.classList.toggle('on', q === p); sign.replaceChildren(h('div', null, h('b', null, p.n), h('span', null, text))); sign.classList.add('on'); }
-  const meet = p => call(p, [p.t, p.alt != null ? `${num(p.alt)} 公尺` : ''].filter(Boolean).join('　'));
+  function call(p, text) { said = p; for (const [q, m] of pins) m.node.firstChild.classList.toggle('on', q === p); sign.replaceChildren(h('div', null, p.n ? h('b', null, p.n) : null, h('span', null, text))); sign.classList.add('on'); }
+  const meet = p => { call(p, [p.t, p.alt != null ? `${num(p.alt)} 公尺` : ''].filter(Boolean).join('　')); if (p.tiny && !film) sign.firstChild.prepend(h('img.pic3', { src: p.tiny, alt: '' })); };
   Object.assign(self, {
     end: out,
     step(dt) {
-      if (film?.hold) return true; if (document.hidden) return false; const old = km;
+      if (film?.hold || film?.stay) return true; if (document.hidden) return false; const old = km;
       if (on && wait > 0) { wait -= dt; if (wait <= 0) { sign.classList.remove('on'); } }
-      else if (on) { km = min(end, km + pace * dt); const p = stops.find(x => x.km > old && x.km <= km && x !== said) || (old === 0 && stops[0]?.km < .3 && !seen++ ? stops[0] : null); if (p) { if (film) hold = 1000; else { km = max(old, min(km, p.km + 1e-3)); wait = 1500; } meet(p); } if (km >= end) { on = false; show(); } }
+      else if (on) { km = min(end, km + pace * dt); const p = stops.find(x => x.km > old && x.km <= km && x !== said) || (old === 0 && stops[0]?.km < .3 && !seen++ ? stops[0] : null); if (p) { if (film) { km = max(old, min(km, p.km + 1e-3)); film.meet?.(p); hold = 1000; } else { km = max(old, min(km, p.km + 1e-3)); wait = 1500; } meet(p); } if (km >= end) { on = false; show(); } }
       if (hold > 0 && (hold -= dt) <= 0) { sign.classList.remove('on'); said = null; }
       if (snd) { const up = ((tall(min(km + .6, end)) || 0) - (tall(max(km - .6, 0)) || 0)) / 90; km > old ? snd.ride(.52 + .22 * sin(km * .55) + .1 * sin(km * 1.7), up, dt) : snd.rev(0, dt); }
       if (stage) stage.roll += (km - old) * 9; const p = where(km), a = angle(min(km, end - near / 2), near), b = angle(km, wide), k = 1 - exp(-dt / 210), q = 1 - exp(-dt / 1500);
@@ -62,7 +62,7 @@ export function start(o) {
     draw() {
       const p = where(km), [x, y] = spot(p[0], p[1] * o.rise(), p[2]), t = said?.alt != null && wait > 0 ? said.alt : tall(km), next = stops.find(q => q.km > km + .05); node.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; node.classList.toggle('back', o.hidden([p[0], p[1] + .012, p[2]]));
       if (stage && !face) { const f = face3 * rad, a = c.az * rad, fx = sin(f), fz = cos(f), cx = sin(a), cz = cos(a), v = stage.view; v.az = atan2(cx * fx + cz * fz, cz * fx - cx * fz) / rad; v.el = clamp(c.el, 6, 60); v.at = VIEW.at; stage.frame({ scale: 1 }); } else if (face) face.style.transform = `scaleX(${sin((face3 - c.az) * rad) < 0 ? -1 : 1})`;
-      big.textContent = t == null ? '—' : num(t); const ms = time(); Object.assign(self, { x, y, km, ms, alt: t, said, cv, end3: km >= end }); if (film) return; sub.textContent = `第 ${round(km)}／${round(end)} 公里` + (ms ? `・${hm(o.trip.tz, ms)}` : ''); then.textContent = next ? `下一站 ${next.n}` : '到終點了！'; bar.value = km; clip.setAttribute('width', km / end * 300);
+      big.textContent = t == null ? '—' : num(t); const ms = time(); Object.assign(self, { x, y, km, ms, alt: t, said, cv, end3: km >= end }); if (film) return; sub.textContent = `第 ${round(km)}／${round(end)} 公里` + (ms ? `・${hm(o.trip.tz, ms)}` : ''); then.textContent = next ? (next.n ? `下一站 ${next.n}` : '前面有照片') : '到終點了！'; bar.value = km; clip.setAttribute('width', km / end * 300);
       if (said) sign.style.transform = `translate(${clamp(x, 112, el.clientWidth - 112).toFixed(1)}px,${max(y - 112, 70).toFixed(1)}px)`;   // 站名牌在牠頭上
     },
   });

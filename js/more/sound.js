@@ -52,12 +52,26 @@ export function shutter() { const c = audio(), t = c.currentTime + .01; for (con
 export function thud() { const c = audio(), t = c.currentTime + .01; tone(c, c.destination, t, { f: 150, to: 46, len: .2, g: .8 }); puff(c, c.destination, t, { f: 700, q: .6, len: .07, g: .5, type: 'lowpass' }); }
 export function ding(n = 2) { const c = audio(), t = c.currentTime + .01; [784, 1047, 1319, 1568].slice(0, n).forEach((f, i) => { tone(c, c.destination, t + i * .11, { f, len: .5, g: .22 }); tone(c, c.destination, t + i * .11, { f: f * 2, len: .25, g: .06 }); }); }
 
-/* ---------- 短片配樂：四個和弦、鼓、貝斯、分解和弦、主旋律 ---------- */
-export function tune(out, len, kind) {
-  const c = audio(), t0 = c.currentTime + .05, B = 60 / 128, bar = B * 4, bars = floor((len - 2.6) / bar), hz = m => 440 * 2 ** ((m - 69) / 12), mix = c.createDynamicsCompressor(), vol = c.createGain(); vol.gain.value = .8; mix.connect(vol).connect(out);
+/* ---------- 短片配樂：四個和弦、鼓、貝斯、分解和弦、主旋律。mood：go 動感、calm 輕鬆、chip 電玩、off 不要 ---------- */
+export function tune(out, len, kind, mood = 'go') {
+  const c = audio(), t0 = c.currentTime + .05, B = 60 / ({ calm: 88, chip: 150 }[mood] || 128), bar = B * 4, bars = floor((len - 2.6) / bar), hz = m => 440 * 2 ** ((m - 69) / 12), mix = c.createDynamicsCompressor(), vol = c.createGain(); vol.gain.value = .8; mix.connect(vol).connect(out);
   const CH = [[45, 57, 60, 64], [41, 57, 60, 65], [48, 55, 60, 64], [43, 55, 59, 62]], AIR = [[0, 76, 1], [1.5, 74, .5], [2, 72, 1], [3, 69, 1], [4, 72, 1.5], [6, 74, 1], [7, 72, 1], [8, 79, 1.5], [10, 76, 1], [11, 72, 1], [12, 74, 2.5], [15, 71, .5], [15.5, 72, .5]];
   const kick = t => { tone(c, mix, t, { f: 145, to: 42, len: .22, g: .9 }); puff(c, mix, t, { f: 2500, len: .012, g: .2 }); }, clap = t => { for (const d of [0, .012, .026]) puff(c, mix, t + d, { f: 1700, q: .8, len: d ? .14 : .03, g: .36 }); }, hat = (t, g) => puff(c, mix, t, { f: 8500, type: 'highpass', len: .045, g });
+  const calm = i => {   // 慢一點：軟的和弦、撥弦、輕輕的鼓
+    const t = t0 + i * bar, [root, ...tri] = [[41, 57, 60, 64], [40, 55, 59, 62], [38, 53, 57, 60], [36, 52, 55, 59]][i % 4], LINE = [[0, 76, 1], [1, 79, .5], [1.5, 76, .5], [2, 72, 1.5], [4, 74, 1], [5, 76, .5], [5.5, 74, .5], [6, 71, 1.5], [8, 72, 1], [9, 74, .5], [9.5, 76, .5], [10, 77, 1.5], [12, 76, 1], [13, 74, .5], [13.5, 72, .5], [14, 71, 1.5]];
+    for (const n of tri) { tone(c, mix, t, { f: hz(n), len: bar * 1.05, g: .085, a: .22, type: 'triangle' }); for (const b of [0, 1.5, 2.5]) tone(c, mix, t + b * B, { f: hz(n + 12), len: .5, g: .05, type: 'triangle' }); }
+    for (const [b, l] of [[0, 1.4], [2.5, 1.2]]) { tone(c, mix, t + b * B, { f: hz(root), len: l * B, g: .30, a: .012 }); if (i) tone(c, mix, t + b * B, { f: 118, to: 46, len: .2, g: .5 }); }
+    if (i) for (let j = 0; j < 8; j++) { hat(t + (j + (j % 2 ? .08 : 0)) * B / 2, j % 2 ? .055 : .028); if (j === 2 || j === 6) puff(c, mix, t + j * B / 2, { f: 1900, q: 1.2, len: .09, g: .13 }); }
+    if (i > 1) for (const [b, n, l] of LINE) if (floor(b / 4) === (i + 2) % 4) { const at = t + (b % 4) * B; tone(c, mix, at, { f: hz(n), len: l * B * 1.5, g: .13, a: .01 }); tone(c, mix, at, { f: hz(n + 12), len: l * B * .7, g: .025, type: 'triangle' }); }
+  }, chip = i => {   // 八位元：方波主旋律、快速分解和弦、雜訊鼓
+    const t = t0 + i * bar, [root, ...tri] = [[48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69], [41, 60, 65, 69]][i % 4], LEAD = [[0, 72], [.5, 76], [1, 79], [1.5, 76], [2, 84, 1], [3, 79], [3.5, 76], [4, 74], [4.5, 79], [5, 83], [5.5, 79], [6, 86, 1], [7, 83], [7.5, 79], [8, 76], [8.5, 81], [9, 84], [9.5, 81], [10, 88, 1], [11, 84], [11.5, 81], [12, 77], [12.5, 81], [13, 84], [13.5, 81], [14, 89], [14.5, 88], [15, 84], [15.5, 79]];
+    for (let j = 0; j < 16; j++) tone(c, mix, t + j * B / 4, { f: hz(tri[j % 3] + (j % 6 > 2 ? 12 : 0)), len: B * .22, g: .035, type: 'square', a: .002 });
+    for (let j = 0; j < 8; j++) tone(c, mix, t + j * B / 2, { f: hz(root - 12 + (j % 2 ? 12 : 0)), len: B * .4, g: .20, type: 'triangle', a: .002 });
+    for (const [b, n, l = .5] of LEAD) if (floor(b / 4) === i % 4) { const up = i % 8 > 3 ? 12 : 0, at = t + (b % 4) * B; tone(c, mix, at, { f: hz(n + (up && n < 80 ? 12 : 0)), len: l * B * .85, g: .10, type: 'square', a: .002 }); tone(c, mix, at + B * .25, { f: hz(n), len: l * B * .5, g: .03, type: 'square', a: .002 }); }
+    if (i) for (let j = 0; j < 4; j++) { tone(c, mix, t + j * B, { f: 170, to: 50, len: .1, g: .5, type: 'square', cut: 700 }); if (j % 2) puff(c, mix, t + j * B, { f: 2600, q: .5, len: .1, g: .24 }); hat(t + (j + .5) * B, .10); }
+  };
   const play = i => {
+    if (mood === 'off') return; if (mood === 'calm') return calm(i); if (mood === 'chip') return chip(i);
     const t = t0 + i * bar, [root, ...tri] = CH[i % 4], drop = i >= 2;
     for (const n of tri) tone(c, mix, t, { f: hz(n), len: bar * 1.02, g: .055, a: .08, type: 'sawtooth', cut: drop ? 1500 : 800 });
     for (let j = 0; j < 16; j++) { const n = tri[[0, 1, 2, 1, 0, 2, 1, 2][j % 8]] + (j % 4 === 3 ? 24 : 12); tone(c, mix, t + j * B / 4, { f: hz(n), len: .16, g: drop ? .07 : .09, type: 'square', cut: 1300 + 2200 * min(1, (i * 16 + j) / 32) }); }
@@ -67,7 +81,7 @@ export function tune(out, len, kind) {
     for (let j = 0; j < 8; j++) tone(c, mix, t + j * B / 2, { f: hz(root - (j % 4 === 3 ? 0 : 12)), len: B * .46, g: .30, type: 'sawtooth', cut: 420, q: 4 });
     if (i % 8 >= 2 || i > 9) for (const [b, n, l] of AIR) if (floor(b / 4) === (i - 2) % 4) { const at = t + (b % 4) * B; tone(c, mix, at, { f: hz(n), len: l * B * 1.1, g: .13, type: 'triangle', a: .012 }); tone(c, mix, at, { f: hz(n) * 1.004, len: l * B, g: .035, type: 'sawtooth', cut: 2600 }); }
   }, close = () => { const e = t0 + bars * bar; for (const n of [36, 48, 60, 64, 67, 72, 76]) tone(c, mix, e, { f: hz(n), len: 2.4, g: n < 50 ? .3 : .10, type: n < 50 ? 'triangle' : 'sawtooth', cut: 1900 }); kick(e); puff(c, mix, e, { f: 6000, type: 'highpass', len: 1.6, g: .16 }); };
-  let at = 0; const feed = () => { while (at <= bars && t0 + at * bar < c.currentTime + 1.2) at < bars ? play(at++) : (at++, close()); if (at > bars) clearInterval(clockwork); }, clockwork = setInterval(feed, 250); feed();
+  let at = 0; const feed = () => { while (at <= bars && t0 + at * bar < c.currentTime + 1.2) at < bars ? play(at++) : (at++, mood === 'off' || close()); if (at > bars) clearInterval(clockwork); }, clockwork = setInterval(feed, 250); feed();
   if (kind) { const m = engine(kind, mix); m.vol = .9; let n = 0; const id = setInterval(() => { n += 40; m.rev(n < 250 ? 0 : n < 900 ? 1 : n < 1250 ? .15 : n < 2100 ? 1 : 0, 40); if (n > 2700) { clearInterval(id); m.stop(.6); } }, 40); }   // 開場催兩下油門
   return () => { clearInterval(clockwork); const t = c.currentTime; vol.gain.setTargetAtTime(0, t, .08); setTimeout(() => vol.disconnect(), 600); };
 }

@@ -4,13 +4,13 @@ import * as A from './art.js';
 import * as R from './rider.js';
 
 let lib;
-function leaflet() {
+export function leaflet() {
   return lib || (lib = new Promise((ok, no) => {
     document.head.append(h('link', { rel: 'stylesheet', href: 'vendor/leaflet.css' }));
     document.head.append(h('script', { src: 'vendor/leaflet.js', onload: () => ok(window.L), onerror: () => { lib = null; no(new Error('map')); } }));
   }));
 }
-const TILE = {
+export const TILE = {
   tw: ['https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', { maxZoom: 19, attribution: '內政部國土測繪中心' }],
   other: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap 貢獻者' }],
 };

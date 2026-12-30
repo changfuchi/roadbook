@@ -148,7 +148,7 @@ export function begin(t) {
   P.enter(t).then(() => { if (S.trip === t && S.gps) P.fix(S.gps); });
   if (P.over(t)) return;
   if (P.sharing(t)) act.setGps(true);
-  else if (!P.choice(t).asked) setTimeout(() => { if (S.trip === t && !isOpen()) joinSheet(); }, 900);
+  else if (!P.choice(t).asked) setTimeout(() => { if (S.trip === t && !isOpen() && !document.body.classList.contains('covered')) joinSheet(); }, 900);
 }
 export function end() { close(); P.leave(); awake(); }
 export function tick() {   // 每 30 秒一次

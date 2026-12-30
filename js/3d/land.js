@@ -67,7 +67,7 @@ void main() {
   vec3 s = mix(vec3(.20, .60, .86), vec3(.52, .86, .93), smoothstep(.0, .75, t.b)); s = mix(s, vec3(1.), smoothstep(.10, .2, g.g) * smoothstep(.5, .36, g.g) * .85);   // 近岸淺色、白浪
   vec2 p = P.xz * wave, i = floor(p); p = fract(p) - .5; p.x += (fract(sin(dot(i, vec2(12.9, 78.2))) * 43758.5) - .5) * .4; float fw = fwidth(P.x * wave), k = step(.55, fract(sin(dot(i, vec2(39.3, 11.1))) * 24634.6));
   s = mix(s, vec3(.80, .95, 1.), k * (1. - smoothstep(.0, .3, t.b)) * smoothstep(.028 + fw, .028, abs(p.y + .05 * cos(p.x * 21.))) * smoothstep(.3, .27, abs(p.x)) * smoothstep(.12, .03, fw) * .8);
-  s *= Ls; if (live > 0.) s += Lc * live * pow(max(dot(vec3(-Ld.x, Ld.y, -Ld.z), normalize(eye - P)), 0.), 7.) * (.10 + .75 * step(.64, fog(P.xz * wave * vec2(5., 15.)))) * (1. - night * .6);   // 太陽在海上的反光
+  s *= Ls; if (live > 0.) s += Lc * live * pow(max(dot(vec3(-Ld.x, Ld.y, -Ld.z), normalize(eye - P)), 0.), 11.) * (.10 + .42 * step(.66, fog(P.xz * wave * vec2(5., 15.)))) * (1. - night * .6);   // 太陽在海上的反光
   o = vec4((land < 1. ? mix(s, c, land) : c) * dim, 1.);
 }`;
 const SIDE_VS = HEAD + `layout(location=0) in vec4 a; layout(location=1) in vec2 b; uniform sampler2D geo; out vec3 P; out vec2 N; out float k, sea, top;
@@ -89,7 +89,7 @@ void main() {
 }`;
 const ROAD_VS = HEAD + `layout(location=0) in vec4 a; layout(location=1) in vec4 b; uniform vec2 V; uniform float wide, lift; out vec2 q, s; flat out vec4 e, f, h; flat out float L;
 void main() {
-  h = vec4(a.xz, b.xz); vec4 A = VP * vec4(a.x, a.y * rise + lift, a.z, 1.), Z = VP * vec4(b.x, b.y * rise + lift, b.z, 1.); if (min(A.w, Z.w) < .02) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  h = vec4(a.xz, b.xz); vec4 A = VP * vec4(a.x, a.y * rise + lift, a.z, 1.), Z = VP * vec4(b.x, b.y * rise + lift, b.z, 1.); if (min(A.w, Z.w) < .02 || min(a.y, b.y) < -5.) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec2 p = A.xy / A.w * V * .5, r = Z.xy / Z.w * V * .5, d = r - p; L = length(d); vec2 t = L > 1e-3 ? d / L : vec2(1., 0.); float w = wide + 1.5, y = float(gl_VertexID & 1) * 2. - 1., x = float(gl_VertexID >> 1);
   q = vec2(x * L + (x * 2. - 1.) * w, y * w); s = vec2(a.w, b.w); e = vec4(p, r) / V.xyxy + .5; f = vec4(A.z / A.w, Z.z / Z.w, 1. / A.w, 1. / Z.w); gl_Position = vec4((p + t * q.x + vec2(-t.y, t.x) * q.y) / V * 2., 0., 1.);
 }`;
@@ -113,7 +113,8 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
   for (let j = 0, k = 0; j < G[1]; j++) { const v = clamp(j / (G[1] - 1) * T.h - .5, 0, T.h - 1.001), b = floor(v), q = v - b; for (let i = 0; i < G[0]; i++) { const u = clamp(i / (G[0] - 1) * T.w - .5, 0, T.w - 1.001), a = floor(u), p = u - a, n = (b * T.w + a) * 2, r = n + T.w * 2; net[k++] = mix(mix(T.geo[n], T.geo[n + 2], p), mix(T.geo[r], T.geo[r + 2], p), q); } }
   const high = (x, z) => { const u = clamp((x / B[0] + 1) / 2 * (G[0] - 1), 0, G[0] - 1.001), v = clamp((z / B[1] + 1) / 2 * (G[1] - 1), 0, G[1] - 1.001), i = floor(u), j = floor(v), p = u - i, q = v - j, n = j * G[0] + i, r = n + G[0]; return p + q <= 1 ? net[n] + (net[n + 1] - net[n]) * p + (net[r] - net[n]) * q : net[r + 1] + (net[r] - net[r + 1]) * (1 - p) + (net[n + 1] - net[r + 1]) * (1 - q); };
   const inside = (x, z) => abs(x) < B[0] && abs(z) < B[1];
-  const lane = d => { const xy = d.path.map(p => world(p[0], p[1])), xs = xy.map(p => p[0]), zs = xy.map(p => p[1]), step = max(.25, d.km / 2600), out = []; for (let k = 0; ; k += step) { k = min(k, d.km); const x = along(d.cum, xs, k), z = along(d.cum, zs, k); out.push(x, high(x, z), z, k); if (k >= d.km) break; } return { xs, zs, v: new Float32Array(out) }; };
+  const lane = d => { const xy = d.path.map(p => world(p[0], p[1])), xs = xy.map(p => p[0]), zs = xy.map(p => p[1]), step = max(.25, d.km / 2600), out = []; for (let k = 0; ; k += step) { k = min(k, d.km); const x = along(d.cum, xs, k), z = along(d.cum, zs, k); const m = out.length; if (m && Math.hypot(x - out[m - 4], z - out[m - 2]) > (step + 1.5) * km1) out.push(x, -9, z, k); out.push(x, high(x, z), z, k); if (k >= d.km) break; } return { xs, zs, v: new Float32Array(out) }; };
+  // y 是 -9：兩趟記錄中間沒騎的那段，不畫線
   const mine = lane(day), others = trip.days.filter(d => d !== day).map(lane), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const where = km => { const x = along(day.cum, mine.xs, km), z = along(day.cum, mine.zs, km); return [x, high(x, z), z]; };
 
@@ -143,7 +144,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
   const sky = { t: null, k: 0, want: 0, b: null, bg: '' }, air = { wx: null, spots: [], n: 0, state: '' }, day0 = epochOf(day.date, '00:00', trip.tz), mid = day.path[day.path.length >> 1]; let wake = 0, hands = null;
   const setSky = (ms, p) => { sky.want = ms == null ? 0 : 1; if (ms != null) { if (film && sky.k) ms = mix(sky.t, ms, .07); sky.t = ms; sky.b = lookAt(ms, ...(p || mid)); } wake = performance.now() + 9e3; kick(); };
   async function loadAir() {
-    if (air.state) return; air.state = 'load'; if (film) { air.wx = { own: true, at: () => [.46, 0] }; return flocks(); } const [n, w] = g.ll(a[0], a[1]), [s0, e] = g.ll(a[0] + a[2], a[1] + a[3]);
+    if (air.state) return; air.state = 'load'; if (film || day.when) { air.wx = { own: true, at: () => [.46, 0] }; return flocks(); } const [n, w] = g.ll(a[0], a[1]), [s0, e] = g.ll(a[0] + a[2], a[1] + a[3]);
     try { air.wx = await forecast(trip.tz, day.date, [s0, w, n, e]); } catch { air.state = ''; air.fail = true; hands?.put(); return; }
     flocks();
   }
@@ -151,7 +152,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
     const r = i => { const v = sin(i * 127.1) * 43758.5; return v - floor(v); }; let i = 0; for (let z = -B[1] + .07; z < B[1]; z += .165) for (let x = -B[0] + .07; x < B[0]; x += .165) { i++; const X = clamp(x + (r(i) - .5) * .12, -B[0] * .94, B[0] * .94), Z = clamp(z + (r(i + .5) - .5) * .12, -B[1] * .94, B[1] * .94), [la, lo] = g.ll((X + B[0]) / T.unit + a[0], (Z + B[1]) / T.unit + a[1]); air.spots.push({ x: X, z: Z, la, lo, th: .30 + .62 * r(i + .2), r: .070 + .055 * r(i + .7), s: r(i + .9) * 50, y: .150 + .05 * r(i + .4) }); }
     air.state = 'ok'; if (dead) return; hands?.put(); wake = performance.now() + 9e3; kick();
   }
-  const airNote = () => (air.state === 'load' ? '雲和雨載入中…' : !air.wx ? (air.fail ? '雲和雨要有網路才看得到' : '') : air.wx.own ? '雲和雨是這天的預報' : `雲和雨是今天的，${md(addDays(day.date, -15))} 起有當天預報`);
+  const airNote = () => (day.when ? '' : air.state === 'load' ? '雲和雨載入中…' : !air.wx ? (air.fail ? '雲和雨要有網路才看得到' : '') : air.wx.own ? '雲和雨是這天的預報' : `雲和雨是今天的，${md(addDays(day.date, -15))} 起有當天預報`);
   const sea = gl.createBuffer(), flock = new Float32Array(400 * 6), cloudy = vao(() => { gl.bindBuffer(gl.ARRAY_BUFFER, sea); gl.bufferData(gl.ARRAY_BUFFER, flock.byteLength, gl.DYNAMIC_DRAW); for (const [i, n, o] of [[0, 4, 0], [1, 2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 24, o); gl.vertexAttribDivisor(i, 1); } });
   function breathe(s) {   // 這個時間的雲有多大、下多少雨，遠的先畫
     air.n = 0; if (!air.wx || sky.k <= 0 || (!hands && !air.wx.own)) return; const hr = (sky.t - day0) / 36e5, L = [];
@@ -187,8 +188,8 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
   let flags = []; const mark = (node, x, z, up = 0) => { const m = { node, x, z, up, y: high(x, z) }; node.style.left = node.style.top = '0'; over.append(node); marks.add(m); return m; };
   const pins = new Map();
   for (const p of day.stops) {
-    if (!p.lat) continue; const main = p.goal || p.k === 'opt', [x, z] = world(p.lat, p.lon); if (main) n++; if (!inside(x, z)) continue;
-    pins.set(p, mark(h('button.pole' + (main ? '' : '.sm'), { type: 'button', title: p.n, 'aria-label': p.n, onclick: () => onPick(p) }, h(`span.pin${main ? '' : '.sm'}${p.k ? '.' + p.k : ''}`, null, main ? [A.pic(A.kindOf(p), 23), h('b', null, String(n))] : null)), x, z, main ? 2 : 1)); Object.assign(pins.get(p), { p, num: main ? n : 0 });
+    if (!p.lat) continue; const main = p.goal || p.k === 'opt', [x, z] = world(p.lat, p.lon); if (main && !p.tiny) n++; if (!inside(x, z)) continue;
+    pins.set(p, mark(h('button.pole' + (main ? '' : '.sm'), { type: 'button', title: p.n, 'aria-label': p.n, onclick: () => onPick(p) }, p.tiny ? h('span.shotpin', { style: { 'background-image': `url(${p.tiny})` } }) : h(`span.pin${main ? '' : '.sm'}${p.k ? '.' + p.k : ''}`, null, main ? [A.pic(A.kindOf(p), 23), h('b', null, String(n))] : null)), x, z, main ? 2 : 1)); Object.assign(pins.get(p), { p, num: main && !p.tiny ? n : 0 });
   }
   for (const [name, m, la, lo] of g.peaks || []) { const [x, z] = world(la, lo); if (abs(x) < B[0] * .95 && abs(z) < B[1] * .95) Object.assign(mark(h('span.peak', null, h('span', null, h('b', null, name), num(m))), x, z), { peak: true, name, alt: m }); }
   const hidden = (x, y, z, e = eye) => { const v = [e[0] - x, e[1] - y, e[2] - z], l = hypot(...v), top = 1.2; for (let t = .035; t < top; t *= 1.17) { const q = t / l, X = x + v[0] * q, Z = z + v[2] * q; if (!inside(X, Z)) return false; if (high(X, Z) * rise > y + v[1] * q + .006) return true; } return false; };
@@ -275,14 +276,14 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
       h('button.crewbtn', { type: 'button', onclick: onTurn }, icon('map', 22), h('small.turnto', null, '平面'))));
   el.classList.add('is3d'); el.append(wrap3);
 
-  const when = clockOf(day.stops);
+  const when = day.when || clockOf(day.stops);
   function start(movie) { loadAir(); return import('./ride.js').then(m => { if (!dead && !ride) ride = m.start({ el, wrap3, over, day, trip, where, high, spot, per, c, km1, home, pins, still, go, low, kick, when, film: movie, hidden: (p, e) => hidden(...p, e), rise: () => rise, set: (k, ms) => { gone = k; if (ms) setSky(ms, [along(day.cum, day.path.map(p => p[0]), k), along(day.cum, day.path.map(p => p[1]), k)]); }, done: () => { ride = null; gone = -1; setSky(null); api.all(); } }); return ride; }).catch(() => {}); }
   function hour() {   // 拉時間看天色和雲雨
     ride?.end(); loadAir(); const today = dateIn(trip.tz, now()) === day.date, hm0 = hm(trip.tz, now()); el.classList.add('riding');
     hands = clock({ el, tz: trip.tz, date: day.date, lat: mid[0], lon: mid[1], start: today ? now() : epochOf(day.date, hm0, trip.tz), note: airNote, kick: () => { wake = performance.now() + 9e3; kick(); }, onTime: ms => setSky(ms), onEnd: () => { hands = null; el.classList.remove('riding'); setSky(null); } }); floor3();
   }
   const floor3 = () => { low = film ? film.low : sheetH() + 12; wrap3.style.setProperty('--low', low + 'px'); };
-  function resize() { const w = el.clientWidth, q = el.clientHeight; if (!w || !q) return; const first = !VP, moved = abs(w - cw) > 2 || abs(q - ch) > 2; cw = w; ch = q; D = film ? 2 : min(devicePixelRatio || 1, 2); floor3(); if (first || moved) { home = whole({ az: 0, el: 52 }); if (first) { Object.assign(c, home, still ? {} : { el: 86 }); if (!still) { up = 0; to(home, 1250); } } else if (!ride) Object.assign(c, home); } kick(); }
+  function resize() { const w = el.clientWidth, q = el.clientHeight; if (!w || !q) return; const first = !VP, moved = abs(w - cw) > 2 || abs(q - ch) > 2; cw = w; ch = q; D = film ? film.dpr || 2 : min(devicePixelRatio || 1, 2); floor3(); if (first || moved) { home = whole({ az: 0, el: 52 }); if (first) { Object.assign(c, home, still ? {} : { el: 86 }); if (!still) { up = 0; to(home, 1250); } } else if (!ride) Object.assign(c, home); } kick(); }
   const ro = new ResizeObserver(resize);
   function destroy() { if (dead) return; dead = true; hands?.box.remove(); ride?.end(true); cancelAnimationFrame(raf); ro.disconnect(); wrap3.remove(); el.classList.remove('is3d'); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
   const api = {
@@ -294,7 +295,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
     warns(list) { const k = list.map(w => w.id).join(); if (k === flags.key) return; flags.forEach(m => { marks.delete(m); m.node.remove(); }); flags = list.map(w => [w, ...world(w.lat, w.lon)]).filter(([, x, z]) => inside(x, z)).map(([w, x, z]) => Object.assign(mark(h('div.warnpin.w3', { title: `${w.name}：這裡要小心`, onclick: () => onWarn?.(w) }, A.pic('warn', 38)), x, z, 1), { top: 180 })); flags.key = k; kick(); },
     look(list, us, pad = 220) { follow = false; const p = list.map(m => world(m.lat, m.lon)).filter(q => inside(...q)).map(([x, z]) => [x, high(x, z), z]); if (dot && us) p.push([dot.x, dot.y, dot.z]); if (!p.length) return; const o = fit(p, [70, 104, pad, 56], { az: c.az, el: c.el }); o.d = max(o.d, 24 * km1); to(o); },
     size() { resize(); },
-    sky: setSky, grow() { rise = 0; up = 0; }, start, cv, marks, c, whole, to, light: () => blend(sky.b, sky.k), size2: () => [cw, ch],
+    sky: setSky, at: km => { const p = where(km); return spot(p[0], p[1] * rise, p[2]); }, grow() { rise = 0; up = 0; }, start, cv, marks, c, whole, to, light: () => blend(sky.b, sky.k), size2: () => [cw, ch],
     destroy, fps: () => ({ gear, slow, G, size: [T.w, T.h], ex: T.ex, tri: tri.length / 3 }),
   };
   ro.observe(el); resize();

@@ -429,6 +429,11 @@ td em{font-style:normal;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .heads b,.heads small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .heads b{margin-top:3px;font-size:15px}
 .heads small{font-size:13px;color:var(--muted)}
+.tolog[hidden]{display:none}
+.film3{display:flex;align-items:center;width:100%;min-height:76px;justify-content:flex-start;gap:14px;margin-top:12px;padding:8px 18px;border-radius:24px;background:#FFC93C;border:2.5px solid #22303D;box-shadow:0 4px 0 #22303D;color:#22303D;font-size:21px;font-weight:800;text-align:left;line-height:1.3}
+.film3:active{transform:translateY(4px);box-shadow:none;background:#FFD75E}
+.film3 small{display:block;font-size:14px;font-weight:600;color:#4C5E6B}
+.film3.alt{background:var(--paper);border-color:var(--edge);box-shadow:0 4px 0 var(--edge);color:var(--ink)}.film3.alt small{color:var(--muted)}
 .tolog:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .head{flex:none;display:grid;place-items:center;width:var(--s);height:var(--s);border-radius:50%;background:#fff;border:3px solid var(--p);overflow:hidden}
 .who{flex:1;min-width:0;display:grid;font-size:15px;line-height:1.45}
@@ -458,6 +463,43 @@ td em{font-style:normal;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .crewbtn{position:relative;align-content:center;gap:0}
 .crewbtn small{font-size:11.5px;font-weight:800;line-height:1.1}
 .crewbtn i:empty{display:none}
+
+/* 路線記錄：一個開關，開著就顯示騎了多少 */
+.rec{margin-top:16px;border:2px solid var(--line);border-radius:22px;background:var(--paper);box-shadow:0 3px 0 var(--line);overflow:hidden}
+.rec.on{border:2.5px solid var(--edge);box-shadow:0 4px 0 var(--edge)}
+.recsw{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;padding:8px 14px;text-align:left}
+.recsw>span:not(.recpic){flex:1;min-width:0;line-height:1.35}
+.recsw b{display:block;font-size:18px}.recsw small{display:block;font-size:14px;color:var(--muted)}
+.recsw .bad{color:var(--red-ink);font-weight:700}
+.recpic{flex:none}
+.recdot{display:block;flex:none;width:15px;height:15px;border-radius:50%;background:#E5392B;border:2px solid #fff;box-shadow:0 0 0 2px #22303D;animation:recdot 1s ease-in-out infinite alternate}
+@keyframes recdot{to{opacity:.35}}
+.held .recdot{background:var(--amber);animation:none}
+.recsw b .recdot{display:inline-block;width:13px;height:13px;margin-right:9px;border-width:1px;box-shadow:0 0 0 1.5px #22303D}
+.sw{flex:none;position:relative;width:66px;height:38px;border-radius:99px;background:var(--line);border:2.5px solid var(--edge);transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:27px;height:27px;border-radius:50%;background:#fff;border:2.5px solid #22303D;transition:transform .22s cubic-bezier(.3,1.5,.6,1)}
+[aria-checked=true] .sw{background:var(--sign-hi)}
+[aria-checked=true] .sw::after{transform:translateX(28px)}
+.recsw.busy .sw::after{animation:kit .4s ease-in-out infinite alternate}
+.recnums{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px;margin:0 14px;padding:7px 2px 9px;border-top:2px dotted var(--line)}
+.recnums div{display:grid;min-width:0;line-height:1.25}
+.recnums b{font-size:24px;line-height:1.2}
+.recnums small{font-size:13px;color:var(--muted);white-space:nowrap}
+.recacts{display:grid;grid-template-columns:1.25fr 1fr 1fr;border-top:2.5px solid var(--edge)}
+.recacts button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:58px;font-size:16.5px;font-weight:800;color:var(--ink)}
+.recacts button+button{border-left:2.5px solid var(--edge)}
+.recacts button:first-child{background:var(--amber);color:#22303D}
+.held .recsw{background:#FFE08A;color:#22303D}.held .recsw small{color:#4C5E6B}
+.held .recacts button:nth-child(2){background:var(--sign);color:#fff}
+.recacts button:active{background:var(--line)}
+.bar .recchip{display:flex;align-items:center;gap:7px;width:auto;height:38px;padding:0 14px 0 11px;border-radius:99px;background:#22303D;color:#fff;font-size:17px;white-space:nowrap}
+.bar .recchip:active{background:#3A4D5E}
+.bar .recchip[hidden],.rec [hidden]{display:none}
+.recchip .recdot{width:13px;height:13px;border-width:1.5px;box-shadow:none}
+.tips li{font-size:15px;color:var(--ink);padding:5px 0 5px 16px}.tips li::before{top:14px}
+.covered #toast{z-index:3500}
+@media (max-width:359px){.recnums b{font-size:21px}.recacts button{font-size:15px;gap:4px}}
+@media (prefers-reduced-motion:reduce){.recdot{animation:none}}
 
 /* 從下面滑出來的視窗 */
 .dlg{position:fixed;inset:0;z-index:50;display:grid;align-items:end;justify-items:center;background:rgba(10,18,32,.55)}

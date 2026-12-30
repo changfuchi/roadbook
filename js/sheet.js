@@ -7,7 +7,7 @@ export const redraw = () => dlg?.draw?.();
 export function close() {
   if (!dlg) return;
   const d = dlg; dlg = null;
-  d.el.remove(); document.getElementById('app').inert = false; d.shut?.();
+  d.el.remove(); document.getElementById('app').inert = document.body.classList.contains('covered'); d.shut?.();
 }
 // draw：內容要跟著變時重畫；shut：關掉時要做的事
 export function sheet(title, kids, draw, shut) {
@@ -19,4 +19,4 @@ export function sheet(title, kids, draw, shut) {
   document.body.append(el); document.getElementById('app').inert = true;
   draw?.(); el.firstChild.focus({ preventScroll: true });
 }
-addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+addEventListener('keydown', e => { if (dlg && e.key === 'Escape') { e.stopImmediatePropagation(); close(); } });   // 下面還有整頁畫面時，只關這個視窗

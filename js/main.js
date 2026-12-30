@@ -11,6 +11,7 @@ import * as P from './riders.js';
 import { tilt, flip } from './tilt.js';
 import * as Crew from './crew.js';
 import * as Voice from './voice.js';
+import * as Rec from './rec.js';
 import { close, isOpen } from './sheet.js';
 
 const app = document.getElementById('app');
@@ -69,9 +70,10 @@ function status(d) {
 const GPS = { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 };
 function onFix(p) {
   const c = p.coords; S.gps = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, v: c.speed, dir: Number.isFinite(c.heading) ? c.heading : null, at: Date.now() };
-  S.map?.me(S.gps); P.fix(S.gps); for (const f of S.eyes) f(S.gps); talk(); stamp();
+  S.map?.me(S.gps); P.fix(S.gps); for (const f of S.eyes) f(S.gps); talk(); stamp(); if (S.trip && isLive()) Rec.nudge(c.speed, dateIn(tz(), now()));
   if (S.tab !== 'wx' && Date.now() - S.tick > 3000) { S.tick = Date.now(); update(); }
 }
+const isLive = () => S.trip.days.some(d => d.date === dateIn(tz(), now()));   // 今天就是行程裡的其中一天
 const askGps = () => navigator.geolocation.getCurrentPosition(onFix, () => {}, GPS);
 function setGps(on) {
   if (!on) {
@@ -143,7 +145,7 @@ const discord = () => S.trip.discord ? h('section.box', null, h('h3', null, '車
 function plan() {
   const d = S.d, r = S.refs = { sign: h('section.sign', { 'aria-label': '下一站' }), ctl: h('div'), crew: h('div.crew'), alert: h('div'), elev: h('div'), rows: new Map() };
   r.scene = Scene.create(() => { S.chat++; paint(); });
-  const el = h('div.wrap', null, h('div.hero', null, r.scene.el, r.sign), r.crew, r.ctl, r.alert, P.over(S.trip) ? null : Voice.row(S.trip, d.date),
+  const el = h('div.wrap', null, h('div.hero', null, r.scene.el, r.sign), r.crew, r.ctl, r.alert, P.over(S.trip) ? null : Rec.row(), Rec.shelf(S.trip), P.over(S.trip) ? null : Voice.row(S.trip, d.date),
     kit(d), h('section.facts', null, h('h2', null, d.title), h('p', null, d.route),
       h('div.shields', null, d.roads.map(shield), h('span.km', null, h('b.t', null, d.km), ' 公里')),
       h('p.cap', null, h('b', null, '沿路海拔'), h('span', null, '按著圖左右滑，看每一點幾公尺')), r.elev),
@@ -155,7 +157,7 @@ function plan() {
 // 百寶箱：點了才下載，平常不占流量
 const lookNow = () => { const { pet, bike, paint } = R.picked(); return { pet, bike, paint: R.PAINTS[paint].slice(0, 3) }; };
 // 儀表、語音播報要用的資料
-const cab = () => ({ S, status, eta, etd, kmNow, wxNow, tone, setGps, tz: tz(), over: P.over(S.trip), locate: () => locate(S.d), live: () => dateIn(tz(), now()) === S.d.date, at: p => W.onArrival(S.wx[S.d.date], p, eta(p), tz()), alt: () => S.run.alt ?? null, sky: W.sky, gale: W.gale, nav: p => K.toStop(S.d, p, kmNow(S.d)), crew: Crew, mates: Crew.ranked, warnsAhead: Crew.warnsAhead, sharing: () => P.sharing(S.trip), look: lookNow() });
+const cab = () => ({ S, status, eta, etd, kmNow, wxNow, tone, setGps, tz: tz(), over: P.over(S.trip), locate: () => locate(S.d), live: () => dateIn(tz(), now()) === S.d.date, at: p => W.onArrival(S.wx[S.d.date], p, eta(p), tz()), alt: () => S.run.alt ?? null, sky: W.sky, gale: W.gale, nav: p => K.toStop(S.d, p, kmNow(S.d)), crew: Crew, mates: Crew.ranked, warnsAhead: Crew.warnsAhead, sharing: () => P.sharing(S.trip), look: lookNow(), rec: Rec });
 let Talk = null, talked = 0;
 async function talk() {   // 語音播報：開了才載入，定位有動才檢查
   if (!store.get('talk', 0) || !S.trip || !S.gps || document.hidden || Date.now() - talked < 2000) return; talked = Date.now(); locate(S.d);
@@ -187,8 +189,8 @@ function kit() {
   const out = P.over(S.trip), ride = out ? [] : [tool('gauge', '騎乘儀表', dash), tool('mega', '隊伍快訊', async () => Crew.talk()), tool('cctv', '沿路影像', async () => { if (S.gps) locate(S.d); await (await import('./more/cams.js')).open(cab()); })];
   return h('section.kit', { 'aria-label': '百寶箱', class: out ? 'few' : null }, h('div', null, ride, tool('peak', '看山', async () => { const ok = sensors(); await (await import('./more/peaks.js')).open({ ...cab(), ok }); }),
     can3d && tool('cube', '立體地圖', () => { S.land = true; setTab('map'); }),
-    can3d && tool('film', '做短片', async () => (await import('./3d/film.js')).open(S.trip, P.over(S.trip))),
-    can3d && tool('cam', '跟車合照', async () => { const ok = sensors(); await (await import('./3d/photo.js')).open({ look: lookNow(), tag: tagline, ok }); }),
+    can3d && tool('film', '3D 影片', () => Rec.film(S.trip, async () => (await import('./3d/film.js')).open(S.trip, P.over(S.trip)))),
+    can3d && tool('cam', '跟車合照', async () => { const ok = sensors(); await (await import('./3d/photo.js')).open({ look: lookNow(), tag: tagline, ok, keep: Rec.on() ? Rec.photo : null }); }),
     tool('passport', '騎士護照', () => passport(S.trip))));
 }
 
@@ -443,7 +445,7 @@ function frame(keep) {
   const t = S.trip, y = scrollY;
   app.replaceChildren(
     h('header.top', null, simulated() ? h('div.preview', null, `預覽畫面，時間設在 ${md(dateIn(tz(), now()))} ${hm(tz(), now())}`) : null,
-      h('div.bar', null, h('button', { type: 'button', 'aria-label': P.over(t) ? '已完成的行程' : '所有行程', onclick: () => (P.over(t) ? past() : home()) }, icon('back', 24)), h('h1', null, t.title), h('button', { type: 'button', 'aria-label': '分享行程', onclick: share }, icon('share', 22))),
+      h('div.bar', null, h('button', { type: 'button', 'aria-label': P.over(t) ? '已完成的行程' : '所有行程', onclick: () => (P.over(t) ? past() : home()) }, icon('back', 24)), h('h1', null, t.title), Rec.chip(), h('button', { type: 'button', 'aria-label': '分享行程', onclick: share }, icon('share', 22))),
       h('div.days', { role: 'tablist', 'aria-label': '日期' }, t.days.map(d => h('button', { type: 'button', role: 'tab', 'aria-selected': String(d === S.d), onclick: () => setDay(d) }, h('b.t', null, md(d.date), h('i', null, weekday(d.date))), h('small', null, d.label))))),
     h('main', { id: 'view' }),
     h('nav.tabs', { 'aria-label': '功能' }, h('div', { role: 'tablist' }, TABS.map(([id, ic, name]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === S.tab), onclick: () => setTab(id) }, h('span.tb', null, ic()), name)))));
@@ -496,6 +498,10 @@ async function renew(id, code, built, left = 12) {
   if (S.trip?.id === id) { if (S.trip.built !== t.built) swap(t); } else if (!S.trip && document.querySelector('.home')) home();
 }
 Voice.init({ calm, renew, show });
+// 路線記錄要用的資料：ask 是真的，表示手指剛點下去，可以順便問動作感應器
+Rec.init(ask => ({ trip: S.trip, tz: S.trip?.tz, mates: () => (S.trip ? Crew.ranked() : []), ok: ask ? sensors() : null, temp: g => { const w = S.trip && S.wx[S.d.date]?.now, p = w && S.d.stops.filter(p => w[p.id]).map(p => [hav([g.lat, g.lon], [p.lat, p.lon]), p]).sort((a, b) => a[0] - b[0])[0]; return p && p[0] < 30 ? w[p[1].id].t : null; } }), {
+  started: () => { if (S.trip && isLive() && S.watch == null) { recGps = true; setGps(true); } }, ended: () => { if (recGps && S.trip && !P.sharing(S.trip)) setGps(false); recGps = false; } });
+let recGps = false;   // 定位是路線記錄幫忙開的，記完再關掉
 
 function pickDay(t, key) {
   const today = dateIn(t.tz, now());
@@ -511,20 +517,20 @@ async function show(id, code, key) {
   const same = back?.id === id && t.days.find(x => x.date === back.date);
   Object.assign(S, { trip: t, d: same || pickDay(t, key), tab: same ? back.tab : 'plan', wx: {}, loaded: Date.now() });
   document.title = `${t.title}・3275`;
-  frame(); refresh(); Crew.begin(t); setTimeout(keepFonts, 4000, t);
+  frame(); refresh(); Crew.begin(t); setTimeout(keepFonts, 4000, t); if (Rec.on()) { Rec.tie(); if (isLive()) setGps(true); }
 }
 // 這個行程會用到的圓體字一次存進手機，沒訊號時字也一樣（只在第一次下載）
 async function keepFonts(t) {
-  if (!window.caches || !document.fonts || navigator.connection?.saveData || store.get('fonts', null) === t.built) return;
+  if (!window.caches || !document.fonts || navigator.connection?.saveData || store.get('fonts', null) === `${t.built}.rec`) return;
   const seen = new Set(), text = new Set();
   const walk = x => { if (typeof x === 'string') { if (x.length < 600) for (const c of x) text.add(c); } else if (x && typeof x === 'object' && !seen.has(x)) { seen.add(x); Object.values(x).forEach(walk); } };
   walk(t);
   try {
-    for (const f of ['main', 'crew', 'voice', 'desk', 'scene', 'rider', 'weather', 'charts']) for (const c of await (await fetch(`js/${f}.js`)).text()) text.add(c);
+    for (const f of ['main', 'crew', 'voice', 'desk', 'scene', 'rider', 'weather', 'charts', 'rec', 'more/live', 'more/rides', 'more/card']) for (const c of await (await fetch(`js/${f}.js`)).text()) text.add(c);
     if (!(await document.fonts.load('500 16px "Chiron GoRound TC"', [...text].join(''))).length) return;
     const box = await caches.open('fonts'), urls = new Set(performance.getEntriesByType('resource').map(r => r.name).filter(u => /^https:\/\/fonts\.(gstatic|googleapis)\.com\//.test(u)));
     for (const u of urls) if (!(await box.match(u, { ignoreVary: true }))) await box.add(u);
-    store.set('fonts', t.built);
+    store.set('fonts', `${t.built}.rec`);
   } catch { /* 沒網路就下次再存 */ }
 }
 
@@ -550,7 +556,7 @@ function home(msg) {
   const go = () => { const l = T.parseLink(input.value); l ? show(l.id, l.code, l.day) : toast('這不是行程連結，請貼上完整網址'); };
   app.replaceChildren(h('div.wrap.home', null, Scene.banner(new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'night' : 'day'), h('p', null, list.length ? '下一趟，準備好了嗎？' : done ? '目前沒有新行程，用分享連結加入下一趟。' : '用車友給的分享連結打開行程。'),
     typeof msg === 'string' ? h('div.warnbar', { role: 'alert' }, icon('warn', 18), msg) : null,
-    list.map(tripCard), Voice.row(),
+    list.map(tripCard), Voice.row(), Rec.row(), Rec.shelf(),
     done ? h('button.tolog', { type: 'button', onclick: past }, A.pic('finish', 32), h('b', null, '已完成的行程'), h('span', null, `${done} 趟`), icon('go', 22)) : null,
     all.length ? passRow() : null,
     h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開'))),
@@ -577,7 +583,7 @@ async function boot() {
   const live = Object.entries(T.saved()).find(([, t]) => { const d = dateIn(t.tz, now()); return !t.gone && d >= addDays(t.start, -1) && d <= t.end; });
   live ? show(live[0], live[1].code) : home();
 }
-addEventListener('hashchange', boot);
+addEventListener('hashchange', () => boot().then(Rec.resume));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.trip) { update(); recheck(); if (Date.now() - S.fetched > 5 * 6e4) refresh(); } });
 addEventListener('online', () => S.trip && refresh(true));
 setInterval(() => { if (document.hidden || !S.trip) return; Crew.tick(); if (S.tab !== 'wx') update(); if (Date.now() - S.fetched > 10 * 6e4) refresh(); }, 30000);
@@ -591,4 +597,4 @@ if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || locati
   document.addEventListener('visibilitychange', () => { if (document.hidden || !reg || Date.now() - asked < 10 * 6e4) return; asked = Date.now(); reg.update().catch(() => {}); });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('有新版本', { label: '更新', fn: () => { if (S.trip) store.set('back', { id: S.trip.id, date: S.d.date, tab: S.tab }); location.reload(); } }); });
 }
-boot();
+boot().then(Rec.resume);
