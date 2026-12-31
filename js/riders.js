@@ -42,19 +42,19 @@ export function share(t, on) {
 export function forget(id) { store.del(slot(id)); store.del(seen(id)); }
 
 /* ---------- 全隊的位置 ---------- */
-const pack = m => (m.gone ? [m.id, m.t] : [m.id, m.t, m.name, m.pet, m.bike, m.paint, m.lat, m.lon, m.acc, ...(words(m.say).length ? [words(m.say)] : [])]);
+const pack = m => (m.gone ? [m.id, m.t] : [m.id, m.t, m.name, m.pet, m.bike, m.paint, m.lat, m.lon, m.acc, ...(m.who || words(m.say).length ? [words(m.say)] : []), ...(m.who ? [m.who] : [])]);   // 只能往後加，舊版 APP 才讀得懂。最後的 who 是真人騎士的頭像檔
 function rows() {   // 一封信最多 4096 個字，太長就先拿掉最舊那幾位的快訊
   const all = [...mates.values()].filter(m => sec() - m.t < KEEP).sort((a, b) => b.t - a.t).slice(0, MAX).map(pack);
-  for (let i = all.length - 1; i >= 0 && enc.encode(JSON.stringify(all)).length > 2900; i--) if (all[i].length > 9) all[i].length = 9;
+  for (let i = all.length - 1; i >= 0 && enc.encode(JSON.stringify(all)).length > 2900; i--) if (all[i][9]?.length) all[i][10] ? all[i][9] = [] : all[i].length = 9;
   return all;
 }
 function merge(list, loud) {   // 同一個人只留時間最新的。loud：剛收到的，新的快訊要跳出來
   let news = false; const fresh = [];
   for (const x of Array.isArray(list) ? list : []) {
-    const [id, t, name, pet, bike, paint, lat, lon, acc, say] = Array.isArray(x) ? x : [];
+    const [id, t, name, pet, bike, paint, lat, lon, acc, say, who] = Array.isArray(x) ? x : [];
     if (typeof id !== 'string' || !/^[a-z0-9]{10}$/.test(id) || !Number.isFinite(t) || sec() - t > KEEP || mates.get(id)?.t >= t) continue;
     if (name == null) mates.set(id, { id, t, gone: true });
-    else if (clean(name) && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) mates.set(id, { id, t, name: clean(name), ...R.valid({ pet, bike, paint }), lat, lon, acc: Number(acc) || 0, say: words(say) });
+    else if (clean(name) && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) mates.set(id, { id, t, name: clean(name), ...R.valid({ pet, bike, paint }), lat, lon, acc: Number(acc) || 0, say: words(say), who: /^[0-9a-f]{16}$/.test(who) ? who : null });
     else continue;
     news = true;
     for (const w of mates.get(id).say || []) { const k = `${id}.${w[0]}.${w[1]}`; if (heard.has(k)) continue; heard.add(k); if (loud && id !== room?.who) fresh.push([id, w]); }
@@ -137,7 +137,7 @@ export function fix(g) {   // 手機每次定位都會呼叫，這裡決定要�
   sealedAt = Date.now();
   const me = R.picked(), old = mates.get(room.who);
   if (old?.gone) triedAt = 0;   // 停了又重新開始，馬上送，不用等
-  merge([[room.who, Math.max(Math.round(g.at / 1000), old ? old.t + 1 : 0), myName(), me.pet, me.bike, me.paint, +g.lat.toFixed(5), +g.lon.toFixed(5), Math.round(g.acc || 0), old?.say]]);
+  merge([[room.who, Math.max(Math.round(g.at / 1000), old ? old.t + 1 : 0), myName(), me.pet, me.bike, me.paint, +g.lat.toFixed(5), +g.lon.toFixed(5), Math.round(g.acc || 0), old?.say, me.who]]);
   mine = { pos: [g.lat, g.lon], sent: false };
   prep();
   const wait = failed ? RETRY : sentPos && hav(sentPos, mine.pos) < .05 ? STILL : MOVING;
@@ -147,7 +147,7 @@ export function fix(g) {   // 手機每次定位都會呼叫，這裡決定要�
 export function say(code, g) {
   if (!room?.key || !sharing(room.t) || !g) return false;
   const me = R.picked(), old = mates.get(room.who), t = Math.max(sec(), old ? old.t + 1 : 0), at = [+g.lat.toFixed(5), +g.lon.toFixed(5)];
-  sealedAt = Date.now(); merge([[room.who, t, myName(), me.pet, me.bike, me.paint, ...at, Math.round(g.acc || 0), [[code, t, ...at], ...(old?.say || []).filter(x => x[0] !== code)]]]);
+  sealedAt = Date.now(); merge([[room.who, t, myName(), me.pet, me.bike, me.paint, ...at, Math.round(g.acc || 0), [[code, t, ...at], ...(old?.say || []).filter(x => x[0] !== code)], me.who]]);
   mine = { pos: [g.lat, g.lon], sent: false, now: true }; prep(); push(); tell(); return true;
 }
 // 大家回報「這裡要小心」的地方

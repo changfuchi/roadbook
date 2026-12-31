@@ -280,6 +280,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .by-pipe,.by-box,.by-style{grid-template-columns:repeat(2,minmax(0,1fr))}
 .by-style button{grid-auto-flow:column;justify-content:center;align-content:center;align-items:center;gap:10px;padding:6px 4px;font-size:17px}
 .by-style .face{width:52px;height:52px}
+.by-style.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.by-style.three button{grid-auto-flow:row;gap:3px;padding:8px 4px 7px;font-size:16px}
+.by-look{grid-template-columns:repeat(2,minmax(0,1fr))}
+.by-look img{width:100%;max-width:170px;height:auto;aspect-ratio:.96;pointer-events:none}
+.face.man{border-radius:50%}
 .tube{width:92%;aspect-ratio:2.3;border-radius:12px;background:#E6EEF4 var(--pic) var(--x) var(--y)/var(--z,270%) auto no-repeat}
 .by-paint{grid-template-columns:repeat(5,minmax(0,1fr))}
 .by-paint button{padding:8px 0}
@@ -564,6 +569,9 @@ body:has(.logs) #toast{bottom:calc(env(safe-area-inset-bottom) + 112px)}
 
 /* 用說的排行程（管理者的手機才看得到） */
 .dlg [hidden]{display:none}
+.pinask{font-size:18px;font-weight:800}
+.dlg input.pin::placeholder{width:100%}
+.dlg input.pin{height:72px;margin-top:10px;font:700 38px/1 var(--num);letter-spacing:.42em;text-indent:.42em;text-align:center}
 .about{font-size:15px;font-weight:700}
 .lamp{display:flex;align-items:baseline;gap:9px;margin:3px 0 11px;font-size:14.5px;font-weight:700;line-height:1.5;color:var(--muted)}
 .lamp i{flex:none;width:13px;height:13px;border-radius:50%;background:var(--line);border:2px solid #14212B}
@@ -653,6 +661,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
 .banner.night h1{color:#fff}
 .banner.night h1 small{color:var(--amber)}
 .banner .pet{left:min(calc(71% - var(--pet)/2),calc(100% - var(--pet) - 9px))}
+.scene.banner:has(.man){--pet:174px}   /* 後箱比較寬，小一點才不會蓋到 ABOVE ALL */
 .home>p{margin-top:18px;font-size:18px;font-weight:800}
 .home>.about{font-size:14px;font-weight:500;text-align:center}
 .trip{display:block;width:100%;margin-top:14px;text-align:left;border:2.5px solid var(--edge);border-radius:24px;box-shadow:0 4px 0 var(--edge);overflow:hidden}
@@ -681,6 +690,7 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
 
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:60;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 28px);padding:11px 19px;border-radius:20px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:700;line-height:1.5;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast.on:not(:has(button)){pointer-events:none}   /* 純文字的提示不要擋住下面的按鈕 */
 #toast button{padding:3px 14px;border-radius:99px;background:var(--amber);color:#22303D;font-weight:800;white-space:nowrap;min-height:34px}
 .preview{background:var(--amber);color:#22303D;text-align:center;font-size:14px;font-weight:700;padding:4px 10px}
 
@@ -690,8 +700,8 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 98px)}
   .tabs button[aria-selected=true] .art,.sign .wxi,.scene .wxi{filter:none}
   .tabs button[aria-selected=false] .art{opacity:.88}
 }
-@media (min-width:640px){.scene.banner{--pet:232px;height:262px}.sign h2{font-size:31px}.sign-in{padding:16px 24px 22px}.scene{--pet:200px}.stop,.sunrow{grid-template-columns:62px 42px minmax(0,1fr)}.stops::before{left:82px}.stops::after{left:87.5px}}
+@media (min-width:640px){.scene.banner{--pet:232px;height:262px}.scene.banner:has(.man){--pet:204px}.sign h2{font-size:31px}.sign-in{padding:16px 24px 22px}.scene{--pet:200px}.stop,.sunrow{grid-template-columns:62px 42px minmax(0,1fr)}.stops::before{left:82px}.stops::after{left:87.5px}}
 @media (max-height:600px){.hero .scene{--pet:132px}}
 @media (max-height:480px) and (min-width:560px){.acts2:not(:empty){display:flex;gap:9px}.acts2>.grid2{display:contents}.acts2 .btn{flex:1;margin:12px 0 0}}
-@media (max-width:359px){.scene.banner{--pet:168px;height:200px}.banner h1 small{font-size:11.5px}.hero .scene{--pet:138px}.say{font-size:13.5px;padding:3px 10px 4px}.sign .eta b{font-size:43px}.go{grid-template-columns:1fr}.tile b{font-size:26px}.sign h2{font-size:23px}}
+@media (max-width:359px){.scene.banner{--pet:168px;height:200px}.scene.banner:has(.man){--pet:148px}.banner h1 small{font-size:11.5px}.hero .scene{--pet:138px}.say{font-size:13.5px;padding:3px 10px 4px}.sign .eta b{font-size:43px}.go{grid-template-columns:1fr}.tile b{font-size:26px}.sign h2{font-size:23px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

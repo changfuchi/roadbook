@@ -37,3 +37,5 @@ export function join(box, on, { since = () => 'latest', out = box } = {}) {
     close() { clearInterval(watch); for (const x of hubs) { clearTimeout(x.again); x.es.close(); } },
   };
 }
+// 只寄一封、不用等回信的：兩站都寄，有一站收下就算成功
+export const drop = (box, text) => Promise.any(HUBS.map(b => fetch(b + box, { method: 'POST', body: text }).then(r => { if (!r.ok) throw 0; return true; }))).catch(() => false);

@@ -1,25 +1,19 @@
 // 跟車合照：鏡頭畫面上放自己的立體車和夥伴，拍了就能分享。沒有鏡頭可以選相簿裡的照片
 import { h, icon, toast } from '../util.js';
-import { dresser, rest, theater } from './garage.js';
+import { dresser, flat, rest, theater } from './garage.js';
 import { full, give, style } from '../more/full.js';
 import { aim, camera } from '../more/aim.js';
 import { shutter } from '../more/sound.js';
-import { bikeUrl, petUrl } from '../rider.js';
 
 const { min, max, atan2, hypot, PI, round } = Math, rad = PI / 180, clamp = (v, a, b) => max(a, min(b, v)), turn = a => ((a + 180) % 360 + 360) % 360 - 180;
-// 選寫實但手機畫不動立體的：用畫好的圖（影子也在圖上），只能移動和放大
-async function flat(cv) {
-  const L = await Promise.all([bikeUrl(), petUrl('wave')].map(async src => { const i = new Image(); i.src = src; await i.decode(); return i; })), g = cv.getContext('2d'); let n = 0, done = false;
-  return { i: 0, view: {}, size(w) { cv.width = cv.height = n = w; done = false; }, frame() { if (done) return; done = true; for (const i of L) g.drawImage(i, n * .02, 0, n * .96, n); }, rest() { const was = done; this.frame(); return !was; }, end() {}, cv };
-}
 export async function open({ look, tag, ok, keep }) {   // tag()：寫在照片角落的字；ok：能不能用動作感應器；keep：正在記路線，照片也放進去
   await style(); const video = h('video', { playsInline: true, muted: true, autoplay: true }), pic = h('img', { alt: '' }), hold = h('canvas'), tip = h('div.camtip', null, '組裝中…'), words = tag(), cap = h('button.camtag', { type: 'button', 'aria-pressed': 'true', 'aria-label': '照片上的字，點一下拿掉', onclick: () => { cap.setAttribute('aria-pressed', String(cap.getAttribute('aria-pressed') !== 'true')); } }, h('b', null, words[0]), h('span', null, words[1]));
   const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; if (!f) return; camera.stop(video); pic.src = URL.createObjectURL(f); still = true; box.el.classList.add('pic'); } }), pickOne = () => file.click();
   const bar = h('div.cambar', null, h('button.fxb', { type: 'button', onclick: pickOne }, icon('file', 22), '相簿'), h('button.shot', { type: 'button', 'aria-label': '拍照', onclick: snap }), h('button.fxb', { type: 'button', onclick: () => { back = !back; lens(); } }, icon('turn', 22), '換鏡頭')), stage0 = h('div.camview', null, video, pic, hold, tip); let cv = hold;
   let back = true, still = false, off = null, raf = 0, live = false, base = null, last = null; const o = { x: 0, y: 0, s: 1 }, pts = new Map(), box = full('cam', [stage0, cap, bar, file], () => { off?.(); camera.stop(video); cancelAnimationFrame(raf); rest(); stage?.end(); });
   let stage = null, S = 300; const kick = () => { if (stage) stage.i = 0; if (!raf && live) raf = requestAnimationFrame(step); };
-  const eye = lens(); try { stage = await theater(look, { rim: 0, dim: look.real ? .7 : .5 }); } catch { if (!look.real) { box.end(); return toast('這支手機開不了立體版'); } }
-  let pic2 = false; if (look.real && !stage?.real) { stage?.end(); try { stage = await flat(h('canvas')); pic2 = true; } catch { stage = null; box.end(); return toast('這支手機開不了立體版'); } } if (box.over) return stage.end();
+  const eye = lens(); if (!look.man) try { stage = await theater(look, { rim: 0, dim: look.real ? .7 : .5 }); } catch { if (!look.real) { box.end(); return toast('這支手機開不了立體版'); } }
+  let pic2 = false; if (look.man || (look.real && !stage?.real)) { stage?.end(); try { stage = await flat([.02, 0, .96]); pic2 = true; } catch { stage = null; box.end(); return toast('這支手機開不了立體版'); } } if (box.over) return stage.end();
   cv = stage.cv; hold.replaceWith(cv);
   const v = stage.view; v.el = 10;
   const W = () => stage0.clientWidth, H = () => stage0.clientHeight, put = () => { cv.style.transform = `translate(${(o.x - S / 2).toFixed(1)}px,${(o.y - S * .58).toFixed(1)}px) scale(${o.s.toFixed(3)})`; };

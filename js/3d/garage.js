@@ -1,5 +1,6 @@
 // 試車台：把貼紙圖換成立體的車，手指左右滑就能轉，兩指放大
 import { Stage, VIEW } from './show.js';
+import { bikeUrl, petUrl } from '../rider.js';
 
 /* ---------- 請工人算形狀 ---------- */
 // 卡通版一個工人；寫實版的模型大，車和夥伴各請一個，一起算比較快
@@ -26,6 +27,14 @@ export async function theater(look, o) {
   if (look.real && can()) { const cv = document.createElement('canvas'); try { return new (await import('./real/stage.js')).Real(cv, o); } catch (e) { if (!(e instanceof TypeError)) able = false;   // TypeError 是檔案沒抓到（訊號不好），下次還可以再試
     cv.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); } }
   return new Stage(document.createElement('canvas'), o);
+}
+
+// 只有平面圖的時候（真人騎士，或選寫實但手機轉不動）：跟立體的展示台同一組函式，騎一遍、影片、合照不用另外寫
+// at：圖放在畫布的哪裡（左、上、寬，占邊長的比例）；turns：往左騎就翻過來
+export async function flat(at, turns) {
+  const L = await Promise.all([bikeUrl(), petUrl('wave')].map(async src => { const i = new Image(); i.src = src; await i.decode(); return i; })), cv = document.createElement('canvas'), g = cv.getContext('2d'), view = { az: 0 }; let n = 0, was = null;
+  const me = { i: 0, roll: 0, view, cv, size(w) { cv.width = cv.height = n = w; was = null; }, frame() { const back = !!turns && Math.cos(view.az * Math.PI / 180) < 0; if (was === back) return; was = back; g.setTransform(back ? -1 : 1, 0, 0, 1, back ? n : 0, 0); g.clearRect(0, 0, n, n); for (const i of L) g.drawImage(i, n * at[0], n * at[1], n * at[2], n * at[2] / .96); }, rest() { const first = was == null; me.frame(); return first; }, end() {} };
+  return me;
 }
 
 /* ---------- 車和夥伴：有變的才重算 ---------- */

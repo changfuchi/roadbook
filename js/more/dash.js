@@ -26,7 +26,7 @@ export async function open(c) {   // c：主程式給的資料
 
   /* 傾斜 */
   function paintLean() {
-    raf = 0; const a = lean; if (abs(a - shown) < .25) return; shown = a; const n = round(abs(a)); bike.style.transform = `translateX(-50%) rotate(${(-a).toFixed(1)}deg)`; world.style.transform = `rotate(${(a * .3).toFixed(1)}deg)`;
+    raf = 0; const a = lean; if (abs(a - shown) < .25) return; shown = a; const n = round(abs(a)); bike.style.transform = `translateX(-50%) rotate(${c.look.man ? 0 : (-a).toFixed(1)}deg)`; world.style.transform = `rotate(${(a * .3).toFixed(1)}deg)`;
     fill.setAttribute('d', abs(a) < .8 ? '' : band(0, -max(-48, min(48, a)), 137.5, 151.5)); hand.setAttribute('d', `M${pt(-max(-50, min(50, a)), 134)}L${pt(-a - 4, 121)}L${pt(-a + 4, 121)}Z`); lamp.firstChild.textContent = n < 2 ? '直立' : `${a > 0 ? '左' : '右'}傾 ${n}°`;
     if (v > 5 && n <= 55) { mostL = max(mostL, a); mostR = max(mostR, -a); } tips.forEach((t, i) => { const m = i ? mostR : mostL; t.style.display = m < 5 ? 'none' : ''; const [x, y] = pt(i ? m : -m, 144.500).split(' '); t.setAttribute('cx', x); t.setAttribute('cy', y); }); lamp.lastChild.textContent = max(mostL, mostR) < 5 ? '' : `這趟最多 左 ${round(mostL)}°・右 ${round(mostR)}°`;
   }

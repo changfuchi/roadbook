@@ -6,7 +6,7 @@ import { sheet, redraw, close } from './sheet.js';
 const B = window.Rb3275, MAPS = 'https://www.google.com/maps/', root = document.documentElement;
 export const on = !!B;
 export const phone = !on && /Android/.test(navigator.userAgent);   // 用瀏覽器開的 Android 手機：可以裝安裝版
-export const NEW = 2;   // 最新的安裝版是第幾版。比手機裡的新就更新
+export const NEW = 3;   // 最新的安裝版是第幾版。比手機裡的新就更新
 export const state = () => { try { return JSON.parse(B.state()); } catch { return {}; } };
 let live = false;   // 背景服務開著：切出去也收得到定位
 export let tapped = false;   // 這次是點小球打開的

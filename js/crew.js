@@ -6,6 +6,7 @@ import * as R from './rider.js';
 import * as P from './riders.js';
 import { sheet, close, redraw, isOpen } from './sheet.js';
 import * as N from './native.js';
+import * as Who from './who.js';
 
 let S, act, boxNow = null;   // S：主程式的狀態；act：主程式提供的動作
 export function init(state, actions) {
@@ -70,13 +71,16 @@ function drawBox() {
 }
 
 /* ---------- 加入車隊、車友名單 ---------- */
-const nameField = () => h('input.name', { type: 'text', value: P.myName(), maxlength: '10', placeholder: '例如：阿明', 'aria-label': '車友看到的名字', autocomplete: 'nickname', enterkeyhint: 'done' });
+const nameField = () => h('input.name', { type: 'text', value: P.myName(), maxlength: '24', placeholder: '例如：阿明', 'aria-label': '車友看到的名字', autocomplete: 'nickname', enterkeyhint: 'done' });
 function start() { P.share(S.trip, true); act.setGps(true); if (S.gps) P.fix(S.gps); }
 
+// 真人騎士那一格
+const real = then => { const m = Who.mine(); return h('button', { type: 'button', 'aria-pressed': String(m.on), onclick: () => Who.use(true).then(then) }, R.face(50, 'happy', { who: m.head }), '真人'); };
 function joinSheet() {
   const t = S.trip, live = P.tripDay(t), first = md(t.days[0].date), name = nameField(), pets = h('div.picks.by-pet', { role: 'group', 'aria-label': '選一隻代表你' });
-  const drawPets = () => pets.replaceChildren(...Object.entries(R.PETS).map(([id, n]) => { const on = R.picked().pet === id; return h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => { store.set('pet', id); R.pick({ pet: id }); drawPets(); } }, R.face(50, on ? 'happy' : 'open', { pet: id }), n); }));
+  const drawPets = () => pets.replaceChildren(...(Who.mine() ? [real(drawPets)] : []), ...Object.entries(R.PETS).map(([id, n]) => { const on = !R.theMan() && R.picked().pet === id; return h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => { if (R.theMan()) Who.use(false); store.set('pet', id); R.pick({ pet: id }); drawPets(); } }, R.face(50, on ? 'happy' : 'open', { pet: id }), n); }));
   const ok = then => () => {
+    if (Who.magic(name.value)) return Who.call(name.value, () => { P.setName(R.theMan().name); then(); act.refresh(); }, joinSheet);   // 彩蛋：@名字
     if (!P.clean(name.value)) { name.classList.add('miss'); name.focus(); return toast('先輸入名字，車友才知道是你'); }
     P.setName(name.value); then(); close(); act.refresh();
   };
@@ -91,7 +95,7 @@ function joinSheet() {
 
 function crewSheet() {
   const t = S.trip, first = md(t.days[0].date), me = h('div'), all = h('ul.mates'), name = nameField();
-  name.addEventListener('change', () => { if (P.clean(name.value)) { P.setName(name.value); toast('名字改好了'); } name.value = P.myName(); });
+  name.addEventListener('change', () => { if (Who.magic(name.value)) { const v = name.value; name.value = P.myName(); return Who.call(v, () => { P.setName(R.theMan().name); act.refresh(); crewSheet(); }, crewSheet); } if (P.clean(name.value)) { P.setName(name.value); toast('名字改好了'); } name.value = P.myName(); });
   const draw = () => {
     const on = P.sharing(t), st = P.state(), list = ranked();
     put(me, [h('p', null, on ? (navigator.onLine === false ? '沒有網路，連上會自動送出' : !S.gps ? '等手機定位…' : !st.link ? '連線中…' : st.sentAt ? `分享中，${ago(st.sentAt)}送出` : '送出中…') : P.choice(t).on ? `${first} 出發那天會自動開始` : '車友現在看不到你'),

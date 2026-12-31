@@ -18,7 +18,7 @@ export function open() {
     h('ul.fine', null, h('li', null, '不是從 Play 商店裝的，手機才會多問幾次。'), h('li', null, '行程有改，兩邊都會自動更新。'), h('li', null, '以前騎過的路要搬：在這裡開「騎過的路 → 備份全部」，再到 Android 版首頁的「騎過的路」放進來。'), h('li', null, '都搬好以後，桌面上舊的 3275 可以刪掉，留新的就好。'))]);
 }
 const bag = () => {
-  const trips = Object.entries(T.saved()).filter(([, t]) => !t.gone).map(([id, t]) => [id, t.code]), { pet, bike, paint, style } = R.picked(), checks = {};
+  const trips = Object.entries(T.saved()).filter(([, t]) => !t.gone).map(([id, t]) => [id, t.code]), { pet, bike, paint, style } = R.own(), checks = {};
   for (const [id] of trips) { const l = Object.entries(store.get(`check.${id}`, {})).filter(x => x[1]).map(x => x[0]); if (l.length) checks[id] = l; } return JSON.stringify({ v: 1, trips, look: { pet, bike, paint, style, pipes: R.allPipes(), boxes: R.allBoxes() }, name: P.myName(), checks, stamps: store.get('stamps', {}) });
 };
 function move() {   // 叫手機打開 3275，行程的代碼直接交給它，不經過網路。沒裝的話回到這一頁

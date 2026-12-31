@@ -3,7 +3,7 @@ import { h, s, icon, along, hm, store } from '../util.js';
 import * as R from '../rider.js';
 import { layer } from '../back.js';
 import { VIEW } from './show.js';
-import { dresser, rest, theater } from './garage.js';
+import { dresser, flat, rest, theater } from './garage.js';
 
 const { sin, cos, tan, abs, min, max, hypot, round, exp, PI, atan2 } = Math, rad = PI / 180, SIZE = 132;
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t, wrap = a => ((a + 180) % 360 + 360) % 360 - 180, num = v => round(v).toLocaleString();
@@ -28,7 +28,7 @@ export function start(o) {
   /* 騎車的夥伴：先放貼紙圖，立體的組好再換上 */
   const node = h('div.bud3', null, face = h('div.flat3', null, R.rider({ size: 96, mood: 'happy' }))), sign = h('div.say3'); over.append(node, sign);
   let stage = null, cv = document.createElement('canvas'), set3; cv.width = cv.height = SIZE; const up = new Promise(r => set3 = r);   // up：立體的車組好了（或確定組不出來），影片等它才開始錄
-  { const look = R.look3(), st = theater(look, { dim: .5, fine: 2 }); dresser(st, look.real)(look).then(async ok => {
+  { const look = R.look3(), st = look.man ? flat([.12, .1, .76], true) : theater(look, { dim: .5, fine: 2 }); (look.man ? st.then(() => true) : dresser(st, look.real)(look)).then(async ok => {
     const a = await st; if (!ok || gone) return a.end(); const d = min(devicePixelRatio || 1, 2), v = a.view, unit = SIZE / (a.real ? a.span + 1 : 21.5); a.size(round(SIZE * d), round(SIZE * d)); a.ink = unit * d * .036; v.dist = 60; v.fov = 2 * atan2(SIZE / 2 / unit, v.dist) / rad;
     stage = a; cv = a.cv; face.remove(); face = null; node.append(cv); self.ready = true; o.kick();
   }).catch(() => {}).finally(() => { rest(); set3(); }); }   // 立體的畫不出來就繼續用貼紙圖

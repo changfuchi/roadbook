@@ -1,7 +1,7 @@
 // 離線可看：程式檔存在手機，行程檔先抓新的、沒網路才用舊的
-const VERSION = '0ae5712816';
+const VERSION = 'f2f9470e10';
 const SHELL = 'shell-' + VERSION, ART = 'art-f9e64c41';   // ART：騎車夥伴的圖和立體地形，有重做才會換
-const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/sheet.js', 'js/back.js', 'js/crew.js', 'js/riders.js', 'js/relay.js', 'js/voice.js', 'js/desk.js', 'js/tilt.js', 'js/rec.js', 'js/native.js',
+const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/sheet.js', 'js/back.js', 'js/crew.js', 'js/who.js', 'js/riders.js', 'js/relay.js', 'js/voice.js', 'js/desk.js', 'js/tilt.js', 'js/rec.js', 'js/native.js',
   'more.css', 'js/more/trail.js', 'js/more/live.js', 'js/more/float.js', 'js/more/ball.js', 'js/more/howto.js', 'js/more/rides.js', 'js/more/full.js', 'js/more/aim.js', 'js/more/sound.js', 'js/more/motor.js', 'js/more/card.js', 'js/more/pen.js', 'js/3d/ground.js',   // 記路線、拍照在山上沒訊號也要能開
   'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/qrcode.js', 'icons/icon-192.png',
   'art/b-adv-red.webp', 'art/p-dog-adv-open.webp', 'art/p-dog-adv-happy.webp', 'art/h-dog-adv-open.webp'];
@@ -21,7 +21,7 @@ self.addEventListener('fetch', e => {
   if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return e.respondWith(font(e.request));
   if (u.origin !== location.origin || u.pathname.endsWith('.apk')) return;   // 安裝檔直接下載，不要存
   if (u.pathname.includes('/t/')) return e.respondWith(freshFirst(e.request));
-  if (/\/(art|land)\//.test(u.pathname)) return e.respondWith(art(e.request));
+  if (/\/(art|land)\/|\/who\/.*bin$/.test(u.pathname)) return e.respondWith(art(e.request));
   if (/\/(js\/(3d|more)\/|more\.css)/.test(u.pathname)) return e.respondWith(later(e.request));
   const key = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith(caches.open(SHELL).then(c => c.match(key, { ignoreSearch: true })).then(hit => hit || fetch(e.request)));

@@ -13,6 +13,7 @@ import { tilt, flip } from './tilt.js';
 import * as Crew from './crew.js';
 import * as Voice from './voice.js';
 import * as Rec from './rec.js';
+import * as Who from './who.js';
 import { close, isOpen } from './sheet.js';
 import * as Back from './back.js';
 
@@ -390,8 +391,8 @@ let keepT;   // 停在這一組才存，連續試好幾台不會一直下載
 const keepArt = (wait = 0) => { clearTimeout(keepT); keepT = setTimeout(() => navigator.serviceWorker?.ready.then(r => r.active?.postMessage({ art: R.files().map(f => new URL(f, document.baseURI).href) })), wait); };
 function riderBox() {
   const box = h('section.box');
-  const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { R.pick({ [key]: id }); if (key === 'pipe') store.set('pipes', R.allPipes()); else if (key === 'box') store.set('boxes', R.allBoxes()); else store.set(key, id); draw(); keepArt(2500); if (key === 'pipe' && !going) Snd?.taste(R.tuned()); } }, art(id, id === on), key === 'paint' ? null : name))); };
-  let Snd = null; import('./more/sound.js').then(m => { Snd = m; }, () => {}); const poke = () => Snd?.pet(R.picked().pet);   // 先下載好，手指一點就能出聲
+  const again = () => { draw(); keepArt(2500); }, row = (key, list, art) => { const on = R.theMan() ? null : R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { if (R.theMan()) Who.use(false); R.pick({ [key]: id }); if (key === 'pipe') store.set('pipes', R.allPipes()); else if (key === 'box') store.set('boxes', R.allBoxes()); else store.set(key, id); again(); if (key === 'pipe' && !going) Snd?.taste(R.tuned()); } }, art(id, id === on), key === 'paint' ? null : name))); };
+  let Snd = null; import('./more/sound.js').then(m => { Snd = m; }, () => {}); const poke = () => R.theMan() ? going || Snd?.taste(R.tuned()) : Snd?.pet(R.picked().pet);   // 先下載好，手指一點就能出聲
   const look = lookNow, chip = h('button.turn', { type: 'button', onclick: async () => {
     if (spin || chip.classList.contains('busy')) return;
     try { spin = await (await import('./3d/garage.js')).open(stand, look(), busy, poke); } catch { toast('這支手機開不了立體版，先看貼紙圖'); chip.remove(); }
@@ -410,10 +411,11 @@ function riderBox() {
   vroom.addEventListener('pointerdown', () => { gas = 1; }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) vroom.addEventListener(e, () => { gas = 0; }); vroom.addEventListener('contextmenu', e => e.preventDefault());
   const busy = on => { chip.classList.toggle('busy', on); if (on || spin) chip.replaceChildren(on ? '組裝中…' : turnHint()); else chip.replaceChildren(icon('turn', 20), '轉著看'); };
   let stand = null;
-  const stage = () => { if (spin && stand.classList.contains('on3d')) { spin.set(look()).catch(() => {}); return stand; } spin = null; busy(false); stand = Scene.garage(); const pet = stand.querySelector('.pet'), body = pet.firstChild; pet.onclick = () => { poke(); body.classList.remove('hop'); void body.offsetWidth; body.classList.add('hop'); }; if (can3d) stand.append(chip); stand.append(vroom); if (going) stand.classList.add('alive'); return stand; };
+  const styles = () => { const r = row('style', R.STYLES, id => R.stylePic(id)), m = Who.mine(); if (m) { r.classList.add('three'); r.append(h('button', { type: 'button', 'aria-pressed': String(m.on), onclick: () => Who.use(true).then(again) }, R.face(52, 'happy', { who: m.head }), '真人')); } return r; };   // 叫出過真人騎士的，多一格可以換回來
+  const stage = () => { if (R.theMan()) spin?.end(); else if (spin && stand.classList.contains('on3d')) { spin.set(look()).catch(() => {}); return stand; } spin = null; busy(false); stand = Scene.garage(); const pet = stand.querySelector('.pet'), body = pet.firstChild; pet.onclick = () => { poke(); body.classList.remove('hop'); void body.offsetWidth; body.classList.add('hop'); }; if (can3d && !R.theMan()) stand.append(chip); stand.append(vroom); if (going) stand.classList.add('alive'); return stand; };
   const draw = () => box.replaceChildren(h('h3', null, '選騎車夥伴'), h('p.note', { style: 'margin:0 0 12px' }, '挑一台最像你的車。會出現在行程、地圖和首頁，只影響這支手機。'),
-    stage(), row('style', R.STYLES, id => R.stylePic(id)), row('pet', R.PETS, (id, on) => R.face(56, on ? 'happy' : 'open', { pet: id })), row('bike', R.BIKES, id => R.bike(id)), ...(R.hasBox() ? [row('box', R.BOXES, id => R.boxPic(id))] : []), row('pipe', R.PIPES, id => R.pipePic(id)),
-    row('paint', R.PAINTS, id => h('i', { style: { '--a': R.PAINTS[id][0], '--b': R.PAINTS[id][1] } })));
+    stage(), styles(), ...(R.theMan() ? [Who.looks(again)] : [row('pet', R.PETS, (id, on) => R.face(56, on ? 'happy' : 'open', { pet: id })), row('bike', R.BIKES, id => R.bike(id)), ...(R.hasBox() ? [row('box', R.BOXES, id => R.boxPic(id))] : []), row('pipe', R.PIPES, id => R.pipePic(id)),
+    row('paint', R.PAINTS, id => h('i', { style: { '--a': R.PAINTS[id][0], '--b': R.PAINTS[id][1] } }))]));
   draw();
   return box;
 }
@@ -497,7 +499,8 @@ async function recheck() {
   const old = S.trip;
   try { const t = await T.open(old.id, old.code); if (S.trip === old && t.built !== old.built) swap(t); } catch { /* 離線時沿用手上的版本 */ }
 }
-function swap(t) { S.trip = t; S.d = t.days[Math.min(S.d.i, t.days.length - 1)]; S.wx = {}; S.loaded = Date.now(); P.enter(t); frame(true); refresh(); if (!isOpen()) toast('行程已更新'); }
+function swap(t) { S.trip = t; S.d = t.days[Math.min(S.d.i, t.days.length - 1)]; S.wx = {}; S.loaded = Date.now(); P.enter(t); frame(true); refresh(); real(t); if (!isOpen()) toast('行程已更新'); }
+const real = t => Who.enter(t, () => { if (S.trip === t) frame(true); });   // 真人騎士：記下行程帶來的鑰匙，圖有換新就重畫
 // 電腦說改好了：馬上換成新的。網站各地換新有先後，抓到舊的就等一下再試
 async function renew(id, code, built, left = 12) {
   let t = null;
@@ -529,7 +532,7 @@ async function show(id, code, key) {
   const same = back?.id === id && t.days.find(x => x.date === back.date);
   Object.assign(S, { trip: t, d: same || pickDay(t, key), tab: same ? back.tab : 'plan', wx: {}, loaded: Date.now() });
   document.title = `${t.title}・3275`;
-  frame(); refresh(); Crew.begin(t); setTimeout(keepFonts, 4000, t); if (Rec.on()) { Rec.tie(); if (isLive()) setGps(true); }
+  frame(); refresh(); Crew.begin(t); real(t); setTimeout(keepFonts, 4000, t); if (Rec.on()) { Rec.tie(); if (isLive()) setGps(true); }
 }
 // 這個行程會用到的圓體字一次存進手機，沒訊號時字也一樣（只在第一次下載）
 async function keepFonts(t) {
@@ -611,7 +614,8 @@ if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || locati
   document.addEventListener('visibilitychange', () => { if (document.hidden || !reg || Date.now() - asked < 10 * 6e4) return; asked = Date.now(); reg.update().catch(() => {}); });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('有新版本', { label: '更新', fn: () => { if (S.trip) store.set('back', { id: S.trip.id, date: S.d.date, tab: S.tab }); location.reload(); } }); });
 }
-boot().then(Rec.resume).then(gift); N.hear('gift', gift);
+let up = false; const man = Who.wake().then(() => { if (up && R.theMan()) S.trip ? frame(true) : document.querySelector('.home') && home(); });   // 上次是真人騎士的先換好再畫；太慢就先開，好了再換
+Promise.race([man, new Promise(ok => setTimeout(ok, 900))]).then(() => { up = true; return boot(); }).then(Rec.resume).then(gift); N.hear('gift', gift);
 function gift() {   // 安裝版第一次打開：把瀏覽器裡的行程搬過來
   const g = N.gift(), hi = store.get('hello', ''); if (g) import('./more/apk.js').then(m => m.take(g), () => {}); else if (hi) { store.del('hello'); toast(hi); } else if (N.phone && Date.now() - store.get('moved', 0) < 20000) import('./more/apk.js').then(m => m.failed(), () => {}); else N.fresh();
 }
