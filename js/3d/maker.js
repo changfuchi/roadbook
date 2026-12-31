@@ -66,16 +66,16 @@ function pack(parts, layer, shape) {
 }
 
 let shape = {}, pose = {};   // shape：目前這台車慢的曲面；pose：每台車的手腳位置
-function bike(id, paint, whole) {
-  if (shape.id !== id) shape = { id, book: [] };
-  recall(shape.book); const g = new Rig(); pose[id] = BIKES[id](g, paint); recall(null);
+function bike(id, paint, whole, x) {   // x：換蠍子管
+  const key = id + (x ? 'X' : ''); if (shape.id !== key) shape = { id: key, book: [] };
+  recall(shape.book); const g = new Rig(); pose[id] = BIKES[id](g, paint, x); recall(null);
   return pack(g.parts, 0, whole);
 }
 function rider(id, on, paint, look) {
   if (!pose[on]) bike(on, paint, false);
   const g = new Rig(), o = pose[on]; g.layer = 'pet'; pet(g, id, on, o, look); return { ...pack(g.parts, 1, true), neck: o.head[0] };
 }
-export const make = o => o.kind === 'bike' ? bike(o.bike, o.paint, o.whole) : rider(o.pet, o.bike, o.paint, o.look || {});
+export const make = o => o.kind === 'bike' ? bike(o.bike, o.paint, o.whole, o.x) : rider(o.pet, o.bike, o.paint, o.look || {});
 export const loads = p => [p.mats.buffer, ...p.tex.map(t => t.px), ...(p.buf ? [p.buf, p.I.buffer] : [])];
 
 if (typeof WorkerGlobalScope !== 'undefined') {

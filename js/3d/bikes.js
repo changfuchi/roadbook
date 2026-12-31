@@ -1,5 +1,27 @@
-import { nose, sides, loftF, solid, front, side, sin, cos, PI, abs, max, min, hypot, sign, rad, lerp, mix, clamp, smooth, add, sub, mul, norm, I, T, SC, RX, RY, RZ, mm, pt, along, xf, join, skin, curve, se, tube, lathe, cyl, torus, box, ell, path, extrude, field, puff, flat, paint, sd, smin, smax } from './lib.js';
+import { outward, nose, sides, loftF, solid, front, side, sin, cos, PI, abs, max, min, hypot, sign, rad, lerp, mix, clamp, smooth, add, sub, mul, norm, I, T, SC, RX, RY, RZ, mm, pt, along, xf, join, skin, curve, se, tube, lathe, cyl, torus, box, ell, path, extrude, field, puff, flat, paint, sd, smin, smax } from './lib.js';
 import { M, Z, cz, sec, loft, paintMat, dkMat, wheel, fender, fenderEdge, caliper, fork, yoke, bolts, engine, radiator, roundLamp, lampTex, signal, mirror, controls, pipe, around } from './parts.js';
+
+/* ---------- 蠍子管：每台車都能換，名牌只寫 3275 ---------- */
+const TITAN = { c: '#CBC4B7', gloss: .78, metal: .5 };
+const weave = () => arts.weave ||= (c => { c.repeat = true; return c; })(paint(64, 64, (g, W, H) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const a = (i + j) % 4 < 2, k = g.createLinearGradient(i * 16, j * 16, i * 16 + (a ? 16 : 0), j * 16 + (a ? 0 : 16)); k.addColorStop(0, '#171B20'); k.addColorStop(.5, '#4A535E'); k.addColorStop(1, '#171B20'); g.fillStyle = k; g.fillRect(i * 16, j * 16, 16, 16); } }));
+const carbon = () => ({ c: '#2C333B', gloss: 1, tex: weave() });
+// 六角筒：y0 到 y1，兩頭的 [半高, 半厚]；每一面有自己的貼圖座標
+const hexa = (y0, y1, a, b = a) => {
+  const R = (y, [u, v]) => [[.58, 1], [1, .10], [.58, -1], [-.58, -1], [-1, .10], [-.58, 1]].map(q => [q[0] * u, y, q[1] * v]), A = R(y0, a), B = R(y1, b), m = { p: [], uv: [], t: [] };
+  const face = (P, U) => { const n = m.p.length / 3; P.forEach((q, i) => { m.p.push(...q); m.uv.push(U[i][0] * 3, U[i][1] * 3); }); for (let i = 1; i < P.length - 1; i++) m.t.push(n, n + i, n + i + 1); };
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, w = hypot(A[j][0] - A[i][0], A[j][2] - A[i][2]); face([A[i], B[i], B[j], A[j]], [[y0, 0], [y1, 0], [y1, w], [y0, w]]); }
+  face(A, A.map(q => [q[0], q[2]])); face([...B].reverse(), [...B].reverse().map(q => [q[0], q[2]])); return outward(m);
+};
+const plate3275 = () => arts.plate ||= paint(512, 176, (g, W, H) => { g.fillStyle = '#171B21'; g.fillRect(0, 0, W, H); g.fillStyle = '#E5322B'; g.beginPath(); g.moveTo(0, 0); g.lineTo(118, 0); g.lineTo(78, H); g.lineTo(0, H); g.fill(); g.font = 'italic 900 138px Arial Black, Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#FFFFFF'; g.fillText('3275', 306, 138); });
+// A：筒子的座標系（y 往後、x 往上、z 往外）；y0、y1：頭尾；k：[半高, 半厚]；skin：筒身材質；neck：前面那段有多長；tag：名牌多長
+function scorpion(g, A, { y0 = -1.4, y1 = 1.4, k = [.6, .52], skin = TITAN, neck = .55, tag = 1.2, hole = .62 } = {}) {
+  const [a, b] = k, put = (m, mat, id) => g.put(m, mat, { at: A, id }), z = b * 1.03, c = y1 - .46;
+  if (neck) put(tube([[0, y0 - neck, 0], [0, y0 + .03, 0]], [[.27, .27], [a * .84, b * .86]], { seg: 28, cap: 'flat' }), skin === TITAN ? TITAN : M.steel);
+  put(hexa(y0, c, [a, b], [a * 1.05, b * 1.05]), skin); put(hexa(y0 + .02, y0 + .15, [a * 1.04, b * 1.04]), M.dark); put(hexa(c - .02, y1, [a * 1.10, b * 1.10], [a * .80, b * .76]), carbon());
+  put(xf(cyl(min(a, b) * hole, .1, .03), T(0, y1, 0)), M.hole); put(xf(torus(min(a, b) * hole, .045, 28, 8), T(0, y1 + .03, 0)), M.steel);
+  { const id = ++g.id; for (const y of [y0 + .27, c - .13]) for (const x of [-.40, 0, .40]) put(xf(cyl(.045, .05, .015), mm(T(x * a, y, z), RX(90))), { ...M.bolt, line: .4 }, id); }
+  if (!tag) return; const h = min(a * .92, .46), y = (y0 + c) / 2 + tag / 2 + .04, m = xf(box(h, tag, .035, .015), T(0, y - tag / 2, z + .015)), uv = []; for (let i = 0; i < m.p.length; i += 3) uv.push((y - m.p[i + 1]) / tag, (m.p[i] + h / 2) / h); put({ ...m, uv }, { c: '#1B2027', gloss: .7, tex: plate3275(), line: .6 });
+}
 
 /* ---------- 街車：Monster 那一型，L 型雙缸 ---------- */
 const hull = (a, r, b, q, n = 12) => { const t = Math.atan2(b[1] - a[1], b[0] - a[0]), o = []; for (let i = 0; i <= n; i++) { const k = t + PI / 2 + i / n * PI; o.push([a[0] + r * cos(k), a[1] + r * sin(k)]); } for (let i = 0; i <= n; i++) { const k = t - PI / 2 + i / n * PI; o.push([b[0] + q * cos(k), b[1] + q * sin(k)]); } return o; };   // 兩個圓包起來的形狀：皮帶蓋
@@ -14,7 +36,7 @@ function ltwin(g, a) {
   g.two(cz(.52, 3.62, w + .36, .34, .08, .03), a); bolts(g, [[1.35, 4.28], [1.42, 3.28], [.42, 4.62], [-.36, 4.7]], w + .34, .065);
   g.two(cz(-.95, 3.02, w, 1.06, .5, .17), M.alu); g.two(cz(-.95, 3.02, w + .27, .78, .08, .03), M.steel); g.two(cz(-.95, 3.02, w + .31, .60, .09, .04), M.dark); g.two(cz(-.95, 3.02, w + .37, .3, .06, .02), a); bolts(g, around(-.95, 3.02, .91, 9, 20), w + .25, .075);
 }
-export function naked(g, P) {
+export function naked(g, P, X) {   // X：換蠍子管
   const a = paintMat(P), top = [3.05, 8.45], ax = [5.6, 3.0], rx = -5.3, z = .98, brake = { c: '#F0473A', gloss: .9 };
   wheel(g, { x: ax[0], y: 3, w: 1.55, tape: a, dz: [.72, -.72], disc: 1.45, rot: 8, gear: M.dark }); wheel(g, { x: rx, y: 3, w: 2.3, tape: a, dz: [.98], disc: 1.1, rot: 20, gear: M.dark });
   // 搖臂
@@ -27,7 +49,7 @@ export function naked(g, P) {
   g.two(tube([[-1.1, 6.3, .95], [-2.8, 6.2, .95], [-4.4, 6.95, .7]], .16), M.black); g.two(tube([[-1.35, 4.3, 1.2], [-1.75, 5.3, 1.05], [-2.6, 6.1, .95]], .15), M.black);
   // 排氣管：前缸從引擎下面繞，後缸從旁邊下來，接上下兩支短管
   g.put(pipe([[2.0, 3.35, .3], [2.3, 2.75, .35], [1.75, 1.75, .45], [.3, 1.38, .6], [-1.1, 1.5, 1.1], [-1.75, 2.0, 1.72]], .27), M.bronze); g.put(pipe([[-1.05, 5.55, .95], [-1.65, 5.1, 1.42], [-1.72, 4.0, 1.62], [-1.62, 2.9, 1.72], [-1.85, 2.25, 1.78]], .25), M.bronze);
-  { const d = norm([-2.1, 1.25, .12]), u = [d[1] * -1, d[0] * -1].map(v => -v); for (const [k, r] of [[-.36, .40], [.44, .40]]) { const at = along([-1.7 - .2 * (k > 0 ? 1 : 0) + u[0] * k * -1, 2.15 + u[1] * k * -1 + (k > 0 ? .12 : 0), 1.95], d); g.put(tube([[0, 0, 0], [0, .35, 0], [0, 2.7, 0], [0, 2.95, 0]], [.27, r, r + .02, r - .03], { seg: 28, sub: 5, cap: 'flat' }), M.steel, { at }); g.put(tube([[0, 2.62, 0], [0, 3.08, 0]], [r + .05, r + .01], { seg: 28, cap: 'flat' }), M.black, { at }); g.put(cyl(r - .12, .1, .03), M.hole, { at: mm(at, T(0, 3.1, 0)) }); g.put(tube([[0, .3, 0], [0, .52, 0]], [r + .04, r + .04], { seg: 28, cap: 'flat' }), M.black, { at }); } g.put(box(.95, .5, .26, .1), M.black, { at: mm(along([-2.75, 2.78, 2.0], d), T(0, 0, .1), RY(90)) }); }
+  { const d = norm([-2.1, 1.25, .12]), u = [d[1] * -1, d[0] * -1].map(v => -v); for (const [k, r] of [[-.36, .40], [.44, .40]]) { const at = along([-1.7 - .2 * (k > 0 ? 1 : 0) + u[0] * k * -1, 2.15 + u[1] * k * -1 + (k > 0 ? .12 : 0), 1.95], d); if (X) { scorpion(g, at, { y0: .5, y1: 3.0, k: [.42, .40], neck: .5, tag: k > 0 ? 1.05 : 0 }); continue; } g.put(tube([[0, 0, 0], [0, .35, 0], [0, 2.7, 0], [0, 2.95, 0]], [.27, r, r + .02, r - .03], { seg: 28, sub: 5, cap: 'flat' }), M.steel, { at }); g.put(tube([[0, 2.62, 0], [0, 3.08, 0]], [r + .05, r + .01], { seg: 28, cap: 'flat' }), M.black, { at }); g.put(cyl(r - .12, .1, .03), M.hole, { at: mm(at, T(0, 3.1, 0)) }); g.put(tube([[0, .3, 0], [0, .52, 0]], [r + .04, r + .04], { seg: 28, cap: 'flat' }), M.black, { at }); } g.put(box(.95, .5, .26, .1), M.black, { at: mm(along([-2.75, 2.78, 2.0], d), T(0, 0, .1), RY(90)) }); }
   // 油箱：前面高、後面收腰，兩側各兩道進氣口
   const tank = loft([sec(-1.4, 6.9, .42, .3, .28), sec(-1.0, 6.98, .7, .62, .45), sec(-.3, 7.2, 1.05, 1.08, .72, 2.2, 2.4), sec(.6, 7.45, 1.5, 1.42, 1.0, 2.1, 2.5), sec(1.5, 7.52, 1.78, 1.34, 1.02, 2.1, 2.6), sec(2.4, 7.5, 1.68, 1.02, .86, 2.2, 2.6), sec(2.95, 7.48, 1.28, .64, .6), sec(3.25, 7.45, .7, .32, .3)], 8);
   g.put(sides(tank, -1.6, 6, 3.4, 9.2), { ...a, tex: tankArt(P) }); g.put(xf(cyl(.42, .12, .04), mm(T(.7, 8.88, 0), RZ(6))), M.steel); g.put(xf(cyl(.26, .1, .03), mm(T(.7, 8.95, 0), RZ(6))), M.dark);
@@ -56,7 +78,7 @@ const tankArt = P => arts['n' + P[0]] ||= both(1100, 1408, [-1.6, 6, 3.4, 9.2], 
 /* ---------- ADV：Tiger Sport 660 那一型，並列三缸 ---------- */
 const GLASS = { c: '#CDEEFB', gloss: 1, emis: .30, glass: 1 }, DARK = { c: '#3B4654', gloss: .8 }, SILVER = { c: '#AAB5C0', gloss: .95, metal: .2 };
 const sheet = (rows, n = 14, th = .05) => skin(rows.map(([x, y, w, k]) => { const o = []; for (let j = 0; j <= n; j++) { const u = j / n * 2 - 1; o.push([x - k * u * u + th, y, u * w]); } for (let j = n; j >= 0; j--) { const u = j / n * 2 - 1; o.push([x - k * u * u, y, u * w]); } return o; }));
-export function adv(g, P) {
+export function adv(g, P, X) {
   const a = paintMat(P), white = P[0] === '#F4F7FA', two = white ? { c: '#4A5665', gloss: .9 } : SILVER, ax = [5.85, 3.0], rx = -5.35, top = [3.3, 8.95], z = .98;
   wheel(g, { x: ax[0], y: 3, w: 1.55, tape: a, dz: [.72, -.72], disc: 1.45, rot: 8, gear: M.dark }); wheel(g, { x: rx, y: 3, w: 2.25, tape: a, dz: [.98], disc: 1.05, rot: 20, gear: M.dark });
   g.two(tube([[-.9, 3.85, 1.32], [-2.6, 3.5, 1.48], [-5.4, 3.0, 1.48]], [[.52, .2], [.44, .2], [.32, .2]], { e: 4, seg: 20 }), M.black); g.two(xf(box(.95, .6, .34, .12), T(-5.4, 3, 1.6)), M.dark); g.two(cz(rx, 3, 1.82, .24, .14, .04), M.steel); caliper(g, { x: rx, y: 3, r: 1.0, ang: 140, z: 1.16, mat: M.dark, s: .72 });
@@ -66,7 +88,7 @@ export function adv(g, P) {
   engine(g, { y: .3, accent: M.steel, w: 1.16, cover: { c: '#525E6A', gloss: .5, metal: .15 }, block: { c: '#4A5562', gloss: .45 } }); radiator(g, { x: 2.62, y: 5.65, w: 2.3, h: 2.5, tilt: 9 });
   for (const zz of [-.66, 0, .66]) g.put(pipe([[1.75, 6.15, zz], [2.38, 5.5, zz], [2.5, 4.2, zz], [2.15, 2.6, zz], [1.35, 1.85, zz * .62 + .2], [.4, 1.62, zz * .3 + .5]], .22), M.bronze);
   g.put(pipe([[.7, 1.62, .5], [-.3, 1.6, .75], [-1.1, 1.72, 1.15]], [.42, .44, .42]), M.steel);
-  { const at = along([-2.1, 2.02, 1.55], norm([-2.4, .62, .22])); g.put(tube([[0, -1.35, 0], [0, -1.0, 0], [0, 1.0, 0], [0, 1.35, 0]], [[.36, .36], [.50, .56], [.52, .60], [.40, .50]], { seg: 28, e: 3, sub: 5, cap: 'flat' }), M.steel, { at }); g.put(tube([[0, 1.05, 0], [0, 1.42, 0]], [[.54, .62], [.40, .48]], { seg: 28, e: 3, cap: 'flat' }), M.black, { at }); g.put(cyl(.24, .1, .03), M.hole, { at: mm(at, T(0, 1.44, 0)) }); g.put(box(.9, .1, .5, .04), M.dark, { at: mm(at, T(.5, -.2, 0), RZ(90)) }); }
+  if (X) scorpion(g, along([-2.1, 2.04, 1.62], norm([-2.4, .62, .22])), { y0: -1.0, y1: 1.62, k: [.60, .54], tag: 1.15 }); else { const at = along([-2.1, 2.02, 1.55], norm([-2.4, .62, .22])); g.put(tube([[0, -1.35, 0], [0, -1.0, 0], [0, 1.0, 0], [0, 1.35, 0]], [[.36, .36], [.50, .56], [.52, .60], [.40, .50]], { seg: 28, e: 3, sub: 5, cap: 'flat' }), M.steel, { at }); g.put(tube([[0, 1.05, 0], [0, 1.42, 0]], [[.54, .62], [.40, .48]], { seg: 28, e: 3, cap: 'flat' }), M.black, { at }); g.put(cyl(.24, .1, .03), M.hole, { at: mm(at, T(0, 1.44, 0)) }); g.put(box(.9, .1, .5, .04), M.dark, { at: mm(at, T(.5, -.2, 0), RZ(90)) }); }
   g.put(extrude(path('M2.0 2.5L1.5 1.75L-.9 1.75L-1.2 2.4L1.4 2.35Z'), -.95, .95, .08), M.black);
   // 車架：黑色鋼管
   { const id = ++g.id, u = [[2.9, 7.7, .45], [1.4, 6.95, 1.38], [-.9, 5.55, 1.46], [-1.35, 4.2, 1.42]], l = [[2.75, 6.7, .45], [1.3, 6.05, 1.38], [-1.0, 4.75, 1.44]]; for (const q of [u, l, [u[1], l[1]], [[.2, 6.28, 1.43], l[1]], [[.2, 6.28, 1.43], [-.2, 5.2, 1.42]]]) g.two(tube(q, .16), M.black, { id }); g.id = id; } g.two(tube([[-.8, 5.7, 1.4], [-2.6, 6.55, 1.05], [-4.8, 7.75, .8]], .15), M.black);
@@ -99,7 +121,7 @@ const advArt = P => arts['a' + P[0]] ||= both(1100, 1184, [-1.6, 6.6, 3.6, 9.4],
 /* ---------- 仿賽：CBR1000RR 那一型，並列四缸 ---------- */
 // 三色塗裝：主色之外的兩個顏色。白車就是原廠的白紅藍
 const TRI = { '#F0473A': ['#F8FAFC', '#2358C4'], '#FFC02E': ['#F8FAFC', '#2B3542'], '#2E7FE6': ['#F8FAFC', '#E5322B'], '#3DBE6E': ['#F8FAFC', '#1D5C3B'], '#F4F7FA': ['#E5322B', '#2358C4'] }, tri = P => TRI[P[0]] || ['#F8FAFC', P[1]], num = P => P[0] === '#F4F7FA' ? '#E5322B' : P[0] === '#FFC02E' ? '#1D242D' : '#FFFFFF';
-export function sport(g, P) {
+export function sport(g, P, X) {
   const a = paintMat(P), [t1, t2] = tri(P), ax = [5.55, 3.0], rx = -5.15, top = [3.3, 8.1], z = .98, TI = { c: '#D3DAE1', gloss: .95, metal: .5 };
   wheel(g, { x: ax[0], y: 3, w: 1.55, tape: a, dz: [.72, -.72], disc: 1.5, rot: 8 }); wheel(g, { x: rx, y: 3, w: 2.4, tape: a, dz: [1.02], disc: 1.05, rot: 20 });
   g.two(tube([[-.8, 3.6, 1.32], [-2.6, 3.6, 1.54], [-5.2, 3.0, 1.54]], [[.62, .2], [.56, .2], [.32, .2]], { e: 4, seg: 20 }), M.alu); g.two(xf(box(.95, .6, .34, .12), T(-5.2, 3, 1.66)), M.dark); g.two(cz(rx, 3, 1.88, .24, .14, .04), M.steel); caliper(g, { x: rx, y: 3, r: 1.0, ang: 140, z: 1.2, mat: M.dark, s: .72 });
@@ -124,7 +146,7 @@ export function sport(g, P) {
   const tail = loftF([[-1.6, 6.5, 1.0, .4, .4, 2.6], [-2.6, 6.95, 1.12, .5, .5, 2.8], [-3.4, 7.6, .98, .62, .46, 2.8], [-4.4, 8.2, .74, .5, .34, 2.8], [-5.4, 8.72, .44, .28, .22, 2.6], [-6.0, 9.0, .22, .12, .1, 2.4]]); g.put(flat(solid(tail, .08), -6.3, 5.8, -1.4, 9.4), { ...a, tex: tailArt(P) }); g.put(xf(box(.28, .14, .56, .06), mm(T(-5.8, 8.8, 0), RZ(-28))), M.red);
   g.put(pipe([[-4.7, 8.0, 0], [-5.6, 7.4, 0], [-6.2, 7.2, 0]], .13), M.black); g.put(xf(box(.07, 1.0, 1.6, .03), mm(T(-6.4, 6.8, 0), RZ(18))), { c: '#E5322B', gloss: .5 }); signal(g, { p: [-5.85, 7.3, .1], l: .7, face: [-1, 0, 0] }); g.put(fender({ x: rx, y: 3, R: 3.1, w: 2.5, a0: 72, a1: 135, taper: [.6, .5] }), M.black);
   // 鈦管：一支粗的，右下往上翹
-  g.put(pipe([[-1.2, 1.7, .6], [-1.8, 1.95, 1.35], [-2.15, 2.35, 1.9]], .36), M.bronze); { const at = along([-3.45, 3.3, 2.22], norm([-2.1, 1.5, .12])); g.put(tube([[0, -1.7, 0], [0, -1.35, 0], [0, 1.25, 0], [0, 1.5, 0]], [.38, .62, .66, .58], { seg: 30, sub: 5, cap: 'flat' }), TI, { at }); g.put(tube([[0, 1.15, 0], [0, 1.62, 0]], [.69, .56], { seg: 30, cap: 'flat' }), M.black, { at }); g.put(cyl(.36, .12, .03), M.hole, { at: mm(at, T(0, 1.64, 0)) }); g.put(tube([[0, -1.28, 0], [0, -1.08, 0]], [.66, .66], { seg: 30, cap: 'flat' }), M.black, { at }); g.put(box(.06, 1.0, .5, .02), M.black, { at: mm(at, T(.64, .1, 0)) }); }
+  g.put(pipe([[-1.2, 1.7, .6], [-1.8, 1.95, 1.35], [-2.15, 2.35, 1.9]], .36), M.bronze); if (X) scorpion(g, along([-3.45, 3.3, 2.22], norm([-2.1, 1.5, .12])), { y0: -1.15, y1: 1.5, k: [.66, .56], neck: .7, tag: 1.25 }); else { const at = along([-3.45, 3.3, 2.22], norm([-2.1, 1.5, .12])); g.put(tube([[0, -1.7, 0], [0, -1.35, 0], [0, 1.25, 0], [0, 1.5, 0]], [.38, .62, .66, .58], { seg: 30, sub: 5, cap: 'flat' }), TI, { at }); g.put(tube([[0, 1.15, 0], [0, 1.62, 0]], [.69, .56], { seg: 30, cap: 'flat' }), M.black, { at }); g.put(cyl(.36, .12, .03), M.hole, { at: mm(at, T(0, 1.64, 0)) }); g.put(tube([[0, -1.28, 0], [0, -1.08, 0]], [.66, .66], { seg: 30, cap: 'flat' }), M.black, { at }); g.put(box(.06, 1.0, .5, .02), M.black, { at: mm(at, T(.64, .1, 0)) }); }
   g.two(extrude(path('M-2.3 5.6L-1.3 5.4L-1.5 4.3L-1.9 4.1L-2.5 4.6Z'), 1.5, 1.62, .04), M.alu); g.two(tube([[-1.75, 4.5, 1.6], [-1.75, 4.5, 2.35]], .13), M.dark);
   return { lamp: [5.35, 7.05, .85], hip: [-2.15, 7.45], hand: [2.38, 8.32, 1.9], foot: [-1.65, 4.72, 1.95], knee: [.45, 6.75, 1.95], neck: [-.2, 9.25], head: [.65, 11.25], tuck: true, elbow: -.55, nod: -3 };
 }
@@ -153,7 +175,7 @@ function chief(g, a, P) {
   g.two(puff(path('M-.95 3.6Q-1.8 3.95 -2.5 3.5Q-2.95 2.95 -2.5 2.35Q-1.8 1.9 -.95 2.2Q-.7 2.9 -.95 3.6Z'), .3, .3, { h: .09, z0: .98 }), M.black); g.two(cz(-1.85, 2.9, 1.3, .44, .08, .03), C);
   g.put(xf(box(1.5, 1.0, .5, .3), T(0, 5.0, -1.45)), M.black); g.put(cz(0, 5.0, -1.74, .44, .08, .03), C);   // 空濾在左邊
 }
-export function cruiser(g, P) {
+export function cruiser(g, P, X) {
   const a = paintMat(P), ax = [6.3, 2.8], rx = -5.0, ry = 2.8, top = [3.05, 8.15], z = 1.0, C = M.chrome;
   wheel(g, { x: ax[0], y: ry, R: 2.8, w: 2.1, kind: 'wire', rim: M.black, tyre: 'cruiser', dz: [1.0], disc: 1.25, gear: C, rot: 6 }); wheel(g, { x: rx, y: ry, R: 2.8, w: 2.5, kind: 'wire', rim: M.black, tyre: 'cruiser', dz: [1.12], disc: 1.1, gear: C });
   // 粗前叉加黑色叉套
@@ -167,7 +189,7 @@ export function cruiser(g, P) {
   chief(g, a, P);
   // 兩支又粗又長的排氣管，上下疊在右邊
   g.put(pipe([[1.35, 5.45, .75], [2.05, 5.1, 1.3], [2.2, 3.9, 1.62], [1.65, 2.55, 1.72], [.3, 1.8, 1.78], [-1.6, 1.62, 1.85]], .27, 22), C); g.put(pipe([[-1.35, 5.45, .85], [-1.95, 5.05, 1.42], [-1.9, 4.0, 1.7], [-2.05, 3.1, 1.8], [-2.7, 2.72, 1.86]], .27, 22), C);
-  for (const [p, q] of [[[-1.3, 1.62, 1.86], [-6.35, 1.72, 2.05]], [[-2.4, 2.76, 1.86], [-6.65, 2.92, 2.05]]]) { const L = hypot(q[0] - p[0], q[1] - p[1]), at = along(p, norm(sub(q, p))); g.put(tube([[0, 0, 0], [0, .6, 0], [0, L - .35, 0], [0, L, 0]], [.28, .50, .54, .54], { seg: 30, sub: 6, cap: 'flat' }), C, { at }); g.put(tube([[0, L - .62, 0], [0, L + .06, 0]], [.57, .55], { seg: 30, cap: 'flat' }), M.black, { at }); g.put(cyl(.4, .1, .03), M.hole, { at: mm(at, T(0, L + .08, 0)) }); g.put(tube([[0, .62, 0], [0, .8, 0]], [.56, .56], { seg: 30, cap: 'flat' }), M.black, { at }); }
+  for (const [p, q] of [[[-1.3, 1.62, 1.86], [-6.35, 1.72, 2.05]], [[-2.4, 2.76, 1.86], [-6.65, 2.92, 2.05]]]) { const L = hypot(q[0] - p[0], q[1] - p[1]), at = along(p, norm(sub(q, p))); if (X) { scorpion(g, at, { y0: 1.5, y1: L - .25, k: [.52, .50], neck: .8, tag: p[1] > 2 ? 1.35 : 0, hole: .74 }); g.put(tube([[0, 0, 0], [0, .9, 0]], .29, { seg: 22, cap: 'flat' }), TITAN, { at }); continue; } g.put(tube([[0, 0, 0], [0, .6, 0], [0, L - .35, 0], [0, L, 0]], [.28, .50, .54, .54], { seg: 30, sub: 6, cap: 'flat' }), C, { at }); g.put(tube([[0, L - .62, 0], [0, L + .06, 0]], [.57, .55], { seg: 30, cap: 'flat' }), M.black, { at }); g.put(cyl(.4, .1, .03), M.hole, { at: mm(at, T(0, L + .08, 0)) }); g.put(tube([[0, .62, 0], [0, .8, 0]], [.56, .56], { seg: 30, cap: 'flat' }), M.black, { at }); }
   // 細長水滴油箱
   const tank = loft([sec(-1.75, 6.42, .26, .2, .18), sec(-1.2, 6.55, .6, .46, .38), sec(-.3, 6.82, 1.0, .82, .62, 2.1, 2.3), sec(.8, 7.12, 1.36, 1.04, .82, 2.1, 2.3), sec(1.8, 7.32, 1.46, 1.02, .84, 2.1, 2.3), sec(2.55, 7.38, 1.18, .76, .66, 2.1, 2.3), sec(2.95, 7.38, .66, .4, .36)], 9); g.put(sides(tank, -1.9, 6, 3.2, 8.6), { ...a, tex: cruiserArt(P) });
   g.put(xf(cyl(.42, .16, .05), mm(T(1.2, 8.24, 0), RZ(10))), C); g.put(loft([sec(-1.0, 7.05, .16, .08, .08), sec(-.2, 7.62, .22, .1, .1), sec(.7, 8.1, .24, .1, .1)]), M.black);
@@ -191,7 +213,7 @@ const cruiserArt = P => arts['c' + P[0]] ||= both(1200, 1224, [-1.9, 6, 3.2, 8.6
 let seats; const seatArt = () => seats ||= paint(960, 440, (g, W, H) => { g.setTransform(W / 4.8, 0, 0, -H / 2.2, 5.8 * W / 4.8, 7.2 * H / 2.2); for (let i = 0; i < 14; i++) { const x = -1.55 - i * .27; g.strokeStyle = 'rgba(70,30,12,.75)'; g.lineWidth = .05; g.beginPath(); g.moveTo(x, 5.62); g.lineTo(x - .08, 7.4); g.stroke(); g.strokeStyle = 'rgba(255,200,150,.35)'; g.lineWidth = .03; g.beginPath(); g.moveTo(x + .05, 5.62); g.lineTo(x - .03, 7.4); g.stroke(); } });
 
 /* ---------- 踏板：TMAX 560 那一型 ---------- */
-export function scooter(g, P) {
+export function scooter(g, P, X) {
   const a = paintMat(P), ax = [5.5, 2.65], rx = -4.95, ry = 2.65, top = [3.7, 7.2], z = .95, DK = { c: '#39434F', gloss: .8 }, MATT = { c: '#2B333D', gloss: .3 };
   wheel(g, { x: ax[0], y: ry, R: 2.65, w: 1.6, kind: 'mag', n: 7, tyre: 'scoot', tape: a, dz: [.74, -.74], disc: 1.3, rot: 10 }); wheel(g, { x: rx, y: ry, R: 2.65, w: 2.1, kind: 'mag', n: 7, tyre: 'scoot', tape: a, dz: [.97], disc: 1.05, rot: 25 });
   fork(g, { top, axle: ax, z, r: .27, cut: .40, up: M.gold }); for (const s of [1, -1]) caliper(g, { x: ax[0], y: ry, r: 1.14, ang: 158, z: s * 1.0, mat: M.gold, s: .85 });
@@ -212,7 +234,7 @@ export function scooter(g, P) {
   g.put(pipe([[-5.4, 6.4, 0], [-6.3, 5.9, 0], [-7.0, 5.75, 0]], .13), M.black); g.put(xf(box(.07, 1.0, 1.6, .03), mm(T(-7.2, 5.35, 0), RZ(18))), { c: '#E5322B', gloss: .5 }); signal(g, { p: [-6.6, 5.9, .1], l: .7, face: [-1, 0, 0] }); g.put(fender({ x: rx, y: ry, R: 2.78, w: 2.25, a0: 66, a1: 132, taper: [.6, .5] }), M.black);
   // 引擎、大圓蓋、鋁搖臂、上翹的黑色短管
   g.put(box(3.2, 1.3, 1.9, .3), M.dark, { at: mm(T(-2.7, 2.7, 0), RZ(-3)) }); g.two(tube([[-2.0, 3.0, 1.2], [-3.4, 2.85, 1.36], [-5.0, ry, 1.38]], [[.42, .18], [.38, .18], [.3, .18]], { e: 4, seg: 20 }), M.alu); g.two(cz(-2.35, 2.95, 1.42, .92, .5, .16), M.dark); g.two(cz(-2.35, 2.95, 1.68, .68, .1, .04), M.steel); g.two(cz(-2.35, 2.95, 1.73, .5, .08, .03), M.black); g.two(cz(-2.35, 2.95, 1.78, .24, .06, .02), a); bolts(g, around(-2.35, 2.95, .8, 7, 10), 1.67, .065); g.two(cz(rx, ry, 1.6, .26, .4, .05), M.steel);
-  g.put(pipe([[-.6, 1.75, .6], [-1.6, 1.62, 1.3], [-2.4, 1.75, 1.8], [-3.0, 2.1, 1.98]], .27), M.bronze); { const at = along([-4.4, 3.35, 2.1], norm([-2.4, 1.72, .1])); g.put(tube([[0, -1.7, 0], [0, -1.3, 0], [0, 1.2, 0], [0, 1.5, 0]], [[.30, .32], [.50, .60], [.54, .66], [.44, .54]], { seg: 28, e: 3, sub: 6, cap: 'flat' }), M.black, { at }); g.put(tube([[0, -1.22, 0], [0, -.9, 0]], [[.54, .64], [.55, .65]], { seg: 28, e: 3, cap: 'flat' }), M.steel, { at }); g.put(tube([[0, 1.1, 0], [0, 1.46, 0]], [[.57, .69], [.50, .60]], { seg: 28, e: 3, cap: 'flat' }), M.steel, { at }); g.put(cyl(.3, .1, .03), M.hole, { at: mm(at, T(0, 1.52, 0)) }); g.put(box(.08, 1.3, .66, .03), DK, { at: mm(at, T(.52, 0, 0)) }); }
+  g.put(pipe([[-.6, 1.75, .6], [-1.6, 1.62, 1.3], [-2.4, 1.75, 1.8], [-3.0, 2.1, 1.98]], .27), M.bronze); if (X) scorpion(g, along([-4.4, 3.35, 2.1], norm([-2.4, 1.72, .1])), { y0: -1.15, y1: 1.5, k: [.62, .52], neck: .55, tag: 1.25 }); else { const at = along([-4.4, 3.35, 2.1], norm([-2.4, 1.72, .1])); g.put(tube([[0, -1.7, 0], [0, -1.3, 0], [0, 1.2, 0], [0, 1.5, 0]], [[.30, .32], [.50, .60], [.54, .66], [.44, .54]], { seg: 28, e: 3, sub: 6, cap: 'flat' }), M.black, { at }); g.put(tube([[0, -1.22, 0], [0, -.9, 0]], [[.54, .64], [.55, .65]], { seg: 28, e: 3, cap: 'flat' }), M.steel, { at }); g.put(tube([[0, 1.1, 0], [0, 1.46, 0]], [[.57, .69], [.50, .60]], { seg: 28, e: 3, cap: 'flat' }), M.steel, { at }); g.put(cyl(.3, .1, .03), M.hole, { at: mm(at, T(0, 1.52, 0)) }); g.put(box(.08, 1.3, .66, .03), DK, { at: mm(at, T(.52, 0, 0)) }); }
   // 風鏡、錶、把手、後照鏡
   g.ghost = true; g.put(sheet([[4.5, 7.75, .95, .6], [4.38, 8.3, 1.14, .66], [4.08, 8.95, 1.14, .64], [3.7, 9.5, .96, .5], [3.5, 9.75, .66, .28]]), { ...GLASS, c: '#8FA9B8', emis: .16 }); g.put(puff(path('M3.6 7.95L4.75 7.6L4.6 8.05L3.7 8.6Z'), .8, .3, { h: .08 }), MATT);
   g.put(loft([sec(1.8, 8.4, .5, .22, .3), sec(2.3, 8.5, .85, .32, .4, 3), sec(2.9, 8.45, .8, .3, .45, 3), sec(3.35, 8.3, .5, .2, .3)]), DK); g.put(xf(box(.1, .56, 1.15, .05), mm(T(2.0, 8.8, 0), RZ(35))), { c: '#58C7F2', emis: .5, gloss: .5 }); g.two(tube([[2.4, 8.5, .7], [2.25, 8.6, 1.3]], .14), M.dark); controls(g, { a: [2.22, 8.61, 1.35], b: [1.88, 8.51, 2.42], cup: false });
@@ -227,7 +249,7 @@ const scootSide = P => arts['q' + P[0]] ||= paint(1200, 720, (g, W, H) => { g.se
 /* ---------- 偉士牌：GTS 300 那一型。圓燈在把手上、護腿板、圓滾滾的側蓋，換了蠍子管 ---------- */
 // 護腿板：高度、前緣 x、半寬、往後包多少
 const VS = [[1.95, 1.72, 1.42, .5], [2.5, 2.1, 1.6, .7], [3.2, 2.5, 1.74, .95], [4.0, 2.95, 1.88, 1.2], [4.8, 3.28, 1.97, 1.35], [5.6, 3.42, 1.99, 1.4], [6.4, 3.34, 1.88, 1.32], [7.0, 3.14, 1.66, 1.15], [7.5, 2.92, 1.3, .92], [7.85, 2.72, .88, .7], [8.05, 2.6, .46, .5]];
-export function vespa(g, P) {
+export function vespa(g, P, X) {
   const a = paintMat(P), ax = [4.75, 2.3], rx = -4.35, ry = 2.3, DK = { c: '#39434F', gloss: .8 }, MATT = { c: '#2B333D', gloss: .3 }, TI = { c: '#D3DAE1', gloss: .95, metal: .5 }, LINE = { c: P[0] === '#FFC02E' ? '#2B343F' : '#FFD42A', gloss: .5 };
   wheel(g, { x: ax[0], y: ry, R: 2.3, w: 1.5, rim: a, n: 0, tyre: 'scoot', tape: LINE, dz: [-.72], disc: 1.1, rot: 12 }); wheel(g, { x: rx, y: ry, R: 2.3, w: 1.75, rim: a, n: 0, tyre: 'scoot', tape: LINE, dz: [], rot: 30 });
   for (const [x, r0] of [[ax[0], 12], [rx, 48]]) { g.spin = [x, ry]; const id = ++g.id, sp = extrude(path('M.2 -.34Q.62 -.2 .95 -.2Q1.25 -.24 1.46 -.42L1.46 .42Q1.25 .24 .95 .2Q.62 .2 .2 .34Z'), .1, .46, .11); for (let i = 0; i < 5; i++) { const at = mm(T(x, ry, 0), RZ(r0 + i * 72)); g.put(sp, a, { id, at }); g.put(xf(sp, SC(1, 1, -1)), a, { id, at }); g.put(cz(.38, 0, .5, .075, .06, .02), M.bolt, { id: id + 1, at: mm(at, RZ(36)) }); } g.id = id + 1; g.spin = null; }
@@ -260,10 +282,12 @@ export function vespa(g, P) {
   g.two(tube([[-4.3, 5.95, 1.35], [-5.4, 6.05, 1.3], [-6.35, 6.12, .9], [-6.6, 6.12, .4]], .1), M.black); g.put(tube([[-6.6, 6.12, -.4], [-6.66, 6.12, 0], [-6.6, 6.12, .4]], .1), M.black);
   // 大尾燈、方向燈、黃牌
   g.put(xf(box(.34, 1.02, 1.5, .16), mm(T(-6.6, 5.02, 0), RZ(-24))), M.black); g.put(xf(box(.3, .84, 1.28, .14), mm(T(-6.72, 5.0, 0), RZ(-24))), M.red); g.two(xf(ell(.2, .24, .3), mm(T(-6.42, 4.45, 1.28), RY(-38))), M.amber); g.put(xf(box(.12, 1.5, .7, .05), mm(T(-6.75, 3.7, 0), RZ(16))), M.black); g.put(xf(box(.07, .95, 1.55, .03), mm(T(-6.95, 3.62, 0), RZ(16))), { c: '#F8C81C', gloss: .5 });
-  // 引擎、傳動箱在左邊，右邊是蠍子管：圓筒身、黑尾蓋、束帶
+  // 引擎、傳動箱在左邊，右邊是排氣管。原廠：胖胖的黑罐子、銀色護蓋、往下的小尾管；蠍子管：鈦圓筒、黑尾蓋、束帶
   g.put(box(2.4, 1.1, 1.7, .3), M.dark, { at: T(-2.6, 2.5, 0) }); g.put(tube([[-1.9, 2.6, -1.2], [-3.2, 2.5, -1.42], [rx, ry, -1.42]], [[.62, .28], [.6, .28], [.66, .28]], { e: 3.2, seg: 24 }), M.alu); g.put(cz(rx, ry, -1.7, .5, .12, .04), M.dark); g.put(cz(-2.4, 2.55, -1.66, .46, .12, .04), M.dark); g.put(tube([[-4.6, 4.3, -1.25], [-4.5, 2.7, -1.6]], .12), M.steel);
   g.put(pipe([[-1.5, 1.9, .5], [-1.9, 1.7, 1.2], [-2.35, 1.76, 1.75], [-2.9, 1.98, 2.0]], .24), M.bronze);
-  { const A = along([-4.55, 2.5, 2.08], norm([-1, .20, .02])), tb = (y0, y1, r0, r1, m, o = {}) => g.put(tube([[0, y0, 0], [0, y1, 0]], [r0, r1], { seg: 32, e: 2.5, cap: 'flat', ...o }), m, { at: A }); tb(-1.72, -1.28, [.28, .28], [.56, .60], M.steel); tb(-1.3, 1.02, [.57, .61], [.57, .61], TI); tb(1.0, 1.5, [.585, .625], [.44, .47], M.black); g.put(cyl(.27, .1, .03), M.hole, { at: mm(A, T(0, 1.5, 0)) }); g.put(torus(.28, .045, 32, 8), M.steel, { at: mm(A, T(0, 1.55, 0)) }); for (const y of [-1.24, .93]) tb(y, y + .1, [.60, .64], [.60, .64], M.black); tb(-.62, -.40, [.605, .645], [.605, .645], M.black);
+  if (!X) { const A = along([-4.45, 2.42, 2.02], norm([-1, .13, .02])), tb = (y, r, m, o = {}) => g.put(tube(y.map(v => [0, v, 0]), r, { seg: 32, e: 3, cap: 'flat', sub: 6, ...o }), m, { at: A }); tb([-1.75, -1.35, -.6, .9, 1.3], [[.28, .28], [.54, .56], [.68, .64], [.68, .64], [.50, .50]], MATT); tb([1.12, 1.2], [[.62, .60], [.60, .58]], M.steel);
+    g.put(xf(extrude(path('M-1.15 -.40L-.95 .46L.72 .50L.98 .20L.92 -.44Z'), .60, .72, .06), mm(RZ(90), SC(1, -1, 1))), M.steel, { at: A }); { const id = ++g.id; for (let i = 0; i < 4; i++) g.put(xf(box(.42, .10, .05, .02), T(0, -.55 + i * .34, .73)), M.hole, { at: A, id }); } g.put(pipe([[-5.6, 2.45, 2.2], [-5.95, 2.42, 2.22], [-6.2, 2.2, 2.24]], .17), M.steel); }
+  else { const A = along([-4.55, 2.5, 2.08], norm([-1, .20, .02])), tb = (y0, y1, r0, r1, m, o = {}) => g.put(tube([[0, y0, 0], [0, y1, 0]], [r0, r1], { seg: 32, e: 2.5, cap: 'flat', ...o }), m, { at: A }); tb(-1.72, -1.28, [.28, .28], [.56, .60], M.steel); tb(-1.3, 1.02, [.57, .61], [.57, .61], TI); tb(1.0, 1.5, [.585, .625], [.44, .47], M.black); g.put(cyl(.27, .1, .03), M.hole, { at: mm(A, T(0, 1.5, 0)) }); g.put(torus(.28, .045, 32, 8), M.steel, { at: mm(A, T(0, 1.55, 0)) }); for (const y of [-1.24, .93]) tb(y, y + .1, [.60, .64], [.60, .64], M.black); tb(-.62, -.40, [.605, .645], [.605, .645], M.black);
     const q = box(.03, 1.05, .40, .015), m = xf(q, T(.615, .32, 0)), uv = []; for (let i = 0; i < m.p.length; i += 3) uv.push((.86 - m.p[i + 1]) / 1.1, (.22 - m.p[i + 2]) / .44); g.put({ ...m, uv }, { c: '#22282F', gloss: .6, tex: vespaTag() }, { at: mm(A, RY(-72)) }); }
   // 把手罩和大圓燈
   const HS = q => { let d = sd.ell(q, [2.5, 8.9, 0], [1.05, .84, .98]); for (const s of [1, -1]) d = smin(d, sd.cap(q, [2.1, 8.95, s * .45], [1.78, 8.9, s * 1.5], .5, .30), .4); return smin(d, sd.ell(q, [2.45, 8.15, 0], [.62, .6, .62]), .4); }; g.ghost = true; g.put(field(HS, [1.1, 7.4, -2.1], [3.8, 9.95, 2.1], .08), a);
@@ -281,7 +305,7 @@ const LED = (g, p, r, pitch, ring) => { const at = mm(T(...p), RZ(pitch), RZ(-90
   const lens = lathe([[0, r * .36], [r * .4, r * .345], [r * .7, r * .31], [r * .88, r * .25], [r * .9, r * .05]].reverse(), { seg: 52 }), uv = []; for (let i = 0; i < lens.p.length; i += 3) uv.push(-lens.p[i + 2] / (r * 1.8) + .5, lens.p[i] / (r * 1.8) * -1 + .5); g.put({ ...lens, uv }, { c: '#FFF6D8', gloss: .9, emis: .8, tex: lampTex('led'), line: .6 }, { at }); };
 // 有字的小牌子：左右各貼一片，左邊的字翻回來
 const tag = (g, m, mat) => { g.put(m, mat); const k = xf(m, SC(1, 1, -1)); g.put({ ...k, uv: k.uv.map((v, i) => (i % 2 ? v : 1 - v)) }, mat); };
-export function cb300r(g, P) {
+export function cb300r(g, P, X) {
   const a = paintMat(P), top = [3.0, 8.45], ax = [5.5, 3.0], rx = -5.15, z = .95, SV = { c: P[0] === '#F4F7FA' ? '#8E99A5' : '#D3DAE1', gloss: .8, metal: .35 }, DK = { c: '#2E3540', gloss: .45 }, BZ = { c: '#8C7258', gloss: .7, metal: .3 };
   wheel(g, { x: ax[0], y: 3, w: 1.45, rim: M.black, dz: [.72], disc: 1.52, rot: 8, gear: M.dark }); wheel(g, { x: rx, y: 3, w: 2.0, rim: M.black, dz: [.92], disc: 1.1, rot: 20, gear: M.dark });
   // 搖臂、右邊一塊銀色三角形腳踏座
@@ -300,7 +324,8 @@ export function cb300r(g, P) {
   g.put(puff(path('M2.75 3.15L2.55 2.1L1.9 1.42L-.6 1.32L-1.5 1.75L-1.2 2.15L.9 2.05L1.7 2.35Z'), .92, .4, { h: .09 }), M.black); { const id = ++g.id; for (let i = 0; i < 3; i++) g.two(xf(box(.5, .1, .06, .03), mm(T(1.72 - i * .08, 1.98 - i * .2, .93 - i * .02), RZ(24))), M.hole, { id }); }
   // 排氣管：古銅色頭段往下繞，後面一支又短又胖的管子，下半片銀色護蓋
   g.put(pipe([[1.75, 5.65, .25], [2.45, 5.1, .35], [2.55, 3.9, .4], [2.25, 2.6, .5], [1.2, 1.85, .85], [-.6, 1.75, 1.2], [-1.9, 1.95, 1.5], [-2.7, 2.35, 1.66]], .26, 22), M.bronze);
-  { const at = along([-4.0, 3.62, 1.86], norm([-.80, .60, .05])), k = (y0, y1, r0, r1, m) => g.put(tube([[0, y0, 0], [0, (y0 + y1) / 2, 0], [0, y1, 0]], [r0, r0.map((v, i) => (v + r1[i]) / 2 + .02), r1], { seg: 30, e: 3.4, cap: 'flat', sub: 4 }), m, { at }); k(-2.0, -1.45, [.30, .28], [.66, .42], M.dark); k(-1.5, 1.62, [.72, .45], [.90, .50], M.black); k(1.6, 1.86, [.80, .44], [.70, .38], M.dark); for (const x of [-.34, .32]) { g.put(cyl(.22, .2, .04), M.steel, { at: mm(at, T(x, 1.9, 0)) }); g.put(cyl(.15, .06, .02), M.hole, { at: mm(at, T(x, 2.0, 0)) }); }
+  if (X) scorpion(g, along([-3.95, 3.58, 1.9], norm([-.80, .60, .05])), { y0: -1.35, y1: 1.7, k: [.70, .50], neck: .7, tag: 1.35, skin: carbon() });
+  else { const at = along([-4.0, 3.62, 1.86], norm([-.80, .60, .05])), k = (y0, y1, r0, r1, m) => g.put(tube([[0, y0, 0], [0, (y0 + y1) / 2, 0], [0, y1, 0]], [r0, r0.map((v, i) => (v + r1[i]) / 2 + .02), r1], { seg: 30, e: 3.4, cap: 'flat', sub: 4 }), m, { at }); k(-2.0, -1.45, [.30, .28], [.66, .42], M.dark); k(-1.5, 1.62, [.72, .45], [.90, .50], M.black); k(1.6, 1.86, [.80, .44], [.70, .38], M.dark); for (const x of [-.34, .32]) { g.put(cyl(.22, .2, .04), M.steel, { at: mm(at, T(x, 1.9, 0)) }); g.put(cyl(.15, .06, .02), M.hole, { at: mm(at, T(x, 2.0, 0)) }); }
     g.put(xf(extrude(path('M-1.0 -1.66L.70 -1.82L.60 -1.0L.18 -.1L-.12 .95L-.42 1.34L-1.04 1.42L-1.08 .2Z'), .36, .60, .11), I), SV, { at }); g.put(xf(extrude(path('M-.70 -1.2L.30 -1.32L.12 -.55L-.18 .25L-.72 .55Z'), .58, .64, .02), I), { ...M.alu, line: .5 }, { at }); const id = ++g.id; for (const [x, y] of [[-.8, 1.12], [.46, -1.52], [-.8, -1.42]]) g.put(cz(x, y, .62, .09, .08, .02), M.bolt, { at, id }); }
   g.two(tube([[-1.15, 4.75, 1.38], [-2.3, 4.45, 1.44], [-2.75, 4.7, 1.44], [-3.3, 5.6, 1.2]], .13), SV); g.two(tube([[-1.0, 4.6, 1.42], [-1.95, 4.35, 1.46], [-1.45, 3.35, 1.46], [-1.0, 4.6, 1.42]], .14, { seg: 12 }), SV); g.two(tube([[-1.45, 3.75, 1.5], [-1.45, 3.75, 2.25]], .13), M.dark);
   // 油箱：上半車色，稜角分明；下半一片黑色護膝
@@ -321,7 +346,7 @@ const cbTank = P => arts['x' + P[0]] ||= both(1100, 1284, [-1.5, 6.2, 3.3, 9.0],
 
 /* ---------- 復古車：CB350 PRO 那一型，氣冷單缸 ---------- */
 const COCOA = { c: '#6E4636', gloss: .4, soft: .1 };
-export function cb350(g, P) {
+export function cb350(g, P, X) {
   const a = paintMat(P), C = M.chrome, ax = [5.7, 3.1], rx = -5.1, top = [2.95, 8.4], z = .98, F = k => [lerp(ax[0], top[0], k), lerp(ax[1], top[1], k), z];
   wheel(g, { x: ax[0], y: 3.1, R: 3.1, w: 1.4, kind: 'mag', n: 6, rim: M.black, dz: [.72], disc: 1.55, rot: 8, gear: M.black, hub: .5 }); wheel(g, { x: rx, y: 3, w: 1.85, kind: 'mag', n: 6, rim: M.black, dz: [.86], disc: 1.1, rot: 20, gear: M.black, hub: .5 });
   // 前叉：下面黑、中間一節一節的防塵套、上面鍍鉻
@@ -340,7 +365,8 @@ export function cb350(g, P) {
   g.two(cz(-.42, 3.1, 1.0, .98, .5, .16), M.black); g.two(cz(-.42, 3.1, 1.27, .82, .1, .05), C); tag(g, flat(cz(-.42, 3.1, 1.32, .66, .06, .02), -1.08, 2.44, .24, 3.76), { ...C, tex: cbCap(), metal: .6 }); bolts(g, around(-.42, 3.1, .9, 6, 0), 1.27, .06, C); g.two(cz(1.05, 2.9, 1.0, .5, .3, .1), M.black); bolts(g, [[1.5, 3.3], [1.45, 2.45], [.6, 2.25], [.55, 3.75]], 1.02, .07, C); g.two(xf(cyl(.26, .9, .06), mm(T(-.75, 5.25, 1.0), RZ(80))), C);
   // 銀色頭段外罩，一路往下接到又長又直的鍍鉻管
   g.put(pipe([[1.45, 5.85, .45], [2.15, 6.02, .62], [2.62, 5.55, .72], [2.68, 4.5, .78], [2.5, 3.2, .9], [2.05, 2.15, 1.1], [1.0, 1.72, 1.3], [-1.2, 1.72, 1.5], [-2.2, 1.86, 1.6]], .24, 22), C); g.put(tube([[1.75, 5.98, .62], [2.35, 5.9, .74], [2.68, 5.3, .8], [2.72, 4.55, .84]], [.30, .36, .36, .28], { seg: 20 }), M.alu);
-  { const at = along([-1.9, 1.86, 1.62], norm([-4.6, .92, .22])); g.put(tube([[0, 0, 0], [0, .5, 0], [0, 2.0, 0], [0, 4.45, 0], [0, 4.85, 0]], [.25, .34, .50, .60, .58], { seg: 34, sub: 6, cap: 'flat' }), C, { at }); g.put(lathe([[.60, 4.72], [.63, 4.78], [.63, 4.92], [.56, 4.98], [.40, 4.94]], { seg: 40 }), C, { at }); g.put(cyl(.36, .08, .02), M.hole, { at: mm(at, T(0, 4.96, 0)) }); g.put(tube([[0, 1.95, 0], [0, 2.1, 0]], [.535, .54], { seg: 30, cap: 'flat' }), M.dark, { at }); }
+  if (X) { const at = along([-1.9, 1.86, 1.62], norm([-4.6, .92, .22])); g.put(tube([[0, 0, 0], [0, 1.5, 0]], .27, { seg: 24, cap: 'flat' }), TITAN, { at }); scorpion(g, at, { y0: 1.95, y1: 4.6, k: [.56, .52], neck: .6, tag: 1.25 }); }
+  else { const at = along([-1.9, 1.86, 1.62], norm([-4.6, .92, .22])); g.put(tube([[0, 0, 0], [0, .5, 0], [0, 2.0, 0], [0, 4.45, 0], [0, 4.85, 0]], [.25, .34, .50, .60, .58], { seg: 34, sub: 6, cap: 'flat' }), C, { at }); g.put(lathe([[.60, 4.72], [.63, 4.78], [.63, 4.92], [.56, 4.98], [.40, 4.94]], { seg: 40 }), C, { at }); g.put(cyl(.36, .08, .02), M.hole, { at: mm(at, T(0, 4.96, 0)) }); g.put(tube([[0, 1.95, 0], [0, 2.1, 0]], [.535, .54], { seg: 30, cap: 'flat' }), M.dark, { at }); }
   // 圓潤的油箱：兩條銀色直帶、下緣白線
   const tank = loft([sec(-1.35, 6.75, .3, .26, .2), sec(-.95, 6.85, .7, .56, .36), sec(-.1, 7.02, 1.12, .98, .56, 2.1, 2.7), sec(.9, 7.12, 1.42, 1.18, .68, 2.1, 2.9), sec(1.8, 7.16, 1.5, 1.16, .70, 2.1, 2.9), sec(2.5, 7.16, 1.32, .94, .66, 2.1, 2.7), sec(2.95, 7.14, .92, .60, .5), sec(3.2, 7.12, .5, .28, .26)], 9); g.put(sides(tank, -1.6, 6.2, 3.4, 8.6), { ...a, tex: cb350Tank(P) }); g.put(xf(cyl(.45, .14, .05), mm(T(1.05, 8.32, 0), RZ(2))), C); g.put(xf(cyl(.2, .08, .03), mm(T(1.05, 8.4, 0), RZ(2))), M.dark);
   // 圓角側蓋和橢圓標
@@ -364,7 +390,7 @@ const cbCap = () => arts.cap ||= paint(384, 384, (g, W) => { g.fillStyle = '#EDF
 const cocoaArt = () => arts.cocoa ||= paint(1000, 360, (g, W, H) => { g.setTransform(W / 5, 0, 0, -H / 1.8, 5.6 * W / 5, 7.8 * H / 1.8); for (let i = 0; i < 15; i++) { const x = -1.2 - i * .27; g.strokeStyle = 'rgba(52,28,18,.8)'; g.lineWidth = .05; g.beginPath(); g.moveTo(x, 6.55); g.lineTo(x - .05, 7.8); g.stroke(); g.strokeStyle = 'rgba(255,205,165,.28)'; g.lineWidth = .03; g.beginPath(); g.moveTo(x + .05, 6.55); g.lineTo(x, 7.8); g.stroke(); } });
 
 /* ---------- 旅行車：NT1100 那一型，並列雙缸、兩邊側箱 ---------- */
-export function nt1100(g, P) {
+export function nt1100(g, P, X) {
   const a = paintMat(P), ax = [5.95, 3.0], rx = -5.4, top = [3.35, 8.95], z = .98, DK = { c: '#39434F', gloss: .45 }, MT = { c: '#2B323C', gloss: .3 }, TI = { c: '#CDD5DC', gloss: .85, metal: .55 }, CL = { c: '#D6F0FA', gloss: 1, emis: .28, glass: 1 };
   wheel(g, { x: ax[0], y: 3, w: 1.55, rim: M.black, dz: [.72, -.72], disc: 1.52, rot: 8, gear: M.dark }); wheel(g, { x: rx, y: 3, w: 2.3, rim: M.black, dz: [.98], disc: 1.1, rot: 20, gear: M.dark });
   g.two(tube([[-.9, 3.85, 1.32], [-2.6, 3.5, 1.48], [-5.45, 3.0, 1.48]], [[.54, .2], [.46, .2], [.34, .2]], { e: 4, seg: 20 }), M.black); g.two(xf(box(.95, .6, .34, .12), T(-5.45, 3, 1.6)), M.dark); g.two(cz(rx, 3, 1.82, .24, .14, .04), M.steel); caliper(g, { x: rx, y: 3, r: 1.0, ang: 140, z: 1.16, mat: M.dark, s: .72 });
@@ -375,7 +401,8 @@ export function nt1100(g, P) {
   engine(g, { y: .3, accent: M.black, w: 1.16, fins: 3, cover: { c: '#4C4F54', gloss: .5, metal: .2 }, block: { c: '#3D4752', gloss: .4 } }); radiator(g, { x: 2.75, y: 5.35, w: 2.3, h: 2.3, tilt: 9 }); for (const zz of [-.4, .4]) g.put(pipe([[1.8, 6.1, zz], [2.42, 5.4, zz], [2.55, 4.0, zz], [2.25, 2.5, zz * .8 + .1]], .26), M.bronze);
   // 銀色頭段護蓋，沿著車底走到右後方
   g.put(tube([[2.75, 3.35, .75], [2.55, 2.4, .85], [1.9, 1.72, .95], [.2, 1.5, 1.1], [-1.2, 1.62, 1.35]], [[.34, .5], [.38, .56], [.40, .56], [.36, .46], [.30, .34]], { e: 3, seg: 22 }), TI); { const id = ++g.id; for (const [x, y] of [[1.45, 1.62], [.75, 1.56], [.05, 1.54]]) g.put(xf(box(.46, .15, .1, .05), mm(T(x, y, 1.56 - (x < .5 ? .06 : 0)), RZ(4))), { c: '#8B6A50', gloss: .5, line: .5 }, { id }); }
-  { const at = along([-4.2, 2.78, 1.86], norm([-3.9, 1.42, .30])), k = (p, r, m, o = {}) => g.put(tube(p.map(y => [0, y, 0]), r, { seg: 30, e: 2.7, cap: 'flat', sub: 5, ...o }), m, { at }); g.put(pipe([[-1.0, 1.62, 1.3], [-1.7, 1.75, 1.5], [-2.3, 2.02, 1.68]], .27), TI); k([-2.35, -1.9, -.9, -.1], [[.28, .28], [.46, .44], [.66, .56], [.72, .60]], M.black); k([-.14, .2, 1.95], [[.70, .59], [.71, .60], [.70, .58]], TI); k([1.93, 2.32], [[.72, .60], [.52, .44]], M.black); for (const x of [-.2, .24]) g.put(cyl(.17, .1, .03), M.hole, { at: mm(at, T(x, 2.33, 0)) }); g.put(xf(extrude(path('M.1 -1.75L.56 -1.1L.62 -.25L.02 -.1L-.3 -1.0Z'), .5, .66, .06), I), M.matte, { at }); }
+  if (X) { const at = along([-4.2, 2.78, 1.86], norm([-3.9, 1.42, .30])); g.put(pipe([[-1.0, 1.62, 1.3], [-1.7, 1.75, 1.5], [-2.3, 2.02, 1.68]], .27), TI); g.put(tube([[0, -2.35, 0], [0, -1.7, 0]], .28, { seg: 24, cap: 'flat' }), TITAN, { at }); scorpion(g, at, { y0: -1.15, y1: 2.05, k: [.68, .58], neck: .6, tag: 1.4 }); }
+  else { const at = along([-4.2, 2.78, 1.86], norm([-3.9, 1.42, .30])), k = (p, r, m, o = {}) => g.put(tube(p.map(y => [0, y, 0]), r, { seg: 30, e: 2.7, cap: 'flat', sub: 5, ...o }), m, { at }); g.put(pipe([[-1.0, 1.62, 1.3], [-1.7, 1.75, 1.5], [-2.3, 2.02, 1.68]], .27), TI); k([-2.35, -1.9, -.9, -.1], [[.28, .28], [.46, .44], [.66, .56], [.72, .60]], M.black); k([-.14, .2, 1.95], [[.70, .59], [.71, .60], [.70, .58]], TI); k([1.93, 2.32], [[.72, .60], [.52, .44]], M.black); for (const x of [-.2, .24]) g.put(cyl(.17, .1, .03), M.hole, { at: mm(at, T(x, 2.33, 0)) }); g.put(xf(extrude(path('M.1 -1.75L.56 -1.1L.62 -.25L.02 -.1L-.3 -1.0Z'), .5, .66, .06), I), M.matte, { at }); }
   // 車架、後段骨架
   { const id = ++g.id; for (const q of [[[2.9, 7.7, .45], [1.4, 6.9, 1.36], [-.9, 5.5, 1.44], [-1.35, 4.2, 1.42]], [[2.7, 6.6, .45], [1.3, 5.9, 1.36], [-1.0, 4.7, 1.42]]]) g.two(tube(q, .17), M.black, { id }); g.id = id; } g.two(tube([[-.9, 5.5, 1.38], [-2.8, 6.5, 1.1], [-5.0, 7.55, .85]], .16), M.black); g.two(tube([[-1.4, 4.3, 1.38], [-2.6, 5.5, 1.2], [-3.8, 6.9, 1.0]], .14), M.black);
   // 油箱：和前面的整流罩連成一體

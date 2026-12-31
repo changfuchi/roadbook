@@ -23,7 +23,7 @@ export function wire(c, id, out, ok) {
   sh.curve = Float32Array.from({ length: 1025 }, (_, i) => tanh((i / 512 - 1) * 1.8)); node.connect(cut); cut.connect(mech, 1).connect(sh); sh.connect(g).connect(out);
   return { node, g, mix, mech, set(k, v, t) { const p = node.parameters?.get(k); if (p) p.setValueAtTime(v, t); else node.now[k] = v; } };
 }
-export const levels = (E, rpm, gas) => { const k = max(0, (rpm - E.idle) / (E.top - E.idle)), x = min(1, .7 * gas + .55 * k); return [1 - x, x, .55 + .25 * k + .2 * gas]; };   // 怠速音色、催油門音色、音量
+export const levels = (E, rpm, gas) => { const k = max(0, (rpm - E.idle) / (E.top - E.idle)), x = min(1, .7 * gas + .55 * k), d = E.drive || 1; return [(1 - x) * d, x * d, .55 + .25 * k + .2 * gas]; };   // 怠速音色、催油門音色、音量。drive 大：聲音擠一點、更有力
 export function engine(kind, out) {
   const c = audio(), id = kind in BIKE ? kind : 'adv', E = BIKE[id]; let rpm = E.idle, gas = 0, start = 0, cut = 0, gear = 0, W = null, over = false;
   const put = () => { if (!W) return; const t = c.currentTime, on = cut > 0 ? 0 : gas, [a, b, v] = levels(E, rpm, on); W.set('rpm', rpm, t); W.set('gas', on, t); W.set('start', start, t); W.mix[0].gain.setTargetAtTime(a, t, .035); W.mix[1].gain.setTargetAtTime(b, t, .035); W.g.gain.setTargetAtTime(v * E.vol * me.vol, t, .04); };
@@ -36,6 +36,10 @@ export function engine(kind, out) {
     ride(v, up, dt) { cut -= dt; let to; if (E.cvt) to = E.idle * 2.6 + (E.top * .68 - E.idle * 2.6) * min(1, .35 + .4 * v + .5 * max(0, up)); else { const q = v * 5.9, n = floor(q); if (n !== gear) { gear = n; cut = 90; } to = E.idle * 1.5 + (E.top * .62 - E.idle) * (.35 + .65 * (q - n)) * (.55 + .45 * min(1, v * 2)); } gas += (min(1, .35 + v * .3 + max(0, up) * .5) - gas) * (1 - exp(-dt / 200)); rpm += (to - rpm) * (1 - exp(-dt / 160)); put(); },
     stop(s = .25) { over = true; if (!W) return; const t = c.currentTime, w = W; w.g.gain.cancelScheduledValues(t); w.g.gain.setTargetAtTime(0, t, s / 3); setTimeout(() => { w.node.port?.postMessage('end'); w.node.disconnect(); w.g.disconnect(); }, s * 1000 + 200); W = null; } };
   ready(c).then(ok => { if (over) return; W = wire(c, id, out || c.destination, ok); W.g.gain.value = 0; put(); }); return me;
+}
+let tasting = null;
+export function taste(kind) {   // 換排氣管時聽一下：怠速、催一把、收油
+  tasting?.(); const m = engine(kind); let n = 0; m.vol = .9; const id = setInterval(() => { n += 40; m.rev(n < 360 ? 0 : n < 1000 ? .85 : 0, 40); if (n > 2300) tasting?.(.5); }, 40); tasting = (s = .08) => { clearInterval(id); m.stop(s); tasting = null; };
 }
 const noise = (c, len) => { const b = c.createBuffer(1, round(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; return s; };
 function puff(c, out, t, { f = 1000, q = 1, type = 'bandpass', len = .1, g = .3, to } = {}) { const s = noise(c, len + .02), b = c.createBiquadFilter(), v = c.createGain(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + len); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b).connect(v).connect(out); s.start(t); s.stop(t + len + .02); }

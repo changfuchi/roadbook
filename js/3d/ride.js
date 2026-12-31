@@ -18,7 +18,7 @@ export function start(o) {
   const hill = pts.length ? `M0 50L${pts.join('L')}L300 50Z` : 'M0 30H300V50H0Z', clip = s('rect', { x: 0, y: 0, width: 0, height: 50 });
   const bar = h('input', { type: 'range', min: 0, max: end, step: .1, value: 0, 'aria-label': '騎到第幾公里' }); bar.oninput = () => { jump(+bar.value); on = false; show(); };
   let snd = null; const ear = h('button.ear3', { type: 'button', 'aria-label': '引擎聲', onclick: () => hear(!snd) }), hear = async yes => {   // 引擎聲：平常不出聲，按了才有
-    store.set('ear', yes ? 1 : 0); if (yes) try { const m = await import('../more/sound.js'); if (!gone && !snd) snd = m.engine(R.picked().bike); } catch { yes = false; } else { snd?.stop(); snd = null; } ear.replaceChildren(icon(yes ? 'sound' : 'mute', 22)); ear.setAttribute('aria-pressed', String(!!yes)); };
+    store.set('ear', yes ? 1 : 0); if (yes) try { const m = await import('../more/sound.js'); if (!gone && !snd) snd = m.engine(R.tuned()); } catch { yes = false; } else { snd?.stop(); snd = null; } ear.replaceChildren(icon(yes ? 'sound' : 'mute', 22)); ear.setAttribute('aria-pressed', String(!!yes)); };
   const panel = h('div.ride3', null, h('div.row3', null, play, h('div', null, h('div.big3', null, '海平面以上 ', big, ' 公尺'), sub, then), ear),
     h('div.hill3', null, s('svg', { viewBox: '0 0 300 50', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('path', { d: hill, class: 'all' }), s('clipPath', { id: 'ridden' }, clip), s('path', { d: hill, class: 'done', 'clip-path': 'url(#ridden)' })), bar));
   if (!film) { el.append(panel); hear(!!store.get('ear', 0)); } el.classList.add('riding'); go.replaceChildren(icon('x', 20), '結束');
@@ -29,7 +29,7 @@ export function start(o) {
   const cv = document.createElement('canvas'); cv.width = cv.height = SIZE; let stage = null;
   try {
     stage = new Stage(cv, { dim: .5 }); const d = min(devicePixelRatio || 1, 2), v = stage.view, unit = SIZE / 21.5; stage.size(round(SIZE * d), round(SIZE * d)); stage.ink = unit * d * .036; v.dist = 60; v.fov = 2 * atan2(SIZE / 2 / unit, v.dist) / rad;
-    const { pet, bike, paint } = R.picked(); dresser(stage)({ pet, bike, paint: R.PAINTS[paint].slice(0, 3) }).then(ok => { if (!ok || gone) return; face.remove(); face = null; node.append(cv); self.ready = true; o.kick(); }, () => {}).finally(rest);
+    dresser(stage)(R.look3()).then(ok => { if (!ok || gone) return; face.remove(); face = null; node.append(cv); self.ready = true; o.kick(); }, () => {}).finally(rest);
   } catch { stage = null; }
 
   /* 往前騎 */

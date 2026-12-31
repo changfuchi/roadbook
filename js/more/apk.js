@@ -19,7 +19,7 @@ export function open() {
 }
 const bag = () => {
   const trips = Object.entries(T.saved()).filter(([, t]) => !t.gone).map(([id, t]) => [id, t.code]), { pet, bike, paint } = R.picked(), checks = {};
-  for (const [id] of trips) { const l = Object.entries(store.get(`check.${id}`, {})).filter(x => x[1]).map(x => x[0]); if (l.length) checks[id] = l; } return JSON.stringify({ v: 1, trips, look: { pet, bike, paint }, name: P.myName(), checks, stamps: store.get('stamps', {}) });
+  for (const [id] of trips) { const l = Object.entries(store.get(`check.${id}`, {})).filter(x => x[1]).map(x => x[0]); if (l.length) checks[id] = l; } return JSON.stringify({ v: 1, trips, look: { pet, bike, paint, pipes: R.allPipes() }, name: P.myName(), checks, stamps: store.get('stamps', {}) });
 };
 function move() {   // 叫手機打開 3275，行程的代碼直接交給它，不經過網路。沒裝的話回到這一頁
   store.set('moved', Date.now()); const q = encodeURIComponent; location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=${PACK};S.move=${q(bag())};S.browser_fallback_url=${q(location.href)};end`;
@@ -38,6 +38,7 @@ export function take(raw) {
     if (yes.disabled) return; yes.disabled = true; let got = 0; yes.textContent = '搬家中…';
     for (const [id, code] of trips) try { await T.open(id, code); got++; } catch { /* 主揪刪掉的，或現在沒網路 */ }
     for (const [k, all] of [['pet', R.PETS], ['bike', R.BIKES], ['paint', R.PAINTS]]) if (typeof look[k] === 'string' && Object.hasOwn(all, look[k])) store.set(k, look[k]);
+    if (look.pipes && typeof look.pipes === 'object') { R.pick({ pipes: look.pipes }); store.set('pipes', R.allPipes()); }
     if (name && !P.myName()) P.setName(name);
     const book = store.get('stamps', {}); for (const [id, b] of stamps) { const old = book[id]; if (!old) book[id] = b; else for (const k of b.list) if (!old.list.some(o => o[0] === k[0] && o[1] === k[1])) old.list.push(k); } store.set('stamps', book);
     for (const [id, l] of Object.entries(x.checks && typeof x.checks === 'object' ? x.checks : {})) if (has.has(id) && Array.isArray(l)) { const v = store.get(`check.${id}`, {}); for (const s of l.slice(0, 200)) if (text(s, 200)) v[s] = true; store.set(`check.${id}`, v); }
