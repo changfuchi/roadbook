@@ -25,30 +25,41 @@ const REAL = {
   cb350: { lamp: [.768, .512], head: .461, pipe: [.224, .757] },
   vespa: { lamp: [.701, .399], head: .489, pipe: [.222, .786] },
 };
-const MAN = { lamp: [.800, .410], head: .487 };   // 真人騎士的圖
-const CASE = { adv: { off: '', on: 'B' }, nt1100: { on: '', off: 'N' } };   // 哪幾台能選旅行箱，圖檔名要多加的字；寫在前面的是平常的樣子
+const MAN = { lamp: [.800, .410], head: .487 };   // 真人騎士：使用者給的那兩張 ADV
+const SEAT = { naked: .507, sport: .585, cruiser: .470, scooter: .495, vespa: .499, cb300r: .531, cb350: .482, nt1100: .503 };   // 真人騎士坐在每台車上，頭在哪裡
+const CASE = { adv: { off: '', on: 'B', top: 'B' }, nt1100: { on: '', off: 'N' } };   // 哪幾台能選旅行箱，圖檔名要多加的字；寫在前面的是平常的樣子
 const LIST = { pet: PETS, bike: BIKES, paint: PAINTS, style: STYLES }, BASE = { pet: 'dog', bike: 'adv', paint: 'red', style: 'toon' }, now = { ...BASE }, pipes = { vespa: 'scorpion' }, boxes = {};   // 排氣管、旅行箱每台車各記各的；偉士牌一開始就是蠍子管
 export const pick = o => {
   for (const k in o) if (LIST[k]?.[o[k]]) now[k] = o[k];
   for (const [b, p] of Object.entries({ ...o.pipes, ...(o.pipe ? { [now.bike]: o.pipe } : {}) })) if (BIKES[b] && PIPES[p]) pipes[b] = p;
   for (const [b, x] of Object.entries({ ...o.boxes, ...(o.box ? { [now.bike]: o.box } : {}) })) if (CASE[b] && BOXES[x]) boxes[b] = x;
 };
-// 真人騎士（彩蛋，who.js 解鎖後給）：一張圖就是車加人，整組造型換成它。車是 Tiger Sport 660，所以聲音、立體版用紅色 ADV 加旅行箱
-let man = null, want = () => {};   // {name, i, looks: [{n 名稱, pic 圖, head 頭像, f 圖檔, h 頭像檔}]}
-const LONE = { bike: 'adv', paint: 'red', pipe: 'stock', box: 'on' }, faces = new Map(), clear = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';   // faces：車友的真人頭像，檔名 → 圖
-export const setMan = m => { man = m; for (const l of m?.looks || []) if (l.head) faces.set(l.h, l.head); }, theMan = () => man, manNow = () => man && man.looks[man.i];
+// 真人騎士（彩蛋，who.js 解鎖後給）：車加人是一張圖，整組造型換成它。有 free 的可以換車型、車色、排氣管、旅行箱，記在 his，跟動物的分開；
+// 沒有 free 的只有給的那幾張圖，車當成紅色 ADV 加旅行箱
+let man = null, want = () => {};   // {name, i, looks: [{n 名稱, pic 圖, head 頭像, f 圖檔, h 頭像檔}], free, pic 換過車的圖, files 那張圖用到的檔}
+const LONE = { bike: 'adv', paint: 'red', pipe: 'stock', box: 'on' }, his = { bike: 'adv', paint: 'red', pipes: { vespa: 'scorpion' }, boxes: { adv: 'on' } }, faces = new Map(), clear = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';   // faces：車友的真人頭像，檔名 → 圖
+export const setMan = m => { man = m; for (const l of m?.looks || []) if (l.head) faces.set(l.h, l.head); }, theMan = () => man, manNow = () => man && (man.free ? { ...man.looks[0], pic: man.pic } : man.looks[man.i]);
+const free = () => !!man?.free, sel = () => free() ? his : { ...now, pipes, boxes };
+export const worn = () => ({ bike: his.bike, paint: his.paint, pipes: { ...his.pipes }, boxes: { ...his.boxes } }), wish = () => ({ bike: his.bike, paint: his.paint, pipe: his.pipes[his.bike] || 'stock', box: CASE[his.bike] && (his.boxes[his.bike] || Object.keys(CASE[his.bike])[0]) });
+export function wear(o) {   // 真人換車
+  if (BIKES[o.bike]) his.bike = o.bike; if (PAINTS[o.paint]) his.paint = o.paint;
+  for (const [b, p] of Object.entries({ ...o.pipes, ...(o.pipe ? { [his.bike]: o.pipe } : {}) })) if (BIKES[b] && PIPES[p]) his.pipes[b] = p;
+  for (const [b, x] of Object.entries({ ...o.boxes, ...(o.box ? { [his.bike]: o.box } : {}) })) if (Object.hasOwn(CASE[b] || {}, x)) his.boxes[b] = x;
+}
 export const onWant = fn => { want = fn; };   // 還沒有的頭像跟 who.js 要，拿到再換上
 export function gotFace(f, src) { faces.set(f, src); for (const i of document.querySelectorAll(`img[data-who="${f}"]`)) { i.src = src; i.classList.add('man'); } }
-const boxOf = b => CASE[b] && (boxes[b] || Object.keys(CASE[b])[0]), spot = () => (man && MAN) || (now.style === 'real' && REAL[now.bike]) || SPOT[now.bike];
-export const allBoxes = () => ({ ...boxes }), hasBox = () => !!CASE[now.bike];
-export const allPipes = () => ({ ...pipes }), own = () => ({ ...now }), picked = () => (man ? { ...now, ...LONE, who: manNow().h } : { ...now, pipe: pipes[now.bike] || 'stock', box: boxOf(now.bike) });   // own：自己選的那一組，不管現在是不是真人
+const boxOf = b => CASE[b] && (sel().boxes[b] || Object.keys(CASE[b])[0]), given = () => his.bike === 'adv';   // given：用使用者給的那張圖改的
+const spot = () => man ? free() && !given() ? { ...REAL[his.bike], head: SEAT[his.bike] } : MAN : (now.style === 'real' && REAL[now.bike]) || SPOT[now.bike];
+export const allBoxes = () => ({ ...boxes }), boxNames = () => !CASE[sel().bike] ? null : free() && his.bike === 'adv' ? { off: '沒有旅行箱', on: '側箱', top: '側箱＋後箱' } : BOXES;
+export const allPipes = () => ({ ...pipes }), own = () => ({ ...now }), picked = () => { if (man && !man.free) return { ...now, ...LONE, who: manNow().h }; const { bike, paint, pipes: p } = sel(); return { ...now, bike, paint, pipe: p[bike] || 'stock', box: boxOf(bike), ...(man ? { who: manNow().h } : {}) }; };   // own：自己選的那一組，不管現在是不是真人
 export const tuned = (o = picked()) => o.bike + (o.pipe === 'scorpion' ? 'X' : '');   // 這台車加上排氣管的代號，引擎聲用它
 const carOf = o => tuned(o) + (CASE[o.bike]?.[o.box] || '');   // 圖檔名再加上旅行箱
-export const look3 = () => { const { pet, bike, paint, pipe, box } = picked(); return { pet, bike, color: paint, paint: PAINTS[paint].slice(0, 3), x: pipe === 'scorpion', box: box === 'on', real: now.style === 'real', man: !!man }; };   // 給立體版
+export const look3 = () => { const { pet, bike, paint, pipe, box } = picked(); return { pet, bike, color: paint, paint: PAINTS[paint].slice(0, 3), x: pipe === 'scorpion', box: box === 'on' || box === 'top', real: now.style === 'real', man: !!man }; };   // 給立體版
 export const valid = o => Object.fromEntries(Object.keys(LIST).map(k => [k, Object.hasOwn(LIST[k], o?.[k]) ? o[k] : BASE[k]]));   // 別人傳來的造型，不在清單裡就用預設
 export function spots() { const { lamp, head } = spot(); return { lamp, head: [head - .15, head + .15] }; }
 
-const url = (n, style = now.style) => `art/${style === 'real' ? 'r/' : ''}${n}.webp`, img = (n, cls, style) => h('img', { src: url(n, style), class: cls, alt: '', draggable: 'false' });
+const DIR = { real: 'r/', ink: 'm/' }, url = (n, style = now.style) => `art/${DIR[style] || ''}${n}.webp`, inkOr = () => free() ? 'ink' : now.style,   // m：漫畫線條的車，給真人騎士騎
+  img = (n, cls, style) => h('img', { src: url(n, style), class: cls, alt: '', draggable: 'false' });
 const REEL = [0, 1, 2];   // 輪子轉動的三格
 
 // 不給 size 就跟著 CSS 的 --pet。圖抓不到（沒網路又沒存過）就換成一定有存的柴犬騎 ADV
@@ -70,13 +81,15 @@ export function rider({ size, mood = 'open', arm = 'hold', ...as } = {}) {
   draw({ ...now, pipe: as.bike ? null : pipes[now.bike], box: as.bike ? null : boxOf(now.bike), ...as }, pose);   // 別人的車不知道換了什麼管、有沒有箱子，畫原廠的
   return el;
 }
-export const bikeUrl = o => man && !o ? manNow().pic : url(`b-${carOf({ ...picked(), ...o })}-${picked().paint}`), petUrl = (mood = 'happy') => man ? clear : url(`p-${now.pet}-${now.bike}-${mood}`), backUrls = () => [`r-${carOf(picked())}-${now.paint}`, `q-${now.pet}-${now.bike}`].map(n => url(n)), bike = id => img(`b-${carOf({ bike: id, pipe: pipes[id], box: boxOf(id) })}-${now.paint}`);
+export const bikeUrl = o => man && !o ? manNow().pic : url(`b-${carOf({ ...picked(), ...o })}-${picked().paint}`, inkOr()), petUrl = (mood = 'happy') => man ? clear : url(`p-${now.pet}-${now.bike}-${mood}`), backUrls = () => [`r-${carOf(picked())}-${now.paint}`, `q-${now.pet}-${now.bike}`].map(n => url(n)), bike = id => img(`b-${carOf({ bike: id, pipe: sel().pipes[id], box: boxOf(id) })}-${sel().paint}`, null, inkOr());
+export const inkUrl = () => { const o = wish(); return url(`b-${carOf(o)}-${o.paint}`, 'ink'); };   // 真人現在騎的車，還沒坐人
 // 排氣管、旅行箱的特寫：從車子的圖裡放大那一塊
-const near = (o, [x, y], k) => { const pos = (p, k) => `${Math.max(0, Math.min(100, (p * k - .5) / (k - 1) * 100)).toFixed(1)}%`; return h('span.tube', { style: { '--pic': `url(${bikeUrl(o)})`, '--x': pos(x, k), '--y': pos(y, k * 750 / 720 * 2.3), '--z': k * 100 + '%' } }); };
-export const pipePic = id => near({ pipe: id }, spot().pipe, 2.7), boxPic = id => near({ box: id }, spot().box, 1.9), stylePic = id => h('img.face', { src: url(head('happy'), id), alt: '', draggable: 'false' });
+const near = (src, [x, y], k) => { const pos = (p, k) => `${Math.max(0, Math.min(100, (p * k - .5) / (k - 1) * 100)).toFixed(1)}%`; return h('span.tube', { style: { '--pic': `url(${src})`, '--x': pos(x, k), '--y': pos(y, k * 750 / 720 * 2.3), '--z': k * 100 + '%' } }); };
+const part = k => (free() ? REAL[his.bike] : spot())[k];
+export const pipePic = id => near(bikeUrl({ pipe: id }), part('pipe'), 2.7), boxPic = id => free() && given() && id !== 'off' ? near(man.looks[id === 'top' ? man.looks.length - 1 : 0].pic, [.16, id === 'top' ? .43 : .52], 1.9) : near(bikeUrl({ box: id }), part('box'), 1.9), stylePic = id => h('img.face', { src: url(head('happy'), id), alt: '', draggable: 'false' });
 const head = (mood, as) => { const o = { ...now, ...as }; return `h-${o.pet}-${o.bike}-${mood}`; };
 const real1 = as => as ? as.who : manNow()?.h;   // 這個人用真人頭像的話，是哪個檔
 export const faceUrl = (mood = 'open', as) => faces.get(real1(as)) || url(head(mood, as));
 export const face = (size = 34, mood = 'open', as) => { const f = real1(as) || null; if (f && !faces.has(f)) want(f); return h('img.face', { src: faceUrl(mood, as), class: f && faces.has(f) ? 'man' : null, 'data-who': f, width: size, height: size, alt: '', draggable: 'false', onerror: e => { const i = e.currentTarget; if (!i.dataset.spare) { i.dataset.spare = 1; i.src = url('h-dog-adv-open', 'toon'); } } }); };
 // 目前這組會用到的圖，先存進手機，沒訊號時也看得到
-export const files = () => { if (man) return man.looks.flatMap(l => [`who/${l.f}.bin`, `who/${l.h}.bin`]); const { pet, bike: b, paint } = now, car = carOf(picked()); return [`b-${car}-${paint}`, ...REEL.map(i => `w-${car}-${i}`), ...['open', 'happy', 'sleep', 'wave', 'wave2'].map(p => `p-${pet}-${b}-${p}`), ...['open', 'happy', 'sleep'].map(m => `h-${pet}-${b}-${m}`)].map(n => url(n)).concat(now.style === 'real' ? backUrls() : []); };
+export const files = () => { if (man) return [...man.looks.flatMap(l => [`who/${l.f}.bin`, `who/${l.h}.bin`]), ...(man.files || [])]; const { pet, bike: b, paint } = now, car = carOf(picked()); return [`b-${car}-${paint}`, ...REEL.map(i => `w-${car}-${i}`), ...['open', 'happy', 'sleep', 'wave', 'wave2'].map(p => `p-${pet}-${b}-${p}`), ...['open', 'happy', 'sleep'].map(m => `h-${pet}-${b}-${m}`)].map(n => url(n)).concat(now.style === 'real' ? backUrls() : []); };

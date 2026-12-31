@@ -454,6 +454,7 @@
 .mrow .picks{margin-top:0}
 .mrow button{background:#fff;color:#22303D}
 .mrow .by-look img{max-width:104px}
+.mnote{margin:10px 0 0;padding:7px 14px;border-radius:14px;background:#22303D;color:#fff;font-size:15px;font-weight:700;line-height:1.5;text-align:center}
 .manin .btn.big{width:100%;max-width:400px;margin-top:10px}
 @keyframes manin{0%{transform:translateX(-120%) rotate(-9deg)}70%{transform:translateX(2.5%) rotate(-2deg)}100%{transform:none}}
 @keyframes mline{0%{opacity:0;transform:translateX(-30%)}35%{opacity:1}100%{opacity:.55;transform:none}}

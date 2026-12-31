@@ -280,7 +280,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .by-pipe,.by-box,.by-style{grid-template-columns:repeat(2,minmax(0,1fr))}
 .by-style button{grid-auto-flow:column;justify-content:center;align-content:center;align-items:center;gap:10px;padding:6px 4px;font-size:17px}
 .by-style .face{width:52px;height:52px}
-.by-style.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.by-style.three,.by-box.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.by-box.three button{padding-inline:2px;white-space:nowrap;font-size:min(15px,3.9vw);letter-spacing:-.02em}
+.swap .pet{opacity:.45;transition:opacity .15s}
 .by-style.three button{grid-auto-flow:row;gap:3px;padding:8px 4px 7px;font-size:16px}
 .by-look{grid-template-columns:repeat(2,minmax(0,1fr))}
 .by-look img{width:100%;max-width:170px;height:auto;aspect-ratio:.96;pointer-events:none}

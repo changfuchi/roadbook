@@ -21,23 +21,42 @@ export const mine = () => { const m = me(), p = m && person(m.id); return p ? { 
 async function list() {   // 每次抓最新的，沒網路就用上次的
   try { const l = JSON.parse(new TextDecoder().decode(await reveal(await group(), un64((await (await fetch('who/list.json', { cache: 'no-store' })).json()).box)))); store.set('who.all', l); return l.people; } catch { return store.get('who.all')?.people; }
 }
+const seen = new Map(), get = (f, key) => { if (!seen.has(f)) seen.set(f, pull(f, key).catch(e => { seen.delete(f); throw e; })); return seen.get(f); };   // 解開過的不用再解一次
 async function dress(p, k, i, still) {   // still：圖載好的時候還要不要換上
-  const K = await aes(un64(k)), G = await group(), looks = await Promise.all(p.pics.map(async l => ({ ...l, pic: await pull(l.f, K), head: await pull(l.h, G) })));
-  if (!still || still()) R.setMan({ name: p.name, i: Math.min(i || 0, looks.length - 1), looks });
+  const K = await aes(un64(k)), G = await group(), looks = await Promise.all(p.pics.map(async l => ({ ...l, pic: await get(l.f, K), head: await get(l.h, G) }))), m = { name: p.name, i: Math.min(i || 0, looks.length - 1), looks, free: !!p.rides };
+  if (m.free) {   // 上次騎哪台就哪台；那台的圖抓不到，先騎給的那張
+    const first = { bike: 'adv', paint: 'red', pipe: 'stock', box: i ? 'top' : 'on' }; R.wear((me()?.id === p.id && me().ride) || first);
+    Object.assign(m, await mount(p, K).catch(() => { R.wear(first); return { pic: looks[m.i].pic, files: [] }; }));
+  }
+  if (!still || still()) R.setMan(m);
+}
+// 真人騎現在選的那台車：ADV 是使用者給的圖改的，整張都有；其他的把人（加密）疊到車（art/m）上，畫成一張
+const made = new Map(), load = async src => { const i = new Image(); i.src = src; await i.decode(); return i; };
+async function mount(p, K) {
+  const o = R.wish(), whole = o.bike === 'adv', f = !whole ? p.rides[o.bike] : p.rides[`adv-${o.box}${o.pipe === 'scorpion' ? 'X' : ''}-${o.paint}`] || p.pics[o.box === 'top' ? p.pics.length - 1 : 0].f, man = await get(f, K); if (whole) return { pic: man, files: [`who/${f}.bin`] };
+  const car = R.inkUrl(), files = [car, `who/${f}.bin`]; if (made.has(car)) { const pic = made.get(car); made.delete(car); made.set(car, pic); return { pic, files }; }
+  const c = document.createElement('canvas'), g = c.getContext('2d'), L = await Promise.all([car, man].map(load)); c.width = L[0].naturalWidth; c.height = L[0].naturalHeight; for (const i of L) g.drawImage(i, 0, 0, c.width, c.height);
+  const pic = URL.createObjectURL(await new Promise(ok => c.toBlob(ok, 'image/webp', .92))); made.set(car, pic); if (made.size > 24) { const [old] = made.keys(); setTimeout(URL.revokeObjectURL, 5000, made.get(old)); made.delete(old); } return { pic, files };
+}
+let turn = 0;
+export async function wear(o) {   // 換車型、車色、排氣管、旅行箱。圖抓不到就留在原本那台。回傳換好了沒（連續按很快的，只算最後一次）
+  const was = R.worn(), n = ++turn, p = person(me().id); R.wear(o);
+  try { const x = await mount(p, await aes(un64(me().k))); if (n !== turn || !R.theMan()) return false; note({ ride: R.worn() }); R.setMan({ ...R.theMan(), ...x }); return true; }
+  catch { if (n === turn) { R.wear(was); toast('圖載不下來，有網路時再試一次'); } return n === turn; }
 }
 // 打開 APP 時把上次的真人換上；圖存過就不用網路
 export async function wake() { const m = me(), p = m?.on && person(m.id); if (p) try { await dress(p, m.k, m.i, () => me()?.on); } catch { /* 沒網路又沒存過，先用動物 */ } }
 export async function use(on) { note({ on }); if (on) { await wake(); if (me()?.on && !R.theMan()) toast('圖載不下來，有網路時再試一次'); } else R.setMan(null); }
-export function look(i) { note({ i }); R.setMan({ ...R.theMan(), i }); }
+export async function look(i) { if (R.theMan().free) return wear({ bike: 'adv', box: i ? 'top' : 'on' }); note({ i }); R.setMan({ ...R.theMan(), i }); }
 // 打開行程：記下群組鑰匙，順便看名單有沒有換新、我的密碼記好了沒
 export async function enter(trip, fn) {
   redraw = fn; if (!trip.who) return; if (store.get('who.g') !== trip.who) store.set('who.g', trip.who); const m = me(); if (!m) return;
-  const old = JSON.stringify(person(m.id)?.pics), all = await list(), p = all?.find(x => x.id === m.id), w = me(); if (!all || !w) return;
+  const what = x => JSON.stringify([x?.pics, x?.rides]), old = what(person(m.id)), all = await list(), p = all?.find(x => x.id === m.id), w = me(); if (!all || !w) return;
   if (!p || (p.lock ? p.lock !== (w.claim || w).lock : !w.claim)) {   // 名單拿掉了、4 碼重設了、或被別人先登記
     store.del('who'); R.setMan(null); redraw(); return p && toast(p.lock ? `${p.name} 已經用別的 4 碼登記過了` : `${p.name} 的 4 碼清掉了，再打一次 @${p.name} 重設`);
   }
   if (w.claim && p.lock) note({ claim: null, lock: p.lock });
-  if (me().on && (!R.theMan() || JSON.stringify(p.pics) !== old)) { await wake(); redraw(); }
+  if (me().on && (!R.theMan() || what(p) !== old)) { await wake(); redraw(); }
   tell();
 }
 // 車友的真人頭像：看到了才抓
@@ -75,7 +94,7 @@ function ask(p, done, again, bad) {
 async function unlock(p, last4) {   // 對了就換上。還沒有人設過密碼的，這 4 碼就是密碼
   const salt = p.salt ? un64(p.salt) : rnd(16), base = await crypto.subtle.importKey('raw', te.encode(p.name + last4), 'PBKDF2', false, ['deriveBits']), key = await aes(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, base, 256)); let k = p.key;
   if (p.lock) try { k = b64(await reveal(key, un64(p.lock))); } catch { return false; }
-  await dress(p, k, 0); store.set('who', { id: p.id, k, i: 0, on: true, lock: p.lock, claim: p.lock ? null : { id: p.id, salt: b64(salt), lock: b64(await conceal(key, un64(k))) } });
+  await dress(p, k, 0); store.set('who', { id: p.id, k, i: 0, on: true, ...(p.rides ? { ride: R.worn() } : {}), lock: p.lock, claim: p.lock ? null : { id: p.id, salt: b64(salt), lock: b64(await conceal(key, un64(k))) } });
   tell(); return true;
 }
 async function tell() {   // 密碼交給電腦記進 GitHub。電腦沒開，信會留 12 小時；還沒記好的，下次打開行程再送
@@ -86,9 +105,9 @@ async function tell() {   // 密碼交給電腦記進 GitHub。電腦沒開，�
 }
 
 /* ---------- 出場、換圖 ---------- */
-export const looks = then => { const m = R.theMan(); return h('div.picks.by-look', { role: 'group', 'aria-label': '換一張' }, m.looks.map((l, i) => h('button', { type: 'button', 'aria-pressed': String(i === m.i), onclick: () => { look(i); then(); } }, h('img', { src: l.pic, alt: '', draggable: 'false' }), l.n))); };
+export const looks = then => { const m = R.theMan(); return h('div.picks.by-look', { role: 'group', 'aria-label': '換一張' }, m.looks.map((l, i) => h('button', { type: 'button', 'aria-pressed': String(i === (m.free ? { on: 0, top: 1 }[R.picked().box] : m.i)), onclick: () => look(i).then(then) }, h('img', { src: l.pic, alt: '', draggable: 'false' }), l.n))); };
 async function show(done) {
-  const { full, style } = await import('./more/full.js'); await style(); close(); redraw(); const m = R.theMan(), road = h('div.mroad'), row = h('div.mrow'), draw = first => { road.replaceChildren(h('i.mline'), h('div.mman', { class: first ? 'in' : null }, R.rider({ mood: 'happy' }))); row.replaceChildren(looks(() => { draw(); redraw(); })); };
+  const { full, style } = await import('./more/full.js'); await style(); close(); redraw(); const m = R.theMan(), road = h('div.mroad'), row = h('div.mrow'), draw = first => { road.replaceChildren(h('i.mline'), h('div.mman', { class: first ? 'in' : null }, R.rider({ mood: 'happy' }))); row.replaceChildren(looks(() => { draw(); redraw(); })); if (m.free) row.append(h('p.mnote', null, '車型、車色、排氣管也能換，在「準備」的「選騎車夥伴」。')); };
   const box = full('manin', [h('div.mtop', null, h('small', null, '彩蛋打開了'), h('h1', null, '真人騎士'), h('b', null, m.name)), road, row, h('button.btn.big.solid', { type: 'button', onclick: () => box.end() }, '上路')], () => { redraw(); done(); });
   draw(true); import('./more/sound.js').then(s => s.taste(R.tuned()), () => {});
 }
