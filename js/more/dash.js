@@ -1,4 +1,5 @@
 // 騎乘儀表：整個螢幕只放騎車時要看的，字大、按鈕大。後面看到的是自己的車，會跟著真的車一起傾斜
+import * as N from '../native.js';
 import { h, s, icon, put, store, toast, now, hm, md, hav, dateIn, dayDiff } from '../util.js';
 import * as A from '../art.js';
 import * as R from '../rider.js';
@@ -47,7 +48,7 @@ export async function open(c) {   // c：主程式給的資料
   }
   function tell(text, ms = 9000) { clearTimeout(saying); saying = 0; if (bubble.textContent !== text) bubble.textContent = text; bubble.classList.toggle('on', !!text); if (text && ms) saying = setTimeout(() => { saying = 0; bubble.classList.remove('on'); bubble.textContent = ''; }, ms); }
   function buttons() {
-    const on = !!store.get('talk', 0); bar.replaceChildren(...[h('button.dbtn', { type: 'button', 'aria-pressed': String(on && Talk.can()), onclick: () => { if (!Talk.can()) return tell('這支手機不能播報'); store.set('talk', on ? 0 : 1); if (on) Talk.hush(); else { Talk.say('語音播報開了'); tell('快到站、爬高、天黑、車友快訊都會說。APP 要開在畫面上'); } buttons(); } }, icon(on && Talk.can() ? 'sound' : 'mute', 26), on && Talk.can() ? '播報 開' : '播報 關'),
+    const on = !!store.get('talk', 0); bar.replaceChildren(...[h('button.dbtn', { type: 'button', 'aria-pressed': String(on && Talk.can()), onclick: () => { if (!Talk.can()) return tell('這支手機不能播報'); store.set('talk', on ? 0 : 1); if (on) Talk.hush(); else { Talk.say('語音播報開了'); tell('快到站、爬高、天黑、車友快訊都會說。' + (N.on ? '記路線時切去導航也會說' : 'APP 要開在畫面上')); } buttons(); } }, icon(on && Talk.can() ? 'sound' : 'mute', 26), on && Talk.can() ? '播報 開' : '播報 關'),
       c.over ? null : h('button.dbtn', { type: 'button', onclick: () => c.crew.talk() }, A.pic('mega', 28), '隊伍快訊'), h('button.dbtn', { type: 'button', onclick: ask }, icon('talk', 26), '問夥伴'), c.over || !c.rec ? null : c.rec.on() ? h('button.dbtn.hotcam', { type: 'button', onclick: () => c.rec.shoot().catch(() => tell('第一次打開要有網路')) }, A.pic('cam', 28), '拍照') : h('button.dbtn', { type: 'button', onclick: () => c.rec.begin().then(buttons, () => tell('路線記錄打不開')) }, A.pic('trail', 28), '記路線')].filter(Boolean));
   }
   function ask() {   // 用說的問：下一站、加油、天氣…

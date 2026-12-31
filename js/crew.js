@@ -5,6 +5,7 @@ import * as A from './art.js';
 import * as R from './rider.js';
 import * as P from './riders.js';
 import { sheet, close, redraw, isOpen } from './sheet.js';
+import * as N from './native.js';
 
 let S, act, boxNow = null;   // S：主程式的狀態；act：主程式提供的動作
 export function init(state, actions) {
@@ -13,6 +14,8 @@ export function init(state, actions) {
   P.onSay((m, x) => act.calm(() => hear(m, x)));
   document.addEventListener('visibilitychange', awake);   // 手機一切走就會取消「螢幕保持亮著」，回來要重新開
 }
+
+const STAY = N.on ? '切去導航、關螢幕的時候，開著「路線記錄」位置就會繼續更新。' : 'APP 開在畫面上才會更新。切去導航或鎖螢幕，車友看到的是你最後的位置。';
 
 /* ---------- 誰在哪裡 ---------- */
 const far = km => (km < .95 ? `${Math.max(1, Math.round(km * 10)) * 100} 公尺` : `${km < 9.95 ? +km.toFixed(1) : Math.round(km)} 公里`);
@@ -83,7 +86,7 @@ function joinSheet() {
     h('p.note', null, live ? '打開定位後，車友就能在地圖上看到你，你也看得到他們。' : `${first} 出發那天打開 APP，會自動開定位，大家就能在地圖上看到彼此。`),
     live ? h('button.btn.big.solid', { type: 'button', onclick: ok(start) }, icon('me'), '開定位，讓車友看到我') : h('button.btn.big.solid', { type: 'button', onclick: ok(() => { P.later(t); toast(`加入了！${first} 會自動開定位`); }) }, icon('crew'), '加入車隊'),
     live ? h('button.btn.big', { type: 'button', onclick: close }, '先不要') : h('button.btn.big', { type: 'button', onclick: ok(() => { start(); toast('開始分享，今天晚上 12 點自動停'); }) }, icon('me'), '今天先試試看'),
-    h('ul.fine', null, ['拿到行程連結的人才看得到，位置會先加密再送出。', 'APP 開在畫面上才會更新。切去導航或鎖螢幕，車友看到的是你最後的位置。', '行程結束自動停，也可以隨時關掉。'].map(x => h('li', null, x)))], null, () => P.asked(t));
+    h('ul.fine', null, ['拿到行程連結的人才看得到，位置會先加密再送出。', STAY, '行程結束自動停，也可以隨時關掉。'].map(x => h('li', null, x)))], null, () => P.asked(t));
 }
 
 function crewSheet() {
@@ -97,7 +100,7 @@ function crewSheet() {
   };
   sheet('車友位置', [h('div.mine', null, head(R.picked(), 44), h('div', null, name, me)), all,
     'wakeLock' in navigator ? h('div.check.awake', null, h('label', null, h('input', { type: 'checkbox', checked: store.get('awake', false), onchange: e => { store.set('awake', e.target.checked); awake(); } }), h('span', null, h('b', null, '螢幕保持亮著'), '手機架在車上時打開，位置才會一直更新'))) : null,
-    h('ul.fine', null, ['APP 開在畫面上才會更新。切去導航或鎖螢幕，車友看到的是你最後的位置。', '想邊導航邊更新：Google 地圖按「開始」後切回 3275，語音照樣會報路。', '外圈是車色，造型在「準備」頁換。'].map(x => h('li', null, x)))], draw);
+    h('ul.fine', null, [STAY, N.on ? null : '想邊導航邊更新：Google 地圖按「開始」後切回 3275，語音照樣會報路。', '外圈是車色，造型在「準備」頁換。'].map(x => x && h('li', null, x)))], draw);
 }
 
 function mateSheet(id) {   // 點了某個車友

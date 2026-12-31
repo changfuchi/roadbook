@@ -1,4 +1,5 @@
 // 3275 主程式：首頁、行程、地圖、天氣、準備
+import * as N from './native.js';
 import { h, s, icon, put, store, toast, now, setClock, simulated, dateIn, hm, md, weekday, addDays, dayDiff, span, onLine, along, sun, hav, bookKey } from './util.js';
 import * as T from './trips.js';
 import * as W from './weather.js';
@@ -18,7 +19,7 @@ const app = document.getElementById('app');
 const S = { trip: null, d: null, tab: 'plan', wx: {}, off: false, alerts: null, gps: null, watch: null, map: null, refs: null, who: null, run: {}, eyes: new Set(), loaded: 0, fetched: 0, chat: 0, tick: 0 };
 R.pick({ pet: store.get('pet'), bike: store.get('bike'), paint: store.get('paint') });
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const standalone = N.on || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ERR = { missing: '找不到這個行程，可能已經移除，請跟主揪要新的連結。', code: '連結裡的代碼不對，請重新點一次分享連結。', offline: '現在沒有網路，這支手機也還沒存過這個行程。' };
 const R0 = Math.round, wxNow = p => S.wx[S.d.date]?.now?.[p.id], tz = () => S.trip.tz;
 
@@ -71,7 +72,7 @@ const GPS = { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 };
 function onFix(p) {
   const c = p.coords; S.gps = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, v: c.speed, dir: Number.isFinite(c.heading) ? c.heading : null, at: Date.now() };
   S.map?.me(S.gps); P.fix(S.gps); for (const f of S.eyes) f(S.gps); talk(); stamp(); if (S.trip && isLive()) Rec.nudge(c.speed, dateIn(tz(), now()));
-  if (S.tab !== 'wx' && Date.now() - S.tick > 3000) { S.tick = Date.now(); update(); }
+  if (S.tab !== 'wx' && !document.hidden && Date.now() - S.tick > 3000) { S.tick = Date.now(); update(); }
 }
 const isLive = () => S.trip.days.some(d => d.date === dateIn(tz(), now()));   // 今天就是行程裡的其中一天
 const askGps = () => navigator.geolocation.getCurrentPosition(onFix, () => {}, GPS);
@@ -160,7 +161,7 @@ const lookNow = () => { const { pet, bike, paint } = R.picked(); return { pet, b
 const cab = () => ({ S, status, eta, etd, kmNow, wxNow, tone, setGps, tz: tz(), over: P.over(S.trip), locate: () => locate(S.d), live: () => dateIn(tz(), now()) === S.d.date, at: p => W.onArrival(S.wx[S.d.date], p, eta(p), tz()), alt: () => S.run.alt ?? null, sky: W.sky, gale: W.gale, nav: p => K.toStop(S.d, p, kmNow(S.d)), crew: Crew, mates: Crew.ranked, warnsAhead: Crew.warnsAhead, sharing: () => P.sharing(S.trip), look: lookNow(), rec: Rec });
 let Talk = null, talked = 0;
 async function talk() {   // 語音播報：開了才載入，定位有動才檢查
-  if (!store.get('talk', 0) || !S.trip || !S.gps || document.hidden || Date.now() - talked < 2000) return; talked = Date.now(); locate(S.d);
+  if (!store.get('talk', 0) || !S.trip || !S.gps || N.away() || Date.now() - talked < 2000) return; talked = Date.now(); locate(S.d);
   try { Talk ||= await import('./more/speak.js'); if (S.trip) Talk.tick(cab()); } catch { /* 沒網路就先不說 */ }
 }
 if (store.get('talk', 0) && 'speechSynthesis' in window) addEventListener('click', () => { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }, { once: true, capture: true });   // iPhone 重開 APP 後，要先碰一下畫面才准出聲
@@ -430,7 +431,7 @@ function prep() {
       h('div.grid2', null, h('button.btn.solid', { type: 'button', onclick: share }, icon('share', 18), '分享連結'), ext(K.lineLink(`${t.title} ${dates(t.days[0].date, t.days.at(-1).date)}\n${K.shareUrl(t)}`), 'btn', '傳到 LINE'), h('button.btn', { type: 'button', onclick: showQr }, icon('qr', 18), 'QR 碼')), qr),
     h('section.box', null, h('h3', null, '存到手機'),
       h('div.grid2', null, ext(K.googleCal(t), 'btn', icon('cal', 18), 'Google 日曆'), h('button.btn', { type: 'button', onclick: () => K.download(`${t.title}.ics`, K.ics(t), 'text/calendar') }, icon('cal', 18), '手機行事曆'), h('button.btn', { type: 'button', onclick: () => K.download(`${t.title}.gpx`, K.gpx(t), 'application/gpx+xml') }, icon('file', 18), 'GPX 路線檔')),
-      standalone ? null : h('div', { id: 'install' }, installHint()),
+      N.row(), standalone ? null : h('div', { id: 'install' }, installHint()),
       h('p.note', null, '打開過一次之後，沒訊號也能看行程。地圖和天氣要有網路。')),
     Crew.box(),
     riderBox(),
@@ -522,16 +523,16 @@ async function show(id, code, key) {
 }
 // 這個行程會用到的圓體字一次存進手機，沒訊號時字也一樣（只在第一次下載）
 async function keepFonts(t) {
-  if (!window.caches || !document.fonts || navigator.connection?.saveData || store.get('fonts', null) === `${t.built}.rec`) return;
+  if (!window.caches || !document.fonts || navigator.connection?.saveData || store.get('fonts', null) === `${t.built}.ball`) return;
   const seen = new Set(), text = new Set();
   const walk = x => { if (typeof x === 'string') { if (x.length < 600) for (const c of x) text.add(c); } else if (x && typeof x === 'object' && !seen.has(x)) { seen.add(x); Object.values(x).forEach(walk); } };
   walk(t);
   try {
-    for (const f of ['main', 'crew', 'voice', 'desk', 'scene', 'rider', 'weather', 'charts', 'rec', 'more/live', 'more/rides', 'more/card']) for (const c of await (await fetch(`js/${f}.js`)).text()) text.add(c);
+    for (const f of ['main', 'crew', 'voice', 'desk', 'scene', 'rider', 'weather', 'charts', 'rec', 'native', 'more/live', 'more/rides', 'more/card', 'more/ball', 'more/apk']) for (const c of await (await fetch(`js/${f}.js`)).text()) text.add(c);
     if (!(await document.fonts.load('500 16px "Chiron GoRound TC"', [...text].join(''))).length) return;
     const box = await caches.open('fonts'), urls = new Set(performance.getEntriesByType('resource').map(r => r.name).filter(u => /^https:\/\/fonts\.(gstatic|googleapis)\.com\//.test(u)));
     for (const u of urls) if (!(await box.match(u, { ignoreVary: true }))) await box.add(u);
-    store.set('fonts', `${t.built}.rec`);
+    store.set('fonts', `${t.built}.ball`);
   } catch { /* 沒網路就下次再存 */ }
 }
 
@@ -557,7 +558,7 @@ function home(msg) {
   const go = () => { const l = T.parseLink(input.value); l ? show(l.id, l.code, l.day) : toast('這不是行程連結，請貼上完整網址'); };
   app.replaceChildren(h('div.wrap.home', null, Scene.banner(new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'night' : 'day'), h('p', null, list.length ? '下一趟，準備好了嗎？' : done ? '目前沒有新行程，用分享連結加入下一趟。' : '用車友給的分享連結打開行程。'),
     typeof msg === 'string' ? h('div.warnbar', { role: 'alert' }, icon('warn', 18), msg) : null,
-    list.map(tripCard), Voice.row(), Rec.row(), Rec.shelf(),
+    list.map(tripCard), Voice.row(), Rec.row(), Rec.shelf(), N.row(),
     done ? h('button.tolog', { type: 'button', onclick: past }, A.pic('finish', 32), h('b', null, '已完成的行程'), h('span', null, `${done} 趟`), icon('go', 22)) : null,
     all.length ? passRow() : null,
     h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開'))),
@@ -587,7 +588,7 @@ async function boot() {
 addEventListener('hashchange', () => boot().then(Rec.resume));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.trip) { update(); recheck(); if (Date.now() - S.fetched > 5 * 6e4) refresh(); } });
 addEventListener('online', () => S.trip && refresh(true));
-setInterval(() => { if (document.hidden || !S.trip) return; Crew.tick(); if (S.tab !== 'wx') update(); if (Date.now() - S.fetched > 10 * 6e4) refresh(); }, 30000);
+setInterval(() => { if (N.away() || !S.trip) return; Crew.tick(); if (document.hidden) return; if (S.tab !== 'wx') update(); if (Date.now() - S.fetched > 10 * 6e4) refresh(); }, 30000);
 
 if (!iOS) document.head.append(h('link', { rel: 'manifest', href: 'manifest.webmanifest' }));   // iPhone 不掛，加入主畫面時才會記住這個行程的連結
 if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || location.search.includes('sw=1'))) {   // 本機開發時不用離線快取
@@ -598,4 +599,7 @@ if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || locati
   document.addEventListener('visibilitychange', () => { if (document.hidden || !reg || Date.now() - asked < 10 * 6e4) return; asked = Date.now(); reg.update().catch(() => {}); });
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('有新版本', { label: '更新', fn: () => { if (S.trip) store.set('back', { id: S.trip.id, date: S.d.date, tab: S.tab }); location.reload(); } }); });
 }
-boot().then(Rec.resume);
+boot().then(Rec.resume).then(gift); N.hear('gift', gift);
+function gift() {   // 安裝版第一次打開：把瀏覽器裡的行程搬過來
+  const g = N.gift(), hi = store.get('hello', ''); if (g) import('./more/apk.js').then(m => m.take(g), () => {}); else if (hi) { store.del('hello'); toast(hi); } else if (N.phone && Date.now() - store.get('moved', 0) < 20000) import('./more/apk.js').then(m => m.failed(), () => {}); else if (N.old()) toast('3275 安裝版有新的', { label: '更新', fn: () => N.open(new URL('3275.apk', document.baseURI).href), ms: 12000 });
+}

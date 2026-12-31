@@ -3,6 +3,7 @@ import { h, store, hav, onLine, along, now, simulated, dateIn, epochOf } from '.
 import * as A from '../art.js';
 import { awake } from './full.js';
 import { leaning } from './aim.js';
+import * as N from '../native.js';
 
 const { abs, min, max, round, atan2, cos, PI } = Math, rad = PI / 180, K = k => (simulated() ? k + '.try' : k);   // 預覽畫面錄的另外放
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), turn = a => ((a + 180) % 360 + 360) % 360 - 180;
@@ -73,13 +74,14 @@ export async function bring(files, r) {
     const s = { id: `${id}-${Date.now().toString(36)}${out.length}`, ride: id, kind: clip ? 'clip' : 'pic', at: inside ? min(max(g.t, a), z) : null, km: null, lat: g.lat, lon: g.lon, alt: null, temp: null, note: '', use: true, ...pic };
     if (s.at == null && r && g.lat != null) { const q = onLine(r.path, r.cum, [g.lat, g.lon], 0); if (q.off < 1) s.at = round(along(r.cum, r.t, q.km)); } if (s.at == null) { s.at = z; s.lost = true; } if (r) Object.assign(s, fix(r, s)); await keep(s, clip ? f : blob); out.push(s); if (!r && me) me.shots++;
   } catch { bad++; }
-  save(); tell(); return [out, bad];
+  flush(); tell(); return [out, bad];
 }
 
 /* ---------- 記錄中 ---------- */
 let me = null, ctx = {}, plan = null, watch = null, free = null, offLean = null, timer = 0, buf = [], saved = 0, raw = null, odd = 0, tall = null, bias = null, soft = null, tip = 0, metAt = 0, bad = null, unlock = null;
 export let trace = [[]];   // 地圖上要畫的線，暫停過就分成好幾條
-const ears = new Set(), tell = () => { for (const f of ears) f(me); };
+let mute = false;   // 正在補一大串點，補完再一起重畫
+const ears = new Set(), tell = () => { if (mute || (N.on && document.hidden)) return; for (const f of ears) f(me); };
 export const hear = fn => { ears.add(fn); return () => ears.delete(fn); };
 export const state = () => me, trouble = () => bad, route = () => plan?.path || null;
 export const lasted = m => (m.end ?? (m.paused ? m.since : now())) - m.t0 - m.held;   // 暫停的時間不算
@@ -94,30 +96,41 @@ async function flush() {
 export function tie(c) {
   ctx = c; const t = c.trip, d = me && t && (!me.trip || me.trip.id === t.id) ? t.days.find(d => d.date === dateIn(t.tz, now())) : null; if (!d || plan?.d === d) return;
   plan = { d, path: d.path, cum: d.cum, ele: d.ele, at: null, stops: d.stops.filter(p => p.lat && !p.offroute && p.k !== 'pass' && !p.noroute).map(p => ({ n: p.n, ic: A.kindOf(p), lat: p.lat, lon: p.lon, alt: p.alt ?? null })) };
-  me.trip ||= { id: t.id, date: d.date, title: t.title }; if (!me.named) me.title = d.title || t.title; save();
+  me.trip ||= { id: t.id, date: d.date, title: t.title }; if (!me.named) me.title = d.title || t.title; flush();
 }
 const partOf = hr => (hr < 5 ? '半夜' : hr < 8 ? '清晨' : hr < 11 ? '早上' : hr < 14 ? '中午' : hr < 17 ? '下午' : hr < 19 ? '傍晚' : '晚上');
 export async function start(c) {
   if (me) return me; if (!(await hold())) throw new Error('busy'); const t = now(), tz = c.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Taipei', hr = +new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(t);
-  me = { id: 't' + t.toString(36), t0: t, tz, title: `${partOf(hr)}騎車`, trip: null, paused: false, held: 0, since: null, km: 0, move: 0, top: { v: 0 }, high: null, low: null, up: 0, down: 0, ref: null, lean: [0, 0], last: null, n: 0, seq: 0, shots: 0, gap: 0, spots: [], mates: {}, temp: null, v: null, alt: null, acc: null, seen: t, at: 0, go: t };
-  plan = null; trace = [[]]; raw = soft = bias = bad = null; buf = []; metAt = 0; tie(c); begin(c.ok); save(); tell(); return me;
+  me = { id: 't' + t.toString(36), t0: t, tz, title: `${partOf(hr)}騎車`, trip: null, paused: false, held: 0, since: null, km: 0, move: 0, top: { v: 0 }, high: null, low: null, up: 0, down: 0, ref: null, lean: [0, 0], last: null, n: 0, seq: 0, shots: 0, gap: 0, spots: [], mates: {}, temp: null, v: null, alt: null, acc: null, seen: t, at: 0, go: t, fix: Date.now() };
+  plan = null; trace = [[]]; raw = soft = bias = bad = null; buf = []; metAt = 0; tie(c); begin(c.ok, 'new'); save(); tell(); return me;
 }
-function begin(ok) {
-  if (watch != null) return; bad = null; clearInterval(timer); timer = setInterval(() => { if (Date.now() - saved > 9000 && !me?.paused) flush(); if (!document.hidden) tell(); }, 1000); if (!navigator.geolocation) { bad = 'none'; return; }
+function begin(ok, how = 'on') {
+  if (watch != null) return; bad = null; clearInterval(timer); timer = setInterval(() => { if (tired()) return void stop(me.go).then(id => { if (id) { store.set('rec.done', id); tell(); } }); if (Date.now() - saved > 9000 && !me?.paused) flush(); if (!document.hidden) tell(); }, 1000); if (N.on) return behind(how); if (!navigator.geolocation) { bad = 'none'; return; }
   watch = navigator.geolocation.watchPosition(p => { if (bad !== 'full') bad = null; take(p.coords); }, e => { bad = e.code === 1 ? 'denied' : 'weak'; tell(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
   free ||= awake(); ok?.then(y => { if (y && me && !offLean) offLean = leaning(() => me?.v || 0, a => { tip += (a - tip) * .18; if (me && !me.paused && me.v > 5 && abs(tip) <= 55) { if (tip > me.lean[0]) me.lean[0] = tip; if (-tip > me.lean[1]) me.lean[1] = -tip; } }); });
   navigator.storage?.persist?.().catch(() => {}); if (!tall) import('../3d/ground.js').then(m => m.heights([[23.700, 120.900]])).then(f => { tall = f; }, () => {});
 }
-const deaf = () => { if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; free?.(); free = null; };
+// 安裝版：手機在背景一直記，切出去、關螢幕都不會停。網頁照順序拿來算，中間被系統關掉過也補得回來
+function behind(how) {
+  const off = N.hear('fix', drain), mine = watch = { off }; free ||= awake(); N.ask('gps').then(y => { if (watch !== mine) return; if (!y) bad = 'denied'; else { if (!N.state().loc) bad = 'off'; N.rec(how); drain(); } tell(); });
+  if (!tall) import('../3d/ground.js').then(m => m.heights([[23.700, 120.900]])).then(f => { tall = f; }, () => {});
+}
+function drain() {
+  if (!me || me.paused) return; const gap = now() - Date.now(); let l, n = 0; me.fix ??= me.seen - gap; mute = true;
+  try { while (me && (l = N.since(me.fix)).length) for (const p of l) { me.fix = p.timestamp; n++; if (bad !== 'full') bad = null; take(p.coords, p.timestamp + gap, p.timestamp); } } finally { mute = false; } if (n) { if (buf.length >= 20) flush(); tell(); }
+}
+const idle = () => N.on && me && !me.paused && now() - me.go > 6 * 36e5, tired = () => idle() && (drain(), idle());   // 六小時沒動：忘了關，算到最後一次在動的時候
+document.addEventListener('visibilitychange', () => { if (!N.on || document.hidden || !me) return; drain(); if (!me.paused && !tired() && watch && !bad && N.state().mode !== 1) N.rec('on'); tell(); });
+const deaf = () => { if (N.on) watch?.off(); else if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; free?.(); free = null; };
 export const again = () => { if (me && !me.paused) { deaf(); begin(); tell(); } };   // 權限打開之後再試一次
-export function pause() { if (!me || me.paused) return; me.paused = true; me.since = now(); me.v = 0; flush(); deaf(); tell(); }
-export function go(ok) { if (!me?.paused) return; me.held += now() - me.since; me.paused = false; me.since = null; me.brk = true; me.go = now(); raw = soft = null; begin(ok); save(); tell(); }
+export function pause() { if (!me || me.paused) return; if (N.on) { drain(); N.rec('hold'); } me.paused = true; me.since = now(); me.v = 0; flush(); deaf(); tell(); }
+export function go(ok) { if (!me?.paused) return; me.held += now() - me.since; me.paused = false; me.since = null; me.brk = true; me.go = now(); me.fix = Date.now(); raw = soft = null; begin(ok); save(); tell(); }
 
 // 打開 APP 時接著記。隔太久（超過 6 小時）就當作那時候已經結束
 export async function wake(c) {
   if (me || !store.get(K('rec'), null)) return null; if (!(await hold())) { await new Promise(ok => setTimeout(ok, 1500)); if (!(await hold())) return { busy: true }; } const m = store.get(K('rec'), null); if (me || !m) return null;
   me = m; raw = m.last && !m.paused ? { ...m.last, t: m.seen } : null; soft = m.alt; buf = []; bad = null; const d = await run('dots', 'readonly', s => s('dots').getAll(all(m.id))).catch(() => []); trace = [[]]; m.seq = max(m.seq, d.length); for (const a of d) for (let i = 0; i < a.length; i += 6) line(a[i + 1], a[i + 2], a[i + 5]);
-  if (!m.paused && now() - m.seen > 6 * 36e5) return { id: await stop(m.seen) }; if (m.paused && now() - m.since > 20 * 36e5) return { id: await stop() };
+  if (N.on && !m.paused) { tie(c); drain(); if (tired()) return { id: await stop(m.go) }; } else if (!m.paused && now() - m.seen > 6 * 36e5) return { id: await stop(m.seen) }; if (m.paused && now() - m.since > 20 * 36e5) return { id: await stop() };
   tie(c); if (!m.paused) begin(c.ok); tell(); return { on: true };
 }
 function line(la, lo, f) { if (f === 3 && trace.at(-1).length) trace.push([]); trace.at(-1).push([la, lo]); }
@@ -142,12 +155,13 @@ function bridge(l, g, crow, dt) {
   }
   m.km += km; m.gap += km; m.move += min(dt, km / .011) * 1000; m.lost = { km, f, t: g.t }; return f;
 }
-function take(c) {
-  const m = me, t = now(); if (!m || m.paused) return; const g = { t, lat: c.latitude, lon: c.longitude }, acc = c.accuracy ?? 99, l = m.last, real = c.speed != null && c.speed >= 0; m.acc = acc; m.at = Date.now(); if (acc > (l ? 80 : 60)) return tell();   // 太不準的不算，一開始要等定位穩下來
+function take(c, t = now(), at = Date.now()) {   // at：手機真正的時間，預覽畫面的 t 是假的
+  const m = me; if (!m || m.paused) return; const g = { t, lat: c.latitude, lon: c.longitude }, acc = c.accuracy ?? 99, l = m.last, real = c.speed != null && c.speed >= 0; m.acc = acc; m.at = at; if (acc > (l ? 80 : 60)) return tell();   // 太不準的不算，一開始要等定位穩下來
   const rt = raw ? (t - raw.t) / 1000 : 0, step = raw ? hav([raw.lat, raw.lon], [g.lat, g.lon]) : 0; if (raw && step > .12 && step / max(rt, 1) > .09 && ++odd < 4) return tell(); odd = 0; m.seen = t;   // 定位亂跳
   const far = l ? hav([l.lat, l.lon], [g.lat, g.lon]) * 1000 : 0, lt = l ? (t - l.t) / 1000 : 0, hole = raw && rt > 25 && step > .25; let v = real ? c.speed : lt > 0 && lt < 20 ? far / max(lt, 1) : 0, f = 0;
   if (hole) f = bridge(raw, g, step, rt); else if (rt && rt < 25 && v >= .9) m.move += rt * 1000;
   if (rt > .3 && rt < 6 && acc <= 35 && v < 90 && (real || far > 30)) { const s = min(v, m.pv ?? 0); if (s > m.top.v) m.top = { v: s, t, lat: g.lat, lon: g.lon, km: m.km }; } m.pv = v; m.v = v < .7 ? 0 : v; if (m.v) m.go = t; raw = g;   // 連續兩次都這麼快才算，不會被跳點騙
+  if (c.lean != null) { const a = c.lean, b = m.tilt ?? 0, s = v > 5 && abs(a) <= 55 && a * b > 0 ? (abs(a) < abs(b) ? a : b) : 0; if (s > m.lean[0]) m.lean[0] = s; if (-s > m.lean[1]) m.lean[1] = -s; m.tilt = a; }   // 傾角也要連續兩秒才算
   const a = height(c, g); m.alt = a == null ? null : round(a); if (m.brk) { f = 3; m.brk = false; m.ref = null; }
   if (!l || hole || f === 3 || (far >= max(8, min(25, v * .9)) && !((v < .9 || !real) && far < max(20, acc * 1.2)))) { if (l && !hole && f !== 3) m.km += far / 1000; climb(a, t, g.lat, g.lon); add(t, g.lat, g.lon, a, v, f); m.last = g; }
   for (const p of plan?.stops || []) if (hav([g.lat, g.lon], [p.lat, p.lon]) < .22) { const s = m.spots.find(x => x.n === p.n && t - x.e < 36e5); s ? s.e = t : m.spots.push({ ...p, t, e: t, km: m.km }); }
@@ -159,11 +173,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 // 路上拍的：記下在哪裡、多高、幾度
 export async function shot(blob, kind, more) {
   const m = me; if (!m) return null; const p = raw || m.last, t = now(), s = { id: `${m.id}-${t.toString(36)}`, ride: m.id, kind, at: t, km: m.km, lat: p?.lat ?? null, lon: p?.lon ?? null, alt: m.alt, temp: m.now ?? null, note: '', use: true, ...more };
-  await keep(s, blob); m.shots++; save(); tell(); return s;
+  await keep(s, blob); m.shots++; flush(); tell(); return s;
 }
 export async function stop(at) {
-  const m = me; if (!m) return null; m.end = at ?? (m.paused ? m.since : now()); deaf(); offLean?.(); offLean = null; clearInterval(timer); await flush(); me = plan = null; store.del(K('rec')); unlock?.(); unlock = null; if (m.km < .05 && !m.shots) { await drop(m.id).catch(() => {}); tell(); return null; }
-  const { last, ref, seq, brk, pv, lost, seen, v, alt, acc, since, paused, now: _, at: _a, go: _g, ...r } = m; r.ms = lasted(m); r.mates = Object.values(m.mates); r.line = spark(trace); await put(r); tell(); return r.id;
+  if (N.on) drain(); const m = me; if (!m) return null; if (N.on) N.rec('off'); m.end = at ?? (m.paused ? m.since : now()); deaf(); offLean?.(); offLean = null; clearInterval(timer); await flush(); me = plan = null; store.del(K('rec')); unlock?.(); unlock = null; if (m.km < .05 && !m.shots) { await drop(m.id).catch(() => {}); tell(); return null; }
+  const { last, ref, seq, brk, pv, lost, seen, v, alt, acc, since, paused, now: _, at: _a, go: _g, fix: _f, tilt: _t, ...r } = m; r.ms = lasted(m); r.mates = Object.values(m.mates); r.line = spark(trace); await put(r); tell(); return r.id;
 }
 
 /* ---------- 騎完之後 ---------- */

@@ -5,6 +5,8 @@ import { faceUrl } from '../rider.js';
 import { sheet, close } from '../sheet.js';
 import { clock, kms } from '../rec.js';
 import { load, font, fonts, INK } from './pen.js';
+import { scene } from './howto.js';
+import * as N from '../native.js';
 import * as T from './trail.js';
 
 // 小視窗多大是 Android 照影片的形狀算的，最窄 108dp。做成直的細長條、照手機寬度算出剛好那麼窄的比例，貼在旁邊才不會蓋住導航中間的路
@@ -62,14 +64,7 @@ export const guide = () => [scene(), h('ol.fsteps', null,
   h('li', null, h('b', null, '按「導航」，'), '或是回手機主畫面，開別的導航 APP。'),
   h('li', null, h('b', null, '3275 會縮成小視窗，繼續記。'), '擋到地圖可以拖開，或往螢幕邊推進去收起來。不要按 X，按了會停。'),
   h('li', null, h('b', null, '要拍照，點小視窗、按放大，'), '回到 3275 按「拍照」。')), h('ul.fine', null,
-  h('li', null, '螢幕要亮著。關掉螢幕會停，回來自動接上，中間那段照行程路線補。'),
+  h('li', null, '螢幕要亮著。關掉螢幕會停，回來自動接上，中間那段照行程路線補。用 ', N.phone ? h('button.lnk', { type: 'button', onclick: () => import('./apk.js').then(m => m.open(), () => {}) }, 'Android 版') : 'Android 版', ' 就不會停。'),
   h('li', null, '切出去沒看到小視窗：到手機的「設定 → 應用程式 → Chrome → 子母畫面」打開。'),
   h('li', null, '記錄和照片只存在這支手機，不會傳出去。首頁的「騎過的路」可以備份。'))];
 export const help = () => sheet('切去導航也繼續記', [...guide(), h('button.btn.big.solid', { type: 'button', onclick: close }, '知道了')]);
-function scene() {
-  const el = h('div.fscene', { role: 'img', 'aria-label': '導航的時候 3275 縮在角落繼續記，點開就回來拍照' }), dog = (x, y, s) => `<image href="${faceUrl()}" x="${x}" y="${y}" width="${s}" height="${s}"/>`, phone = x => `<rect x="${x}" y="3" width="82" height="134" rx="14" fill="#fff" stroke="#22303D" stroke-width="3"/>`;
-  el.innerHTML = `<svg viewBox="0 0 300 141" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-12)">${phone(24)}<path d="M29 32h72v90a10 10 0 0 1-10 10H39a10 10 0 0 1-10-10z" fill="#DDF0DA"/><path d="M29 74 101 56M52 132V32M84 132 78 32" stroke="#fff" stroke-width="7"/><path d="M52 126V69l28-7-2-24" stroke="#2F7DE1" stroke-width="6"/><circle cx="52" cy="112" r="7" fill="#2F7DE1" stroke="#fff" stroke-width="3"/><path d="M29 32V18A10 10 0 0 1 39 8h52a10 10 0 0 1 10 10v14z" fill="#0B7A52"/><path d="M41 25v-6q0-3 3-3h7m-3-3 3.500 3-3.500 3M62 17h28M62 24h18" stroke="#fff" stroke-width="2.600"/>
-<rect x="70" y="72" width="28" height="55" rx="6" fill="#101A33" stroke="#fff" stroke-width="5"/><rect x="70" y="72" width="28" height="55" rx="6" fill="#101A33" stroke="#22303D" stroke-width="2.500"/><path d="M71.300 82v-4a5 5 0 0 1 5-5h15.400a5 5 0 0 1 5 5v4z" fill="#FFC93C"/><circle cx="84" cy="77.500" r="2.400" fill="#E5392B"/>${dog(75, 83, 18)}<text x="84" y="112" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">36.4</text><path d="M75 117h6m6 0h6M75 122h6m6 0h6" stroke="#C6D3EE" stroke-width="2"/></g>
-<path d="M107 104q38 22 82-16m-14 0 14.500-1.500 0 14.500" stroke="#22303D" stroke-width="8"/><path d="M107 104q38 22 82-16m-14 0 14.500-1.500 0 14.500" stroke="#FFC93C" stroke-width="4"/><text x="146" y="86" text-anchor="middle" fill="currentColor" font-size="15" font-weight="800">點開</text>
-<g transform="translate(-30)">${phone(236)}<path d="M241 76V18a10 10 0 0 1 10-10h52a10 10 0 0 1 10 10v58z" fill="#CFE6EF"/><path d="M250 70q4-24 24-24t28-28" stroke="#22303D" stroke-width="7"/><path d="M250 70q4-24 24-24t28-28" stroke="#FFC93C" stroke-width="3.500"/>${dog(262, 32, 26)}<path d="M241 76h72v46a10 10 0 0 1-10 10h-52a10 10 0 0 1-10-10z" fill="#101A33"/><circle cx="277" cy="104" r="20" fill="#FFC93C" stroke="#fff" stroke-width="3"/><path d="M266 98h5l2-3.500h8l2 3.500h5v14h-22z" fill="#fff" stroke="#22303D" stroke-width="2.400"/><circle cx="277" cy="104.500" r="3.800" stroke="#22303D" stroke-width="2.400"/></g></svg>`; return el;
-}

@@ -1,4 +1,4 @@
-// 語音播報和問答：快到站、海拔、天黑、車友快訊。APP 開在畫面上才會說
+// 語音播報和問答：快到站、海拔、天黑、車友快訊。瀏覽器版要開在畫面上才會說，安裝版記路線時切出去也會說
 import { now, hm, dateIn, sun, span } from '../util.js';
 import * as A from '../art.js';
 import { ahead } from './road.js';

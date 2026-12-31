@@ -503,6 +503,21 @@ td em{font-style:normal;color:var(--muted);font-size:13.5px;white-space:nowrap}
 .fsteps{display:grid;gap:10px;margin-top:12px;counter-reset:n}
 .fsteps li{position:relative;min-height:30px;padding:1px 0 0 41px;font-size:16px;line-height:1.55;counter-increment:n}
 .fsteps li::before{content:counter(n);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--amber);color:#22303D;border:2.5px solid var(--edge);font:600 17px/25px var(--num);text-align:center}
+/* 安裝版的小球，跟手機上畫的一樣 */
+.ball{display:block;flex:none}.ball svg{display:block;width:100%;height:100%;font-family:var(--num);overflow:visible}
+.bglow{animation:bglow 1.6s infinite ease-in-out}.bdot{animation:bdot 1s infinite steps(1)}
+@keyframes bglow{50%{opacity:.1}}@keyframes bdot{50%{opacity:.2}}
+.ballhi{display:grid;place-items:center;margin:4px 0 6px}
+.balls{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:4px}
+.balls button{display:grid;justify-items:center;align-content:space-between;gap:7px;min-height:146px;padding:12px 4px 8px;border:2.5px solid var(--line);border-radius:22px;background:#CFE8DC;color:#22303D;font-size:17px}
+.balls button[aria-pressed=true]{border-color:var(--edge);background:var(--amber);box-shadow:0 3px 0 var(--edge)}
+.perms{margin-top:14px}.perms li{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:2px dotted var(--line)}
+.perms div{flex:1;min-width:0}.perms b{display:block;font-size:16px;line-height:1.4}.perms small{display:block;font-size:14px;line-height:1.45;color:var(--muted)}
+.perms span{flex:none;font-size:15px;font-weight:700;color:var(--sign-ink)}.perms .btn{flex:none;background:var(--amber);border-color:#14212B;color:#22303D}
+.lnk{display:inline;padding:4px 3px;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:3px}
+/* 按了導航：整個畫面收進小球要出現的位置 */
+.toball body{animation:toball .26s cubic-bezier(.55,0,.8,.5) forwards}
+@keyframes toball{from{clip-path:circle(150vmax at var(--bx) var(--by))}to{clip-path:circle(26px at var(--bx) var(--by))}}
 .tips li{font-size:15px;color:var(--ink);padding:5px 0 5px 16px}.tips li::before{top:14px}
 .covered #toast{z-index:3500}
 body:has(.logs) #toast{bottom:calc(env(safe-area-inset-bottom) + 112px)}

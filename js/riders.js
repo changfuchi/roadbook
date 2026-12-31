@@ -3,6 +3,7 @@
 import { store, now, simulated, dateIn, hav } from './util.js';
 import * as R from './rider.js';
 import { join } from './relay.js';
+import * as N from './native.js';
 
 const KEEP = 12 * 3600, MAX = 24;                    // 超過 12 小時的位置丟掉；一封信最多寫 24 個人
 const MOVING = 30e3, STILL = 90e3, RETRY = 15e3;     // 有移動 30 秒送一次，停著 90 秒，失敗 15 秒後再送
@@ -90,7 +91,7 @@ export async function enter(t) {
 export function leave() { hang(); room = null; mates.clear(); mine = sentPos = null; ready = ''; failed = false; sealedAt = triedAt = sentAt = 0; }
 function connect() {
   const at = room;
-  if (!at?.key || at.relay || document.hidden) return;
+  if (!at?.key || at.relay || N.away()) return;
   at.synced = false;
   at.relay = join(at.box, {
     async got(text) {
@@ -122,7 +123,8 @@ function mend(at, x) {
   if (all.length < MAX && all.some(lost)) at.mend = setTimeout(() => { if (room === at) push(true); }, 2000 + Math.random() * 4000);
 }
 for (const e of ['online', 'offline']) addEventListener(e, () => tell());
-document.addEventListener('visibilitychange', () => { if (document.hidden) hang(); else { sealedAt = 0; connect(); } });
+const turn = () => { if (N.away()) hang(); else { if (!document.hidden) sealedAt = 0; connect(); } };   // 安裝版在記路線的時候，切出去也繼續連著
+document.addEventListener('visibilitychange', turn); N.hear('live', turn);
 
 /* ---------- 送出 ---------- */
 async function write(at) {   // 把現在知道的全隊位置加密成一封信
