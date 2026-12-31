@@ -75,6 +75,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .goal{position:absolute;right:5px;bottom:27px}
 .pet{position:absolute;z-index:2;bottom:7px;left:-3px;transition:left .8s}
 .pet::before{content:"";position:absolute;left:13%;right:3%;bottom:1%;height:11%;border-radius:50%;background:rgba(10,18,32,.36);transform:rotate(8.5deg)}
+/* 寫實版：影子已經畫在圖上，背景退到遠處、路面加深 */
+.pet:has(.real)::before{display:none}
+.scene:has(.real){--sky1:#5F9DCB;--sky2:#DFEAF0;--far:#8DA6B2;--near:#57775C}
+.scene.dusk:has(.real){--sky1:#C56F5B;--sky2:#F7D5A6;--far:#8C7488;--near:#4E5E55}
+.scene.night:has(.real){--sky1:#0C1430;--sky2:#2B3B67;--far:#1F2D53;--near:#141F3C}
+.scene:has(.real) .hills{bottom:calc(var(--pet)*.21);filter:blur(1.5px)}
+.scene:has(.real) .lane{height:calc(var(--pet)*.235);border-top:0;background:linear-gradient(#8B9094,#62676B 26%,#4B4F53)}
+.scene.night:has(.real) .lane{background:linear-gradient(#343A46,#20242C)}
+.scene:has(.real) .lane::after{top:18%;height:2px;opacity:.6}
 /* 騎車夥伴：車、輪子、人三層圖疊在一起，圖上已經有白邊 */
 .rider{position:relative;width:var(--pet);height:calc(var(--pet)*1.0417)}
 .rider.wait{visibility:hidden}
@@ -268,8 +277,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .by-bike img{width:100%;aspect-ratio:16/11;object-fit:cover;object-position:50% 100%;transform:scale(1.14)}
 .picks button[aria-pressed=true]{background:var(--amber);border-color:#14212B;color:#22303D;box-shadow:0 3px 0 #14212B}
 .picks button[aria-pressed=true] .face{animation:pop .4s}
-.by-pipe{grid-template-columns:repeat(2,minmax(0,1fr))}
-.tube{width:92%;aspect-ratio:2.3;border-radius:12px;background:#E6EEF4 var(--pic) var(--x) var(--y)/270% auto no-repeat}
+.by-pipe,.by-box,.by-style{grid-template-columns:repeat(2,minmax(0,1fr))}
+.by-style button{grid-auto-flow:column;justify-content:center;align-content:center;align-items:center;gap:10px;padding:6px 4px;font-size:17px}
+.by-style .face{width:52px;height:52px}
+.tube{width:92%;aspect-ratio:2.3;border-radius:12px;background:#E6EEF4 var(--pic) var(--x) var(--y)/var(--z,270%) auto no-repeat}
 .by-paint{grid-template-columns:repeat(5,minmax(0,1fr))}
 .by-paint button{padding:8px 0}
 .picks i{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--a) 58%,var(--b) 58%);border:2.5px solid #22303D}

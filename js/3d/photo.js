@@ -5,15 +5,22 @@ import { dresser, rest } from './garage.js';
 import { full, give, style } from '../more/full.js';
 import { aim, camera } from '../more/aim.js';
 import { shutter } from '../more/sound.js';
+import { bikeUrl, petUrl } from '../rider.js';
 
 const { min, max, atan2, hypot, PI, round } = Math, rad = PI / 180, clamp = (v, a, b) => max(a, min(b, v)), turn = a => ((a + 180) % 360 + 360) % 360 - 180;
+// 寫實版：用畫好的圖（影子也在圖上），只能移動和放大
+async function flat(cv) {
+  const L = await Promise.all([bikeUrl(), petUrl('wave')].map(async src => { const i = new Image(); i.src = src; await i.decode(); return i; })), g = cv.getContext('2d'); let n = 0, done = false;
+  return { i: 0, view: {}, size(w) { cv.width = cv.height = n = w; done = false; }, frame() { if (done) return; done = true; for (const i of L) g.drawImage(i, n * .02, 0, n * .96, n); }, rest() { const was = done; this.frame(); return !was; }, end() {} };
+}
 export async function open({ look, tag, ok, keep }) {   // tag()：寫在照片角落的字；ok：能不能用動作感應器；keep：正在記路線，照片也放進去
   await style(); const video = h('video', { playsInline: true, muted: true, autoplay: true }), pic = h('img', { alt: '' }), cv = h('canvas'), tip = h('div.camtip', null, '組裝中…'), words = tag(), cap = h('button.camtag', { type: 'button', 'aria-pressed': 'true', 'aria-label': '照片上的字，點一下拿掉', onclick: () => { cap.setAttribute('aria-pressed', String(cap.getAttribute('aria-pressed') !== 'true')); } }, h('b', null, words[0]), h('span', null, words[1]));
   const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; if (!f) return; camera.stop(video); pic.src = URL.createObjectURL(f); still = true; box.el.classList.add('pic'); } }), pickOne = () => file.click();
   const bar = h('div.cambar', null, h('button.fxb', { type: 'button', onclick: pickOne }, icon('file', 22), '相簿'), h('button.shot', { type: 'button', 'aria-label': '拍照', onclick: snap }), h('button.fxb', { type: 'button', onclick: () => { back = !back; lens(); } }, icon('turn', 22), '換鏡頭')), stage0 = h('div.camview', null, video, pic, cv, tip);
   let back = true, still = false, off = null, raf = 0, live = false, base = null, last = null; const o = { x: 0, y: 0, s: 1 }, pts = new Map(), box = full('cam', [stage0, cap, bar, file], () => { off?.(); camera.stop(video); cancelAnimationFrame(raf); rest(); stage?.end(); });
   let stage = null, S = 300; const kick = () => { if (stage) stage.i = 0; if (!raf && live) raf = requestAnimationFrame(step); };
-  try { stage = new Stage(cv, { rim: 0, dim: .5 }); } catch { box.end(); return toast('這支手機開不了立體版'); }
+  const eye = lens(); if (look.real) stage = await flat(cv).catch(() => null);
+  const pic2 = !!stage; if (!stage) try { stage = new Stage(cv, { rim: 0, dim: .5 }); } catch { box.end(); return toast('這支手機開不了立體版'); }
   const v = stage.view; v.el = 10;
   const W = () => stage0.clientWidth, H = () => stage0.clientHeight, put = () => { cv.style.transform = `translate(${(o.x - S / 2).toFixed(1)}px,${(o.y - S * .58).toFixed(1)}px) scale(${o.s.toFixed(3)})`; };
   function size(k = min(devicePixelRatio || 1, 2) * clamp(o.s, .6, 1.6)) { const n = round(clamp(S * k, 200, 1500)), u = S / 21.5; cv.style.width = cv.style.height = S + 'px'; stage.size(n, n); stage.ink = n / 21.5 * .036; v.dist = 46; v.fov = 2 * atan2(S / 2 / u, v.dist) / rad; }
@@ -26,8 +33,8 @@ export async function open({ look, tag, ok, keep }) {   // tag()：寫在照片�
   stage0.onpointerup = stage0.onpointercancel = e => { pts.delete(e.pointerId); if (!pts.size && live) { size(); base = null; } kick(); };
   stage0.addEventListener('wheel', e => { e.preventDefault(); e.shiftKey ? v.az += e.deltaY * .2 : o.s = clamp(o.s * Math.exp(-e.deltaY * .001), .35, 3); size(); kick(); }, { passive: false });
   ok.then(y => { if (!y || box.over) return; off = aim(a => { last = a; if (!live || still || pts.size) return; if (!base) base = { az: a.az, el: a.el, x: o.x, y: o.y }; const q = H() / 64, x = base.x - turn(a.az - base.az) * q, y = base.y + (a.el - base.el) * q, el = clamp(6 - a.el, 2, 58); if (hypot(x - o.x, y - o.y) < .6 && Math.abs(el - v.el) < .7) return; o.x = x; o.y = y; if (Math.abs(el - v.el) >= .7) { v.el = el; kick(); } else put(); }); });   // 轉手機時，車留在原來的地方
-  lens(); try { await dresser(stage)(look); } catch { box.end(); return toast('這支手機開不了立體版'); } rest(); if (box.over) return;
-  S = min(W(), H()) * .86; o.x = W() / 2; o.y = H() * (H() < 480 ? .56 : .53); live = true; size(); box.el.classList.add('live'); kick(); say(video.srcObject || still ? '一指移動，兩指放大、轉方向' : '沒有鏡頭，按「相簿」選一張照片');
+  if (!pic2) { try { await dresser(stage)(look); } catch { box.end(); return toast('這支手機開不了立體版'); } rest(); } if (box.over) return;
+  S = min(W(), H()) * .86; o.x = W() / 2; o.y = H() * (H() < 480 ? .56 : .53); live = true; size(); box.el.classList.add('live'); kick(); eye.then(() => { if (!box.over) say(video.srcObject || still ? pic2 ? '一指移動，兩指放大' : '一指移動，兩指放大、轉方向' : '沒有鏡頭，按「相簿」選一張照片'); });
 
   function snap() {
     if (!live) return; const src = still ? pic : video, sw = still ? pic.naturalWidth : video.videoWidth, sh = still ? pic.naturalHeight : video.videoHeight; if (!sw) return say('先打開鏡頭，或選一張照片');

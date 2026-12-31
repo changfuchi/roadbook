@@ -17,7 +17,7 @@ import { close, isOpen } from './sheet.js';
 
 const app = document.getElementById('app');
 const S = { trip: null, d: null, tab: 'plan', wx: {}, off: false, alerts: null, gps: null, watch: null, map: null, refs: null, who: null, run: {}, eyes: new Set(), loaded: 0, fetched: 0, chat: 0, tick: 0 };
-R.pick({ pet: store.get('pet'), bike: store.get('bike'), paint: store.get('paint'), pipes: store.get('pipes', {}) });
+R.pick({ pet: store.get('pet'), bike: store.get('bike'), paint: store.get('paint'), pipes: store.get('pipes', {}), boxes: store.get('boxes', {}), style: store.get('style') });
 const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = N.on || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ERR = { missing: '找不到這個行程，可能已經移除，請跟主揪要新的連結。', code: '連結裡的代碼不對，請重新點一次分享連結。', offline: '現在沒有網路，這支手機也還沒存過這個行程。' };
@@ -383,17 +383,18 @@ async function copy(text) { try { await navigator.clipboard.writeText(text); toa
 
 // 選夥伴、車型、車色：存在這支手機，選了馬上換
 let spin = null;   // 試車台的立體版
+const turnHint = () => R.picked().style === 'real' ? '立體是卡通版，左右滑' : '左右滑可以轉';
 const can3d = !!window.WebGL2RenderingContext;
 let keepT;   // 停在這一組才存，連續試好幾台不會一直下載
 const keepArt = (wait = 0) => { clearTimeout(keepT); keepT = setTimeout(() => navigator.serviceWorker?.ready.then(r => r.active?.postMessage({ art: R.files().map(f => new URL(f, document.baseURI).href) })), wait); };
 function riderBox() {
   const box = h('section.box');
-  const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { R.pick({ [key]: id }); if (key === 'pipe') store.set('pipes', R.allPipes()); else store.set(key, id); draw(); keepArt(2500); if (key === 'pipe' && !going) Snd?.taste(R.tuned()); } }, art(id, id === on), key === 'paint' ? null : name))); };
+  const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { R.pick({ [key]: id }); if (key === 'pipe') store.set('pipes', R.allPipes()); else if (key === 'box') store.set('boxes', R.allBoxes()); else store.set(key, id); if (key === 'style') spin = null; draw(); keepArt(2500); if (key === 'pipe' && !going) Snd?.taste(R.tuned()); } }, art(id, id === on), key === 'paint' ? null : name))); };
   let Snd = null; import('./more/sound.js').then(m => { Snd = m; }, () => {}); const poke = () => Snd?.pet(R.picked().pet);   // 先下載好，手指一點就能出聲
   const look = lookNow, chip = h('button.turn', { type: 'button', onclick: async () => {
     if (spin || chip.classList.contains('busy')) return;
     try { spin = await (await import('./3d/garage.js')).open(stand, look(), busy, poke); } catch { toast('這支手機開不了立體版，先看貼紙圖'); chip.remove(); }
-    if (spin) chip.replaceChildren('左右滑可以轉');
+    if (spin) chip.replaceChildren(turnHint());
   } }, icon('turn', 20), '轉著看');
   const vroom = h('button.turn.vroom', { type: 'button', 'aria-label': '按住催油門' }, icon('sound', 20), '發動'); let gas = 0, going = null;
   vroom.addEventListener('click', async () => {   // 第一下發動，之後按住催油門
@@ -405,11 +406,11 @@ function riderBox() {
     stand.classList.add('alive'); requestAnimationFrame(step);
   });
   vroom.addEventListener('pointerdown', () => { gas = 1; }); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) vroom.addEventListener(e, () => { gas = 0; }); vroom.addEventListener('contextmenu', e => e.preventDefault());
-  const busy = on => { chip.classList.toggle('busy', on); if (on || spin) chip.replaceChildren(on ? '組裝中…' : '左右滑可以轉'); else chip.replaceChildren(icon('turn', 20), '轉著看'); };
+  const busy = on => { chip.classList.toggle('busy', on); if (on || spin) chip.replaceChildren(on ? '組裝中…' : turnHint()); else chip.replaceChildren(icon('turn', 20), '轉著看'); };
   let stand = null;
   const stage = () => { if (spin && stand.classList.contains('on3d')) { spin.set(look()).catch(() => {}); return stand; } spin = null; busy(false); stand = Scene.garage(); const pet = stand.querySelector('.pet'), body = pet.firstChild; pet.onclick = () => { poke(); body.classList.remove('hop'); void body.offsetWidth; body.classList.add('hop'); }; if (can3d) stand.append(chip); stand.append(vroom); if (going) stand.classList.add('alive'); return stand; };
   const draw = () => box.replaceChildren(h('h3', null, '選騎車夥伴'), h('p.note', { style: 'margin:0 0 12px' }, '挑一台最像你的車。會出現在行程、地圖和首頁，只影響這支手機。'),
-    stage(), row('pet', R.PETS, (id, on) => R.face(56, on ? 'happy' : 'open', { pet: id })), row('bike', R.BIKES, id => R.bike(id)), row('pipe', R.PIPES, id => R.pipePic(id)),
+    stage(), row('style', R.STYLES, id => R.stylePic(id)), row('pet', R.PETS, (id, on) => R.face(56, on ? 'happy' : 'open', { pet: id })), row('bike', R.BIKES, id => R.bike(id)), ...(R.hasBox() ? [row('box', R.BOXES, id => R.boxPic(id))] : []), row('pipe', R.PIPES, id => R.pipePic(id)),
     row('paint', R.PAINTS, id => h('i', { style: { '--a': R.PAINTS[id][0], '--b': R.PAINTS[id][1] } })));
   draw();
   return box;

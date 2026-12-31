@@ -78,7 +78,7 @@ const tankArt = P => arts['n' + P[0]] ||= both(1100, 1408, [-1.6, 6, 3.4, 9.2], 
 /* ---------- ADV：Tiger Sport 660 那一型，並列三缸 ---------- */
 const GLASS = { c: '#CDEEFB', gloss: 1, emis: .30, glass: 1 }, DARK = { c: '#3B4654', gloss: .8 }, SILVER = { c: '#AAB5C0', gloss: .95, metal: .2 };
 const sheet = (rows, n = 14, th = .05) => skin(rows.map(([x, y, w, k]) => { const o = []; for (let j = 0; j <= n; j++) { const u = j / n * 2 - 1; o.push([x - k * u * u + th, y, u * w]); } for (let j = n; j >= 0; j--) { const u = j / n * 2 - 1; o.push([x - k * u * u, y, u * w]); } return o; }));
-export function adv(g, P, X) {
+export function adv(g, P, X, bag = false) {   // bag：原廠側箱
   const a = paintMat(P), white = P[0] === '#F4F7FA', two = white ? { c: '#4A5665', gloss: .9 } : SILVER, ax = [5.85, 3.0], rx = -5.35, top = [3.3, 8.95], z = .98;
   wheel(g, { x: ax[0], y: 3, w: 1.55, tape: a, dz: [.72, -.72], disc: 1.45, rot: 8, gear: M.dark }); wheel(g, { x: rx, y: 3, w: 2.25, tape: a, dz: [.98], disc: 1.05, rot: 20, gear: M.dark });
   g.two(tube([[-.9, 3.85, 1.32], [-2.6, 3.5, 1.48], [-5.4, 3.0, 1.48]], [[.52, .2], [.44, .2], [.32, .2]], { e: 4, seg: 20 }), M.black); g.two(xf(box(.95, .6, .34, .12), T(-5.4, 3, 1.6)), M.dark); g.two(cz(rx, 3, 1.82, .24, .14, .04), M.steel); caliper(g, { x: rx, y: 3, r: 1.0, ang: 140, z: 1.16, mat: M.dark, s: .72 });
@@ -108,6 +108,13 @@ export function adv(g, P, X) {
   g.two(tube([[-3.6, 7.7, 1.02], [-4.2, 8.2, 1.3], [-5.8, 9.0, 1.02], [-6.3, 9.12, .55]], .11), M.black); g.put(pipe([[-5.4, 8.0, 0], [-6.5, 7.5, 0], [-7.3, 7.15, 0]], .13), M.black); g.put(xf(box(.07, 1.0, 1.6, .03), mm(T(-7.52, 6.75, 0), RZ(20))), { c: '#E5322B', gloss: .5 }); signal(g, { p: [-6.9, 7.35, .1], l: .72, face: [-1, 0, 0] });
   g.put(fender({ x: rx, y: 3, R: 3.1, w: 2.4, a0: 62, a1: 128, taper: [.6, .5] }), M.black);
   g.two(extrude(path('M-1.75 5.2L-.95 5.1L-1.2 3.85L-1.6 3.65L-2.1 4.15Z'), 1.5, 1.62, .04), M.alu); g.two(tube([[-1.4, 4.0, 1.6], [-1.4, 4.0, 2.35]], .13), M.dark);
+  // 原廠側箱：黑色六角箱，前上角一塊車色
+  if (bag) {
+    const at = ([x, y]) => [-5.4 + (x + 7.1) * .86, 6.9 + (y - 7.8) * .86], O = [[-7.5, 9.76], [-6.7, 9.7], [-5.22, 8.94], [-4.78, 8.32], [-4.8, 7.8], [-5.5, 6.28], [-6.06, 5.88], [-7.08, 5.96], [-8.84, 6.24], [-9.06, 6.54], [-9.42, 7.56], [-9.48, 8.04], [-9.24, 8.38], [-8.28, 9.16]].map(at), I = [[-7.5, 9.8], [-6.68, 9.74], [-5.19, 8.98], [-4.73, 8.34], [-4.75, 7.78], [-5.06, 7.1], [-5.88, 7.42]].map(at), MT = { c: '#2B323C', gloss: .3 };
+    g.two(extrude(O.map(([x, y]) => [-5.4 + (x + 5.4) * .97, 6.9 + (y - 6.9) * .97]), 1.32, 1.98, .16, 4), M.black); g.two(extrude(O, 2.0, 2.76, .26, 5), MT); g.two(extrude(I, 1.99, 2.83, .28, 5), a);   // 從箱頂斜切一刀，前上角整塊車色（照使用者傳的照片）
+    g.two(tube([[-9.2, 7.94], [-6.86, 7.52], [-6.5, 7.64], [-6.4, 7.8], [-6.62, 8.12]].map(p => [...at(p), 2.77]), .045), M.steel); g.two(xf(box(.7, .16, .3, .06), mm(T(-4.5, 8.24, 1.85), RZ(-27))), M.dark);
+    g.two(tube([[-3.7, 7.5, .95], [-4.2, 7.1, 1.36]], .1), M.black); g.two(tube([[-5.6, 8.2, .7], [-5.8, 7.6, 1.36]], .1), M.black);
+  }
   return { lamp: [5.75, 7.75, .7], hip: [-1.9, 7.55], hand: [2.2, 9.87, 2.7], foot: [-1.25, 4.2, 1.95], neck: [-1.1, 10.05], head: [-.4, 12.25] };
 }
 const face2 = (g, f) => { for (const s of [1, -1]) { g.save(); g.scale(s, 1); f(g); g.restore(); } }, inks = g => (d, c, k) => { g.fillStyle = c; g.fill(new Path2D(d)); if (k) { g.strokeStyle = '#141A22'; g.lineWidth = k; g.stroke(new Path2D(d)); } };
@@ -390,7 +397,7 @@ const cbCap = () => arts.cap ||= paint(384, 384, (g, W) => { g.fillStyle = '#EDF
 const cocoaArt = () => arts.cocoa ||= paint(1000, 360, (g, W, H) => { g.setTransform(W / 5, 0, 0, -H / 1.8, 5.6 * W / 5, 7.8 * H / 1.8); for (let i = 0; i < 15; i++) { const x = -1.2 - i * .27; g.strokeStyle = 'rgba(52,28,18,.8)'; g.lineWidth = .05; g.beginPath(); g.moveTo(x, 6.55); g.lineTo(x - .05, 7.8); g.stroke(); g.strokeStyle = 'rgba(255,205,165,.28)'; g.lineWidth = .03; g.beginPath(); g.moveTo(x + .05, 6.55); g.lineTo(x, 7.8); g.stroke(); } });
 
 /* ---------- 旅行車：NT1100 那一型，並列雙缸、兩邊側箱 ---------- */
-export function nt1100(g, P, X) {
+export function nt1100(g, P, X, bag = true) {   // bag：原廠側箱，平常就有
   const a = paintMat(P), ax = [5.95, 3.0], rx = -5.4, top = [3.35, 8.95], z = .98, DK = { c: '#39434F', gloss: .45 }, MT = { c: '#2B323C', gloss: .3 }, TI = { c: '#CDD5DC', gloss: .85, metal: .55 }, CL = { c: '#D6F0FA', gloss: 1, emis: .28, glass: 1 };
   wheel(g, { x: ax[0], y: 3, w: 1.55, rim: M.black, dz: [.72, -.72], disc: 1.52, rot: 8, gear: M.dark }); wheel(g, { x: rx, y: 3, w: 2.3, rim: M.black, dz: [.98], disc: 1.1, rot: 20, gear: M.dark });
   g.two(tube([[-.9, 3.85, 1.32], [-2.6, 3.5, 1.48], [-5.45, 3.0, 1.48]], [[.54, .2], [.46, .2], [.34, .2]], { e: 4, seg: 20 }), M.black); g.two(xf(box(.95, .6, .34, .12), T(-5.45, 3, 1.6)), M.dark); g.two(cz(rx, 3, 1.82, .24, .14, .04), M.steel); caliper(g, { x: rx, y: 3, r: 1.0, ang: 140, z: 1.16, mat: M.dark, s: .72 });
@@ -426,9 +433,9 @@ export function nt1100(g, P, X) {
   g.two(tube([[-3.6, 7.75, 1.1], [-4.4, 8.35, 1.2], [-6.0, 8.75, 1.05], [-6.7, 8.8, .6]], .12), M.black); g.put(xf(box(1.7, .16, 1.5, .07), mm(T(-6.0, 8.72, 0), RZ(-5))), M.black); g.put(tube([[-6.7, 8.8, -.6], [-6.85, 8.8, 0], [-6.7, 8.8, .6]], .12), M.black); g.put(xf(box(.24, .22, 1.0, .07), mm(T(-6.45, 7.95, 0), RZ(18))), M.red);
   g.put(pipe([[-5.4, 7.5, 0], [-6.4, 7.0, 0], [-7.1, 6.6, 0]], .13), M.black); g.put(xf(box(.07, 1.0, 1.6, .03), mm(T(-7.35, 6.2, 0), RZ(18))), { c: '#E5322B', gloss: .5 }); signal(g, { p: [-6.8, 6.85, .1], l: .6, face: [-1, 0, 0] }); g.put(fender({ x: rx, y: 3, R: 3.1, w: 2.4, a0: 66, a1: 128, taper: [.6, .5] }), M.black);
   // 側箱：黑殼、外面一片車色蓋板
-  { const box0 = path('M-3.25 7.35L-6.25 7.95Q-6.6 8.0 -6.72 7.65L-7.02 6.55Q-7.05 6.2 -6.85 5.95L-6.3 5.12Q-6.1 4.9 -5.75 4.9L-3.95 5.05Q-3.6 5.1 -3.45 5.4L-3.02 6.55Q-2.95 7.2 -3.25 7.35Z'), lid = path('M-3.95 7.0L-6.2 7.45Q-6.42 7.46 -6.5 7.2L-6.68 6.5Q-6.7 6.3 -6.55 6.1L-6.12 5.62L-4.35 5.75Q-4.1 5.8 -4.0 6.05L-3.75 6.7Q-3.72 6.95 -3.95 7.0Z');
+  if (bag) { const box0 = path('M-3.25 7.35L-6.25 7.95Q-6.6 8.0 -6.72 7.65L-7.02 6.55Q-7.05 6.2 -6.85 5.95L-6.3 5.12Q-6.1 4.9 -5.75 4.9L-3.95 5.05Q-3.6 5.1 -3.45 5.4L-3.02 6.55Q-2.95 7.2 -3.25 7.35Z'), lid = path('M-3.95 7.0L-6.2 7.45Q-6.42 7.46 -6.5 7.2L-6.68 6.5Q-6.7 6.3 -6.55 6.1L-6.12 5.62L-4.35 5.75Q-4.1 5.8 -4.0 6.05L-3.75 6.7Q-3.72 6.95 -3.95 7.0Z');
     g.two(extrude(box0, 1.32, 2.0, .16, 4), M.black); g.two(extrude(box0.map(([x, y]) => [-5.0 + (x + 5.0) * .985, 6.4 + (y - 6.4) * .985]), 2.02, 2.72, .26, 5), MT); tag(g, flat(extrude(lid, 2.68, 2.84, .06), -6.9, 5.4, -3.5, 7.7), { ...a, tex: ntCase(P) }); const id = ++g.id; for (const [x, y] of [[-4.05, 6.75], [-6.35, 6.35], [-4.35, 5.95]]) g.two(cz(x, y, 2.85, .08, .06, .02), M.bolt, { id }); g.two(xf(box(.7, .16, .3, .06), mm(T(-4.9, 7.72, 2.05), RZ(-11))), M.dark); }
-  g.two(tube([[-3.4, 6.9, 1.0], [-4.2, 6.9, 1.36]], .1), M.black); g.two(tube([[-5.6, 7.6, .7], [-5.7, 7.3, 1.36]], .1), M.black);
+  if (bag) { g.two(tube([[-3.4, 6.9, 1.0], [-4.2, 6.9, 1.36]], .1), M.black); g.two(tube([[-5.6, 7.6, .7], [-5.7, 7.3, 1.36]], .1), M.black); }
   g.two(extrude(path('M-1.75 5.2L-.95 5.1L-1.2 3.85L-1.6 3.65L-2.1 4.15Z'), 1.5, 1.62, .04), M.alu); g.two(tube([[-1.4, 4.0, 1.6], [-1.4, 4.0, 2.35]], .13), M.dark);
   return { lamp: [5.75, 7.7, .7], hip: [-1.95, 7.6], hand: [2.2, 9.87, 2.7], foot: [-1.25, 4.2, 1.95], neck: [-1.25, 10.1], head: [-.6, 12.35] };
 }

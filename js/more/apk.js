@@ -18,8 +18,8 @@ export function open() {
     h('ul.fine', null, h('li', null, '不是從 Play 商店裝的，手機才會多問幾次。'), h('li', null, '行程有改，兩邊都會自動更新。'), h('li', null, '以前騎過的路要搬：在這裡開「騎過的路 → 備份全部」，再到 Android 版首頁的「騎過的路」放進來。'), h('li', null, '都搬好以後，桌面上舊的 3275 可以刪掉，留新的就好。'))]);
 }
 const bag = () => {
-  const trips = Object.entries(T.saved()).filter(([, t]) => !t.gone).map(([id, t]) => [id, t.code]), { pet, bike, paint } = R.picked(), checks = {};
-  for (const [id] of trips) { const l = Object.entries(store.get(`check.${id}`, {})).filter(x => x[1]).map(x => x[0]); if (l.length) checks[id] = l; } return JSON.stringify({ v: 1, trips, look: { pet, bike, paint, pipes: R.allPipes() }, name: P.myName(), checks, stamps: store.get('stamps', {}) });
+  const trips = Object.entries(T.saved()).filter(([, t]) => !t.gone).map(([id, t]) => [id, t.code]), { pet, bike, paint, style } = R.picked(), checks = {};
+  for (const [id] of trips) { const l = Object.entries(store.get(`check.${id}`, {})).filter(x => x[1]).map(x => x[0]); if (l.length) checks[id] = l; } return JSON.stringify({ v: 1, trips, look: { pet, bike, paint, style, pipes: R.allPipes(), boxes: R.allBoxes() }, name: P.myName(), checks, stamps: store.get('stamps', {}) });
 };
 function move() {   // 叫手機打開 3275，行程的代碼直接交給它，不經過網路。沒裝的話回到這一頁
   store.set('moved', Date.now()); const q = encodeURIComponent; location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=${PACK};S.move=${q(bag())};S.browser_fallback_url=${q(location.href)};end`;
@@ -37,8 +37,9 @@ export function take(raw) {
   async function put() {
     if (yes.disabled) return; yes.disabled = true; let got = 0; yes.textContent = '搬家中…';
     for (const [id, code] of trips) try { await T.open(id, code); got++; } catch { /* 主揪刪掉的，或現在沒網路 */ }
-    for (const [k, all] of [['pet', R.PETS], ['bike', R.BIKES], ['paint', R.PAINTS]]) if (typeof look[k] === 'string' && Object.hasOwn(all, look[k])) store.set(k, look[k]);
+    for (const [k, all] of [['pet', R.PETS], ['bike', R.BIKES], ['paint', R.PAINTS], ['style', R.STYLES]]) if (typeof look[k] === 'string' && Object.hasOwn(all, look[k])) store.set(k, look[k]);
     if (look.pipes && typeof look.pipes === 'object') { R.pick({ pipes: look.pipes }); store.set('pipes', R.allPipes()); }
+    if (look.boxes && typeof look.boxes === 'object') { R.pick({ boxes: look.boxes }); store.set('boxes', R.allBoxes()); }
     if (name && !P.myName()) P.setName(name);
     const book = store.get('stamps', {}); for (const [id, b] of stamps) { const old = book[id]; if (!old) book[id] = b; else for (const k of b.list) if (!old.list.some(o => o[0] === k[0] && o[1] === k[1])) old.list.push(k); } store.set('stamps', book);
     for (const [id, l] of Object.entries(x.checks && typeof x.checks === 'object' ? x.checks : {})) if (has.has(id) && Array.isArray(l)) { const v = store.get(`check.${id}`, {}); for (const s of l.slice(0, 200)) if (text(s, 200)) v[s] = true; store.set(`check.${id}`, v); }

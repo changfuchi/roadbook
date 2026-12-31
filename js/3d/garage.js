@@ -17,9 +17,9 @@ export function rest() { W?.terminate(); W = undefined; wait.clear(); }   // 離
 /* ---------- 車和夥伴：有變的才重算 ---------- */
 export function dresser(stage, onDone) {
   let now = {}, turn = 0;
-  return async look => {   // look：{ bike, pet, paint: [主色, 暗面, 亮面], x: 換蠍子管 }
-    const me = ++turn, c = String(look.paint), nb = now.bike !== look.bike, nx = nb || now.x !== look.x, np = nb || now.pet !== look.pet;
-    const [b, p] = await Promise.all([nx || now.paint !== c ? ask({ kind: 'bike', bike: look.bike, paint: look.paint, x: look.x, whole: nx }) : null, np ? ask({ kind: 'pet', pet: look.pet, bike: look.bike, paint: look.paint }) : null]);
+  return async look => {   // look：{ bike, pet, paint: [主色, 暗面, 亮面], x: 換蠍子管, box: 有旅行箱 }
+    const me = ++turn, c = String(look.paint), nb = now.bike !== look.bike, nx = nb || now.x !== look.x || now.box !== look.box, np = nb || now.pet !== look.pet;
+    const [b, p] = await Promise.all([nx || now.paint !== c ? ask({ kind: 'bike', bike: look.bike, paint: look.paint, x: look.x, box: look.box, whole: nx }) : null, np ? ask({ kind: 'pet', pet: look.pet, bike: look.bike, paint: look.paint }) : null]);
     if (me !== turn) return false;   // 又改選別台了
     if (b) stage.put('bike', b); if (p) stage.put('pet', p);
     now = { ...look, paint: c }; onDone?.(); return true;
