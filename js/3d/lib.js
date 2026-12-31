@@ -1,10 +1,11 @@
 // 立體模型工具：向量、矩陣、網格（旋轉體、管子、蒙皮、擠出、圓角盒、距離場）
 // 同一份模型兩邊用：電腦上的攝影棚畫貼紙圖，手機上轉著看。手機用 detail 把面數和貼圖減半
-export const detail = { h: 1, seg: 1, ball: 1, tex: 1 };
+// sheet、hair 只有寫實版用：鈑件的細緻度；毛 { k 留幾成, w 加粗幾倍, seg 分幾節 }，有寫就改存「中心線加寬度」，手機才能轉著看
+export const detail = { h: 1, seg: 1, ball: 1, tex: 1, sheet: 1, hair: null };
 let book = null, at = 0;
 export const recall = b => { book = b; at = 0; };   // 換車色時形狀一樣，照順序拿上次算好的曲面
 const once = make => { if (!book) return make(); const k = at++; if (book[k]) return book[k]; const b = book, m = b[k] = make(); at = k + 1; return m; };
-const fewer = (n, k, lo) => k === 1 ? n : Math.max(Math.min(n, lo), Math.round(n * k));
+export const fewer = (n, k, lo) => k === 1 ? n : Math.max(Math.min(n, lo), Math.round(n * k));
 export const { sin, cos, tan, PI, abs, max, min, sqrt, hypot, atan2, pow, sign, floor, ceil, round, exp } = Math;
 export const rad = d => d * PI / 180;
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
@@ -240,8 +241,9 @@ export class Rig {
   // 左右各一個
   two(m, mat, o = {}) { const a = o.at ? xf(m, o.at) : m; this.put(a, mat, { ...o, at: null }); this.put(xf(a, SC(1, 1, -1)), mat, { ...o, at: null }); }
 }
+export const canvas = (w, h) => typeof document === 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
 export function paint(w, h, draw) {
-  const k = detail.tex, W = Math.round(w * k), H = Math.round(h * k), c = typeof document === 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const k = detail.tex, W = Math.round(w * k), H = Math.round(h * k), c = canvas(W, H);
   const g = c.getContext('2d', k === 1 ? undefined : { willReadFrequently: true }); g.lineCap = g.lineJoin = 'round';
   if (k !== 1) { const st = g.setTransform.bind(g); g.setTransform = (a, b, c, d, e, f) => st(a * k, b * k, c * k, d * k, e * k, f * k); g.scale(k, k); }   // 畫圖的程式照原尺寸寫，縮小由這裡處理
   draw(g, w, h); return c;

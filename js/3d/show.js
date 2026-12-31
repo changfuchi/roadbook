@@ -132,15 +132,15 @@ export class Stage {
   constructor(cv, { rim = 1, dim = .42, disc = 0 } = {}) {
     this.cv = cv; this.rim = rim; this.dim = dim; this.disc = disc; const g = this.g = cv.getContext('webgl2', { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, powerPreference: 'high-performance' }); if (!g) throw Error('webgl2');
     this.half = !!(g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float')); this.aniso = g.getExtension('EXT_texture_filter_anisotropic');
-    this.P = { geo: program(g, GEO_VS, GEO_FS), glass: program(g, GEO_VS, GLASS_FS), sh: program(g, GEO_VS, NONE_FS), ao: program(g, FULL_VS, AO_FS), lit: program(g, FULL_VS, LIT_FS), add: program(g, FULL_VS, ADD_FS), out: program(g, FULL_VS, OUT_FS) };
     this.none = g.createVertexArray(); this.packs = {}; this.roll = 0; this.view = { ...VIEW };
     this.mats = this.tx(g.RGBA8, 1024, 8, g.RGBA, g.UNSIGNED_BYTE);
     this.sm = this.tx(g.DEPTH_COMPONENT24, S, S, g.DEPTH_COMPONENT, g.UNSIGNED_INT, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE);
     this.sf = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.sf); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, this.sm, 0); g.drawBuffers([g.NONE]); g.readBuffer(g.NONE);
-    this.blank = this.tx(g.RGBA8, 1, 1, g.RGBA, g.UNSIGNED_BYTE);
+    this.blank = this.tx(g.RGBA8, 1, 1, g.RGBA, g.UNSIGNED_BYTE); this.S = S; this.P = this.shaders();
   }
+  shaders() { const g = this.g; return { geo: program(g, GEO_VS, GEO_FS), glass: program(g, GEO_VS, GLASS_FS), sh: program(g, GEO_VS, NONE_FS), ao: program(g, FULL_VS, AO_FS), lit: program(g, FULL_VS, LIT_FS), add: program(g, FULL_VS, ADD_FS), out: program(g, FULL_VS, OUT_FS) }; }   // 寫實版 real/stage.js 換成自己的
   tx(i, w, h, f, t, fil = this.g.NEAREST) { const g = this.g, x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); g.texImage2D(g.TEXTURE_2D, 0, i, w, h, 0, f, t, null); for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, fil); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE); return x; }
-  fb(list, ds) { const g = this.g, f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); list.forEach((t, i) => g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0 + i, g.TEXTURE_2D, t, 0)); if (ds) g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_STENCIL_ATTACHMENT, g.TEXTURE_2D, ds, 0); g.drawBuffers(list.map((_, i) => g.COLOR_ATTACHMENT0 + i)); return f; }
+  fb(list, ds, d) { const g = this.g, f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); list.forEach((t, i) => g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0 + i, g.TEXTURE_2D, t, 0)); if (ds) g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_STENCIL_ATTACHMENT, g.TEXTURE_2D, ds, 0); if (d) g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, d, 0); g.drawBuffers(list.map((_, i) => g.COLOR_ATTACHMENT0 + i)); return f; }
   size(w, h) {   // 畫布大小有變才重配
     if (this.w === w && this.h === h) return; const g = this.g, B = this.B, U = g.UNSIGNED_BYTE; if (B) { B.t.forEach(t => g.deleteTexture(t)); B.f.forEach(f => g.deleteFramebuffer(f)); }
     this.w = this.cv.width = w; this.h = this.cv.height = h; const t = [this.tx(g.RGBA8, w, h, g.RGBA, U), this.tx(g.RGB10_A2, w, h, g.RGBA, g.UNSIGNED_INT_2_10_10_10_REV), this.tx(g.RGBA8, w, h, g.RGBA, U), this.tx(g.DEPTH24_STENCIL8, w, h, g.DEPTH_STENCIL, g.UNSIGNED_INT_24_8), this.tx(g.R8, w, h, g.RED, U, g.LINEAR), this.tx(g.RGBA8, w, h, g.RGBA, U, g.LINEAR)];
@@ -170,7 +170,7 @@ export class Stage {
   gaze() { const f = ((this.view.az - 90 + 540) % 360 + 360) % 360 - 180, a = Math.abs(f); return ((a < 120 ? .571 * a : 1.142 * (180 - a)) * Math.sign(f) + 32) * -rad; }
   meshes(P, pick, tex) {
     const g = this.g; g.uniform1i(P.u('mats'), 7); g.activeTexture(g.TEXTURE7); g.bindTexture(g.TEXTURE_2D, this.mats); if (tex) g.uniform1i(P.u('tex'), 0); g.activeTexture(g.TEXTURE0);
-    for (const o of Object.values(this.packs)) { const list = o.groups.filter(pick); if (!list.length) continue; g.uniform1i(P.u('row'), o.row); g.uniform4fv(P.u('axle'), [0, 1].flatMap(i => { const a = o.axles[i] || [0, 0]; return [...a, cos(this.roll), sin(this.roll)]; })); const y = this.gaze(); g.uniform3f(P.u('neck'), o.neck, cos(y), sin(y)); g.bindVertexArray(o.v); for (const q of list) { if (tex) g.bindTexture(g.TEXTURE_2D, q.tex < 0 ? this.blank : o.tex[q.tex]); g.drawElements(g.TRIANGLES, q.n, g.UNSIGNED_INT, q.at * 4); } }
+    for (const o of Object.values(this.packs)) { const list = o.groups.filter(pick); if (!list.length) continue; g.uniform1i(P.u('row'), o.row); g.uniform4fv(P.u('axle'), [0, 1].flatMap(i => { const a = o.axles[i] || [0, 0]; return [...a, cos(this.roll), -sin(this.roll)]; })); const y = this.gaze(); g.uniform3f(P.u('neck'), o.neck, cos(y), sin(y)); g.bindVertexArray(o.v); for (const q of list) { if (tex) g.bindTexture(g.TEXTURE_2D, q.tex < 0 ? this.blank : o.tex[q.tex]); g.drawElements(g.TRIANGLES, q.n, g.UNSIGNED_INT, q.at * 4); } }
   }
   full(P, tex, set) { const g = this.g; g.useProgram(P.p); let i = 0; for (const k in tex) { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, tex[k]); g.uniform1i(P.u(k), i++); } set(P.u); g.bindVertexArray(this.none); g.drawArrays(g.TRIANGLES, 0, 3); }
   // scale 小於 1：轉動時畫小一點求順；still：停下來時的第幾張
@@ -195,6 +195,7 @@ export class Stage {
     this.full(this.P.out, { t: fine ? t[6] : t[5], sm: this.sm }, u => { g.uniformMatrix4fv(u('LP'), false, v.LP); g.uniform3fv(u('eye'), v.eye); g.uniformMatrix3fv(u('cam'), false, v.R); g.uniform2fv(u('tf'), v.tf); g.uniform2fv(u('off'), v.off); g.uniform2f(u('full'), this.w, this.h); g.uniform2f(u('part'), w, h); g.uniform1f(u('k'), fine ? 1 / (still + 1) : 1); g.uniform1f(u('rim'), this.rim * 6 * (this.ink ?? this.w / 640)); g.uniform1f(u('dim'), this.dim); g.uniform1f(u('disc'), this.disc); g.uniform3fv(u('K'), K); g.uniform1i(u('NP'), fine ? 24 : 10); });
   }
   // 停著時一張一張疊，疊滿就不畫了。回傳還要不要再畫
+  get span() { return 18.6; }   // 轉一圈會用到多寬（模型單位）
   rest() { if (!this.half) { if (this.i) return false; this.i = 1; this.frame(); return false; } if (this.i >= STILL) return false; this.frame({ still: this.i++ }); return this.i < STILL; }
   spot(p) { const { VP: m } = this.camera(), w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 + .5, .5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5]; }
   end() { this.g.getExtension('WEBGL_lose_context')?.loseContext(); }

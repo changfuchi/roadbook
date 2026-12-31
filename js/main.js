@@ -383,13 +383,13 @@ async function copy(text) { try { await navigator.clipboard.writeText(text); toa
 
 // 選夥伴、車型、車色：存在這支手機，選了馬上換
 let spin = null;   // 試車台的立體版
-const turnHint = () => R.picked().style === 'real' ? '立體是卡通版，左右滑' : '左右滑可以轉';
+const turnHint = () => spin && R.picked().style === 'real' && !spin.real ? spin.able ? '訊號不好，先轉卡通版' : '這支手機只能轉卡通版' : '左右滑可以轉';
 const can3d = !!window.WebGL2RenderingContext;
 let keepT;   // 停在這一組才存，連續試好幾台不會一直下載
 const keepArt = (wait = 0) => { clearTimeout(keepT); keepT = setTimeout(() => navigator.serviceWorker?.ready.then(r => r.active?.postMessage({ art: R.files().map(f => new URL(f, document.baseURI).href) })), wait); };
 function riderBox() {
   const box = h('section.box');
-  const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { R.pick({ [key]: id }); if (key === 'pipe') store.set('pipes', R.allPipes()); else if (key === 'box') store.set('boxes', R.allBoxes()); else store.set(key, id); if (key === 'style') spin = null; draw(); keepArt(2500); if (key === 'pipe' && !going) Snd?.taste(R.tuned()); } }, art(id, id === on), key === 'paint' ? null : name))); };
+  const row = (key, list, art) => { const on = R.picked()[key]; return h('div.picks', { class: 'by-' + key, role: 'group' }, Object.entries(list).map(([id, name]) => h('button', { type: 'button', 'aria-pressed': String(id === on), 'aria-label': key === 'paint' ? name[3] : null, onclick: () => { R.pick({ [key]: id }); if (key === 'pipe') store.set('pipes', R.allPipes()); else if (key === 'box') store.set('boxes', R.allBoxes()); else store.set(key, id); draw(); keepArt(2500); if (key === 'pipe' && !going) Snd?.taste(R.tuned()); } }, art(id, id === on), key === 'paint' ? null : name))); };
   let Snd = null; import('./more/sound.js').then(m => { Snd = m; }, () => {}); const poke = () => Snd?.pet(R.picked().pet);   // 先下載好，手指一點就能出聲
   const look = lookNow, chip = h('button.turn', { type: 'button', onclick: async () => {
     if (spin || chip.classList.contains('busy')) return;

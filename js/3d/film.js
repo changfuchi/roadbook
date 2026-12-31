@@ -31,6 +31,7 @@ export async function open(trip, over, o = {}) {
     const [l, b, p, w] = await Promise.all([mount(host, { ...trip, days: [day] }, day, { onPick() {}, sticker: () => h('i'), film }), load(R.bikeUrl()), load(R.petUrl()), load(R.petUrl('wave')),
       ...[...new Set(day.stops.filter(p => p.lat).map(A.kindOf))].map(async k => pics.set(k, await art(A.pic(k, 96)))), ...groups.map(async p => pics.set(p.id, await load(p.tiny))), prep(0), fonts(words)]);
     if (!l || box.over) return l?.destroy(); land = l; pics.set('b', b); pics.set('p', p); pics.set('w', w || p); ride = await land.start(film);
+    note.textContent = '把車準備好…'; await Promise.race([ride.up, new Promise(r => setTimeout(r, 25000))]); if (box.over) return;
   } catch (e) { return fail(e.message === 'none' ? '這個地區還沒有立體地形，做不了短片' : navigator.onLine ? '這支手機做不了短片' : '第一次做短片要有網路'); }
   home = { ...land.whole({ az: 0, el: 50 }) }; Object.assign(land.c, home, { az: -46, d: home.d * 1.14 }); const type = window.MediaRecorder && cv.captureStream ? TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null;
   if (!type) return fail('這支手機的瀏覽器不能錄影'); note.textContent = `長度約 ${round(len)} 秒，錄的時候螢幕不要關`;

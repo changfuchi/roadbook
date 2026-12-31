@@ -37,7 +37,7 @@ export const allBoxes = () => ({ ...boxes }), hasBox = () => !!CASE[now.bike];
 export const allPipes = () => ({ ...pipes }), picked = () => ({ ...now, pipe: pipes[now.bike] || 'stock', box: boxOf(now.bike) });
 export const tuned = (o = picked()) => o.bike + (o.pipe === 'scorpion' ? 'X' : '');   // 這台車加上排氣管的代號，引擎聲用它
 const carOf = o => tuned(o) + (CASE[o.bike]?.[o.box] || '');   // 圖檔名再加上旅行箱
-export const look3 = () => { const { pet, bike, paint, pipe, box } = picked(); return { pet, bike, paint: PAINTS[paint].slice(0, 3), x: pipe === 'scorpion', box: box === 'on', real: now.style === 'real' }; };   // 給立體版
+export const look3 = () => { const { pet, bike, paint, pipe, box } = picked(); return { pet, bike, color: paint, paint: PAINTS[paint].slice(0, 3), x: pipe === 'scorpion', box: box === 'on', real: now.style === 'real' }; };   // 給立體版
 export const valid = o => Object.fromEntries(Object.keys(LIST).map(k => [k, Object.hasOwn(LIST[k], o?.[k]) ? o[k] : BASE[k]]));   // 別人傳來的造型，不在清單裡就用預設
 export function spots() { const { lamp, head } = spot(); return { lamp, head: [head - .15, head + .15] }; }
 

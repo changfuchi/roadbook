@@ -1,8 +1,8 @@
 // 沿路騎一遍：自己選的車和夥伴在立體地圖上照路線騎，看得到騎到哪裡、那裡多高
 import { h, s, icon, along, hm, store } from '../util.js';
 import * as R from '../rider.js';
-import { Stage, VIEW } from './show.js';
-import { dresser, rest } from './garage.js';
+import { VIEW } from './show.js';
+import { dresser, rest, theater } from './garage.js';
 
 const { sin, cos, tan, abs, min, max, hypot, round, exp, PI, atan2 } = Math, rad = PI / 180, SIZE = 132;
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t, wrap = a => ((a + 180) % 360 + 360) % 360 - 180, num = v => round(v).toLocaleString();
@@ -26,16 +26,16 @@ export function start(o) {
 
   /* 騎車的夥伴：先放貼紙圖，立體的組好再換上 */
   const node = h('div.bud3', null, face = h('div.flat3', null, R.rider({ size: 96, mood: 'happy' }))), sign = h('div.say3'); over.append(node, sign);
-  const cv = document.createElement('canvas'); cv.width = cv.height = SIZE; let stage = null;
-  try {
-    stage = new Stage(cv, { dim: .5 }); const d = min(devicePixelRatio || 1, 2), v = stage.view, unit = SIZE / 21.5; stage.size(round(SIZE * d), round(SIZE * d)); stage.ink = unit * d * .036; v.dist = 60; v.fov = 2 * atan2(SIZE / 2 / unit, v.dist) / rad;
-    dresser(stage)(R.look3()).then(ok => { if (!ok || gone) return; face.remove(); face = null; node.append(cv); self.ready = true; o.kick(); }, () => {}).finally(rest);
-  } catch { stage = null; }
+  let stage = null, cv = document.createElement('canvas'), set3; cv.width = cv.height = SIZE; const up = new Promise(r => set3 = r);   // up：立體的車組好了（或確定組不出來），影片等它才開始錄
+  { const look = R.look3(), st = theater(look, { dim: .5, fine: 2 }); dresser(st, look.real)(look).then(async ok => {
+    const a = await st; if (!ok || gone) return a.end(); const d = min(devicePixelRatio || 1, 2), v = a.view, unit = SIZE / (a.real ? a.span + 1 : 21.5); a.size(round(SIZE * d), round(SIZE * d)); a.ink = unit * d * .036; v.dist = 60; v.fov = 2 * atan2(SIZE / 2 / unit, v.dist) / rad;
+    stage = a; cv = a.cv; face.remove(); face = null; node.append(cv); self.ready = true; o.kick();
+  }).catch(() => {}).finally(() => { rest(); set3(); }); }   // 立體的畫不出來就繼續用貼紙圖
 
   /* 往前騎 */
   const ahead = (k, r) => { const a = where(clamp(k - r, 0, end)), b = where(clamp(k + r, 0, end)); return [b[0] - a[0], b[2] - a[2]]; }, near = clamp(end * .012, .5, 3), wide = clamp(end * .07, 4, 26);
   const angle = (k, r) => { const [x, z] = ahead(k, r); return hypot(x, z) > 1e-5 ? atan2(x, z) / rad : null; };
-  let face3 = angle(0, near) ?? 0, view = angle(0, wide) ?? 0; const self = { far: clamp(home.d * .34, 46 * km1, home.d), off: 0, free: false, get on() { return on; } };   // off：手指多轉了幾度；free：手指在控制角度
+  let face3 = angle(0, near) ?? 0, view = angle(0, wide) ?? 0; const self = { up, far: clamp(home.d * .34, 46 * km1, home.d), off: 0, free: false, get on() { return on; } };   // off：手指多轉了幾度；free：手指在控制角度
   let part = 1, lost = 0, hold = 0;   // part：從哪一側看；hold：做影片時站名牌再留多久
   const time = () => o.when(km, said && wait > 0 && Math.abs(said.km - km) < .1 ? 1 - wait / 1500 : 1);
   function jump(k) { km = clamp(k, 0, end); wait = 0; said = null; self.free = false; self.off = 0; sign.classList.remove('on'); o.kick(); }
