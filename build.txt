@@ -1,0 +1,58 @@
+工具 /usr/local/lib/android/sdk/build-tools/37.0.0
+平台 /usr/local/lib/android/sdk/platforms/android-36/android.jar
+版本 3 1.2
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+V2 Signer: certificate DN: CN=3275
+V2 Signer: certificate SHA-256 digest: 20000c3cdc7da217c3fd8dbb3189119081718aae95b68816a53346bf9074c48f
+V2 Signer: certificate SHA-1 digest: 322cb7345f8378193b83f6008a817c369fe3aefe
+V2 Signer: certificate MD5 digest: 5ad37bf119d2e5c96a3fbdb9bb2ac41d
+V2 Signer: key algorithm: RSA
+V2 Signer: key size (bits): 3072
+V2 Signer: public key SHA-256 digest: c12dc4d9984fd671327da530f1fa47f1f7ac82f801403d91e4e45ef1da262e99
+V2 Signer: public key SHA-1 digest: 829402b39b720a565446b1dee97bb735a880b20e
+V2 Signer: public key MD5 digest: 25be91eb240710cef9ab836569703197
+total 448
+drwxr-xr-x  2 runner runner   4096 Dec 31 13:19 .
+drwxr-xr-x 10 runner runner   4096 Dec 31 13:18 ..
+-rw-r--r--  1 runner runner   2265 Dec 31 13:19 badging.txt
+-rw-r--r--  1 runner runner   3325 Dec 31 13:19 build.txt
+-rw-r--r--  1 runner runner 209543 Dec 31 13:19 plain.apk
+-rw-r--r--  1 runner runner 217893 Dec 31 13:19 test.apk
+-rw-r--r--  1 runner runner   5473 Dec 31 13:19 test.apk.idsig
+編譯完成

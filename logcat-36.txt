@@ -1,0 +1,150 @@
+12-31 21:21:59.351 I/ActivityManager( 2684): Start proc 6106:io.github.changfuchi.rb3275/u0a216 for next-top-activity {io.github.changfuchi.rb3275/io.github.changfuchi.rb3275.Main}
+12-31 21:21:59.378 I/angfuchi.rb3275( 6106): Late-enabling -Xcheck:jni
+12-31 21:21:59.429 I/angfuchi.rb3275( 6106): Using CollectorTypeCMC GC.
+12-31 21:21:59.430 W/angfuchi.rb3275( 6106): Unexpected CPU variant for x86: x86_64.
+12-31 21:21:59.430 W/angfuchi.rb3275( 6106): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-31 21:21:59.486 I/AppsFilter( 2684): interaction: PackageSetting{8e59bc5 com.android.microdroid.empty_payload/10191} -> PackageSetting{8cb8727 io.github.changfuchi.rb3275/10216} BLOCKED
+12-31 21:21:59.515 I/AppWidgetServiceImpl( 2684): Updating package stopped masked state for uid 10216 package io.github.changfuchi.rb3275 isStopped false
+12-31 21:21:59.684 D/nativeloader( 6106): Configuring clns-9 for other apk /data/app/~~0oXz8o_4gZiz0tJ0gbD0jQ==/io.github.changfuchi.rb3275-ovcKyEE0qjc9MKhZV6gxbA==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~0oXz8o_4gZiz0tJ0gbD0jQ==/io.github.changfuchi.rb3275-ovcKyEE0qjc9MKhZV6gxbA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.changfuchi.rb3275
+12-31 21:21:59.698 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c33a98) locale list changing from [] to [zh-TW]
+12-31 21:21:59.741 V/GraphicsEnvironment( 6106): io.github.changfuchi.rb3275 is not listed in per-application setting
+12-31 21:21:59.742 V/GraphicsEnvironment( 6106): io.github.changfuchi.rb3275 is not listed in ANGLE allowlist or settings, returning default
+12-31 21:21:59.841 W/ActivityTaskManager( 2684): Unable to send transaction to client proc io.github.changfuchi.rb3275: no app thread
+12-31 21:21:59.864 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c2c3d8) locale list changing from [] to [zh-TW]
+12-31 21:21:59.899 D/CoreBackPreview( 2684): Window{91947c1 u0 Splash Screen io.github.changfuchi.rb3275}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e869ea7, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-31 21:22:00.096 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c28558) locale list changing from [] to [zh-TW]
+12-31 21:22:00.099 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c33458) locale list changing from [] to [zh-TW]
+12-31 21:22:00.100 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c278d8) locale list changing from [] to [zh-TW]
+12-31 21:22:00.104 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c340d8) locale list changing from [] to [zh-TW]
+12-31 21:22:00.114 W/angfuchi.rb3275( 6106): Failed to find entry 'classes.dex': Entry not found
+12-31 21:22:00.368 I/cr_VariationsUtils( 6106): Failed reading seed file "/data/user/0/io.github.changfuchi.rb3275/app_webview/variations_seed_new"
+12-31 21:22:00.369 I/cr_VariationsUtils( 6106): Failed reading seed file "/data/user/0/io.github.changfuchi.rb3275/app_webview/variations_seed"
+12-31 21:22:00.711 I/ActivityManager( 2684): Start proc 6132:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {io.github.changfuchi.rb3275/org.chromium.content.app.SandboxedProcessService0:0}
+12-31 21:22:00.732 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c2d9b8) locale list changing from [] to [zh-TW]
+12-31 21:22:00.735 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c2fc18) locale list changing from [] to [zh-TW]
+12-31 21:22:00.874 I/angfuchi.rb3275( 6106): AssetManager2(0x7160d4c2f8f8) locale list changing from [] to [zh-TW]
+12-31 21:22:00.942 D/ConnectivityService( 2684): requestNetwork for uid/pid:10216/6106 activeRequest: null callbackRequest: 167 [NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|LP
+12-31 21:22:00.952 D/WifiNetworkFactory( 2684): got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:00.952 V/WifiNetworkFactory( 2684): Accepted network request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:00.952 D/UntrustedWifiNetworkFactory( 2684): got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:00.952 D/OemPaidWifiNetworkFactory( 2684): got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:00.952 D/MultiInternetWifiNetworkFactory( 2684): got request NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:01.130 D/CoreBackPreview( 2684): Window{bb7c78 u0 io.github.changfuchi.rb3275/io.github.changfuchi.rb3275.Main}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@76adab4, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-31 21:22:01.551 I/ActivityTaskManager( 2684): Displayed io.github.changfuchi.rb3275/.Main for user 0: +2s318ms
+12-31 21:22:01.785 I/ImeTracker( 2684): io.github.changfuchi.rb3275:a15e8cf7: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-31 21:22:01.835 I/GoogleInputMethodService( 3392): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.changfuchi.rb3275, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-31 21:22:01.844 W/PackageConfigPersister( 2684): App-specific configuration not found for packageName: io.github.changfuchi.rb3275 and userId: 0
+12-31 21:22:01.862 I/ImeTracker( 6106): io.github.changfuchi.rb3275:a15e8cf7: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-31 21:22:02.553 W/angfuchi.rb3275( 6106): Long monitor contention with owner ThreadPoolSingl (6157) at java.util.Map android.media.MediaCodecList.getGlobalSettings()(MediaCodecList.java:69) waiters=0 in void android.media.MediaCodecList.initCodecList() for 416ms
+12-31 21:22:04.305 I/angfuchi.rb3275( 6106): Compiler allocated 5042KB to compile void android.view.ViewRootImpl.performTraversals()
+12-31 21:22:16.039 I/ActivityTaskManager( 2684): START u0 {flg=0x10000000 xflg=0x5 cmp=io.github.changfuchi.rb3275/.Main (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-31 21:22:23.622 I/HWUI    ( 6106): Davey! duration=1079ms; Flags=0, FrameTimelineVsyncId=12000, IntendedVsync=132048129955, Vsync=132381463275, InputEventId=0, HandleInputStart=132392119749, AnimationStart=132392121551, PerformTraversalsStart=132393941277, DrawStart=132394007760, FrameDeadline=132531463269, FrameStartTime=132391712842, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=132394259011, SyncStart=132482624919, IssueDrawCommandsStart=132482686826, SwapBuffers=133204548096, FrameCompleted=133215521107, DequeueBufferDuration=2904, QueueBufferDuration=256805, GpuCompleted=133215521107, SwapBuffersCompleted=133210878446, DisplayPresentTime=0, CommandSubmissionCompleted=133204548096, 
+12-31 21:22:23.738 I/GoogleInputMethodService( 3392): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.changfuchi.rb3275, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-31 21:22:23.749 W/PackageConfigPersister( 2684): App-specific configuration not found for packageName: io.github.changfuchi.rb3275 and userId: 0
+12-31 21:22:24.672 I/ActivityManager( 2684): Force stopping io.github.changfuchi.rb3275 appid=10216 user=0: from pid 6419
+12-31 21:22:24.687 I/ActivityManager( 2684): Killing 6106:io.github.changfuchi.rb3275/u0a216 (adj 0): stop io.github.changfuchi.rb3275 due to from pid 6419
+12-31 21:22:24.690 W/ActivityTaskManager( 2684): Force removing ActivityRecord{32999647 u0 io.github.changfuchi.rb3275/.Main t7 f}}: app died, no saved state
+12-31 21:22:24.691 I/AndroidRuntime( 6132): VM exiting with result code 0, cleanup skipped.
+12-31 21:22:24.724 I/ImeTracker( 2684): io.github.changfuchi.rb3275:375b57c3: onRequestHide at ORIGIN_SERVER reason HIDE_REMOVE_CLIENT fromUser false
+12-31 21:22:24.725 I/ImeTracker( 2684): io.github.changfuchi.rb3275:375b57c3: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-31 21:22:24.729 D/ConnectivityService( 2684): releasing NetworkRequest [ REQUEST id=168, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ] (release request)
+12-31 21:22:24.731 I/AppsFilter( 2684): interaction: PackageSetting{8e59bc5 com.android.microdroid.empty_payload/10191} -> PackageSetting{b5c20f1 io.github.changfuchi.rb3275/10216} BLOCKED
+12-31 21:22:24.734 V/ActivityManager( 2684): Got obituary of 6106:io.github.changfuchi.rb3275
+12-31 21:22:24.751 D/CarrierSvcBindHelper( 3076): onHandleForceStop: [io.github.changfuchi.rb3275]
+12-31 21:22:24.775 W/ActivityTaskManager( 2684): Unable to send transaction to client proc io.github.changfuchi.rb3275: no app thread
+12-31 21:22:24.783 I/AppWidgetServiceImpl( 2684): Updating package stopped masked state for uid 10216 package io.github.changfuchi.rb3275 isStopped true
+12-31 21:22:24.799 I/ActivityManager( 2684): Force stopping io.github.changfuchi.rb3275 appid=10216 user=0: clear data
+12-31 21:22:24.811 I/ActivityManager( 2684): Force stopping io.github.changfuchi.rb3275 appid=10216 user=-1: clearApplicationUserData
+12-31 21:22:25.053 W/ActivityTaskManager( 2684): Unable to send transaction to client proc io.github.changfuchi.rb3275: no app thread
+12-31 21:22:25.384 I/AppsFilter( 2684): interaction: PackageSetting{8e59bc5 com.android.microdroid.empty_payload/10191} -> PackageSetting{b5c20f1 io.github.changfuchi.rb3275/10216} BLOCKED
+12-31 21:22:25.384 I/AppsFilter( 2684): interaction: PackageSetting{8e59bc5 com.android.microdroid.empty_payload/10191} -> PackageSetting{b5c20f1 io.github.changfuchi.rb3275/10216} BLOCKED
+12-31 21:22:25.392 D/ShortcutService( 2684): clearing data for package: io.github.changfuchi.rb3275 userId=0
+12-31 21:22:25.428 I/AppWidgetServiceImpl( 2684): Updating package stopped masked state for uid 10216 package io.github.changfuchi.rb3275 isStopped true
+12-31 21:22:25.428 D/CarrierSvcBindHelper( 3076): onHandleForceStop: [io.github.changfuchi.rb3275]
+12-31 21:22:25.456 V/SplashScreenExceptionList( 2684): SplashScreen checking exception for package io.github.changfuchi.rb3275 (target sdk:34) -> false
+12-31 21:22:25.458 I/ActivityTaskManager( 2684): START u0 {flg=0x10000000 xflg=0x5 cmp=io.github.changfuchi.rb3275/.Main (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-31 21:22:25.550 I/ActivityManager( 2684): Start proc 6470:io.github.changfuchi.rb3275/u0a216 for next-top-activity {io.github.changfuchi.rb3275/io.github.changfuchi.rb3275.Main}
+12-31 21:22:25.551 D/PersistedStoragePackageUninstalledReceiver( 3247): Received android.intent.action.PACKAGE_DATA_CLEARED for io.github.changfuchi.rb3275 for u0
+12-31 21:22:25.558 D/MediaProvider( 3458): Deleted 0 Android/media items belonging to io.github.changfuchi.rb3275 on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-31 21:22:25.559 I/FuseDaemon( 3458): Successfully deleted rows in leveldb for owner_id:  and ownerPackageIdentifier: io.github.changfuchi.rb3275::0
+12-31 21:22:25.561 D/MediaGrants( 3458): Removed 0 media_grants for 0 user for [io.github.changfuchi.rb3275, io.github.changfuchi.rb3275]. Reason: Package orphaned
+12-31 21:22:25.563 I/angfuchi.rb3275( 6470): Late-enabling -Xcheck:jni
+12-31 21:22:25.569 D/CoreBackPreview( 2684): Window{bff9d49 u0 Splash Screen io.github.changfuchi.rb3275}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3627167, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-31 21:22:25.583 I/Icing   ( 3522): doRemovePackageData io.github.changfuchi.rb3275
+12-31 21:22:25.606 I/angfuchi.rb3275( 6470): Using CollectorTypeCMC GC.
+12-31 21:22:25.607 W/angfuchi.rb3275( 6470): Unexpected CPU variant for x86: x86_64.
+12-31 21:22:25.607 W/angfuchi.rb3275( 6470): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+12-31 21:22:25.706 D/nativeloader( 6470): Configuring clns-9 for other apk /data/app/~~0oXz8o_4gZiz0tJ0gbD0jQ==/io.github.changfuchi.rb3275-ovcKyEE0qjc9MKhZV6gxbA==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~0oXz8o_4gZiz0tJ0gbD0jQ==/io.github.changfuchi.rb3275-ovcKyEE0qjc9MKhZV6gxbA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/io.github.changfuchi.rb3275
+12-31 21:22:25.710 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c33a98) locale list changing from [] to [zh-TW]
+12-31 21:22:25.719 V/GraphicsEnvironment( 6470): io.github.changfuchi.rb3275 is not listed in per-application setting
+12-31 21:22:25.719 V/GraphicsEnvironment( 6470): io.github.changfuchi.rb3275 is not listed in ANGLE allowlist or settings, returning default
+12-31 21:22:25.747 I/AppsFilter( 2684): interaction: PackageSetting{8e59bc5 com.android.microdroid.empty_payload/10191} -> PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} BLOCKED
+12-31 21:22:25.756 I/AppWidgetServiceImpl( 2684): Updating package stopped masked state for uid 10216 package io.github.changfuchi.rb3275 isStopped false
+12-31 21:22:25.787 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c25fd8) locale list changing from [] to [zh-TW]
+12-31 21:22:25.924 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c2d9b8) locale list changing from [] to [zh-TW]
+12-31 21:22:25.927 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c2f2b8) locale list changing from [] to [zh-TW]
+12-31 21:22:25.929 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c2f8f8) locale list changing from [] to [zh-TW]
+12-31 21:22:25.932 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c2ec78) locale list changing from [] to [zh-TW]
+12-31 21:22:25.938 W/angfuchi.rb3275( 6470): Failed to find entry 'classes.dex': Entry not found
+12-31 21:22:26.466 I/cr_VariationsUtils( 6470): Failed reading seed file "/data/user/0/io.github.changfuchi.rb3275/app_webview/variations_seed_new"
+12-31 21:22:26.466 I/cr_VariationsUtils( 6470): Failed reading seed file "/data/user/0/io.github.changfuchi.rb3275/app_webview/variations_seed"
+12-31 21:22:26.510 I/ActivityManager( 2684): Start proc 6499:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {io.github.changfuchi.rb3275/org.chromium.content.app.SandboxedProcessService0:0}
+12-31 21:22:26.571 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c2b438) locale list changing from [] to [zh-TW]
+12-31 21:22:26.582 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c2ca18) locale list changing from [] to [zh-TW]
+12-31 21:22:26.673 I/angfuchi.rb3275( 6470): AssetManager2(0x7160d4c278d8) locale list changing from [] to [zh-TW]
+12-31 21:22:26.700 D/ConnectivityService( 2684): requestNetwork for uid/pid:10216/6470 activeRequest: null callbackRequest: 175 [NetworkRequest [ REQUEST id=176, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC|LP
+12-31 21:22:26.701 D/WifiNetworkFactory( 2684): got request NetworkRequest [ REQUEST id=176, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:26.702 V/WifiNetworkFactory( 2684): Accepted network request NetworkRequest [ REQUEST id=176, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:26.702 D/UntrustedWifiNetworkFactory( 2684): got request NetworkRequest [ REQUEST id=176, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:26.702 D/OemPaidWifiNetworkFactory( 2684): got request NetworkRequest [ REQUEST id=176, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:26.702 D/MultiInternetWifiNetworkFactory( 2684): got request NetworkRequest [ REQUEST id=176, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10216 RequestorUid: 10216 RequestorPkg: io.github.changfuchi.rb3275 UnderlyingNetworks: Null] ]
+12-31 21:22:26.872 D/CoreBackPreview( 2684): Window{47d5c73 u0 io.github.changfuchi.rb3275/io.github.changfuchi.rb3275.Main}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2fb07bf, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-31 21:22:27.093 I/ActivityTaskManager( 2684): Displayed io.github.changfuchi.rb3275/.Main for user 0: +1s639ms
+12-31 21:22:27.217 I/ImeTracker( 2684): io.github.changfuchi.rb3275:3ff37bda: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-31 21:22:27.218 I/ImeTracker( 6470): io.github.changfuchi.rb3275:3ff37bda: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-31 21:22:27.279 I/GoogleInputMethodService( 3392): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.changfuchi.rb3275, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-31 21:22:27.290 W/PackageConfigPersister( 2684): App-specific configuration not found for packageName: io.github.changfuchi.rb3275 and userId: 0
+12-31 21:22:27.584 D/CoreBackPreview( 2684): Window{bff9d49 u0 Splash Screen io.github.changfuchi.rb3275 EXITING}: Setting back callback null
+12-31 21:22:28.258 I/angfuchi.rb3275( 6470): Compiler allocated 5042KB to compile void android.view.ViewRootImpl.performTraversals()
+12-31 21:22:36.240 I/angfuchi.rb3275( 6470): Background concurrent mark compact GC freed 4782KB AllocSpace bytes, 12(556KB) LOS objects, 49% free, 2974KB/5948KB, paused 1.220ms,6.276ms total 124.435ms
+12-31 21:22:40.363 I/ActivityTaskManager( 2684): moveTaskToBack: Task{706f938 #8 type=standard A=10216:io.github.changfuchi.rb3275}
+12-31 21:22:43.140 I/ActivityTaskManager( 2684): START u0 {flg=0x10000000 xflg=0x5 cmp=io.github.changfuchi.rb3275/.Main} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=2
+12-31 21:22:43.663 I/ImeTracker( 2684): io.github.changfuchi.rb3275:1506b581: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-31 21:22:43.673 I/GoogleInputMethodService( 3392): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.changfuchi.rb3275, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-31 21:22:43.686 W/PackageConfigPersister( 2684): App-specific configuration not found for packageName: io.github.changfuchi.rb3275 and userId: 0
+12-31 21:22:44.017 I/ImeTracker( 6470): io.github.changfuchi.rb3275:1506b581: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-31 21:22:46.786 I/GoogleInputMethodService( 3392): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.changfuchi.rb3275, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-31 21:22:46.788 W/PackageConfigPersister( 2684): App-specific configuration not found for packageName: io.github.changfuchi.rb3275 and userId: 0
+12-31 21:22:50.421 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{1ad1b28 com.google.android.settings.intelligence/10137} BLOCKED
+12-31 21:23:07.546 I/ActivityTaskManager( 2684): moveTaskToBack: Task{706f938 #8 type=standard A=10216:io.github.changfuchi.rb3275}
+12-31 21:23:10.293 I/ActivityTaskManager( 2684): START u0 {flg=0x10000000 xflg=0x5 cmp=io.github.changfuchi.rb3275/.Main} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=2
+12-31 21:23:10.670 I/ImeTracker( 2684): io.github.changfuchi.rb3275:ff0f35c: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-31 21:23:10.684 I/GoogleInputMethodService( 3392): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.changfuchi.rb3275, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-31 21:23:10.688 W/PackageConfigPersister( 2684): App-specific configuration not found for packageName: io.github.changfuchi.rb3275 and userId: 0
+12-31 21:23:11.129 I/ImeTracker( 6470): io.github.changfuchi.rb3275:ff0f35c: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-31 21:23:32.586 I/ActivityTaskManager( 2684): moveTaskToBack: Task{706f938 #8 type=standard A=10216:io.github.changfuchi.rb3275}
+12-31 21:23:49.257 I/ActivityTaskManager( 2684): START u0 {flg=0x10000000 xflg=0x5 cmp=io.github.changfuchi.rb3275/.Main} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=2
+12-31 21:23:49.756 I/ImeTracker( 2684): io.github.changfuchi.rb3275:36c6cb5f: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-31 21:23:49.777 I/GoogleInputMethodService( 3392): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=io.github.changfuchi.rb3275, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-31 21:23:49.782 W/PackageConfigPersister( 2684): App-specific configuration not found for packageName: io.github.changfuchi.rb3275 and userId: 0
+12-31 21:23:50.207 I/ImeTracker( 6470): io.github.changfuchi.rb3275:36c6cb5f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-31 21:24:02.110 D/CoreBackPreview( 2684): startBackNavigation currentTask=Task{706f938 #8 type=standard A=10216:io.github.changfuchi.rb3275}, topRunningActivity=ActivityRecord{41312667 u0 io.github.changfuchi.rb3275/.Main t8}, callbackInfo=OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2fb07bf, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}, currentFocus=Window{47d5c73 u0 io.github.changfuchi.rb3275/io.github.changfuchi.rb3275.Main}
+12-31 21:24:07.698 D/CoreBackPreview( 2684): startBackNavigation currentTask=Task{706f938 #8 type=standard A=10216:io.github.changfuchi.rb3275}, topRunningActivity=ActivityRecord{41312667 u0 io.github.changfuchi.rb3275/.Main t8}, callbackInfo=OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2fb07bf, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}, currentFocus=Window{47d5c73 u0 io.github.changfuchi.rb3275/io.github.changfuchi.rb3275.Main}
+12-31 21:24:09.809 D/CoreBackPreview( 2684): startBackNavigation currentTask=Task{706f938 #8 type=standard A=10216:io.github.changfuchi.rb3275}, topRunningActivity=ActivityRecord{41312667 u0 io.github.changfuchi.rb3275/.Main t8}, callbackInfo=OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2fb07bf, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}, currentFocus=Window{47d5c73 u0 io.github.changfuchi.rb3275/io.github.changfuchi.rb3275.Main}
+12-31 21:24:12.179 D/CoreBackPreview( 2684): startBackNavigation currentTask=Task{706f938 #8 type=standard A=10216:io.github.changfuchi.rb3275}, topRunningActivity=ActivityRecord{41312667 u0 io.github.changfuchi.rb3275/.Main t8}, callbackInfo=OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2fb07bf, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}, currentFocus=Window{47d5c73 u0 io.github.changfuchi.rb3275/io.github.changfuchi.rb3275.Main}
+12-31 21:24:12.730 I/ActivityTaskManager( 2684): moveTaskToBack: Task{706f938 #8 type=standard A=10216:io.github.changfuchi.rb3275}
+12-31 21:24:15.704 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{6965b24 com.android.chrome/10160} BLOCKED
+12-31 21:24:15.727 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{6965b24 com.android.chrome/10160} BLOCKED
+12-31 21:24:15.727 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{6965b24 com.android.chrome/10160} BLOCKED
+12-31 21:24:15.808 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{c88a8b0 com.android.chrome/10160} BLOCKED
+12-31 21:24:19.464 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{ce6d2df com.android.chrome/10160} BLOCKED
+12-31 21:24:21.049 D/AlphabeticalAppsList( 3081): addAppsWithSections: adding sectionName: … with appInfoTitle: 3275
+12-31 21:24:21.050 D/AlphabeticalAppsList( 3081): addAppsWithSections: adding sectionName: … with appInfoTitle: 3275
+12-31 21:24:21.921 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{919c083 com.android.chrome/10160} BLOCKED
+12-31 21:24:22.187 D/AlphabeticalAppsList( 3081): addAppsWithSections: adding sectionName: … with appInfoTitle: 3275
+12-31 21:24:22.187 D/AlphabeticalAppsList( 3081): addAppsWithSections: adding sectionName: … with appInfoTitle: 3275
+12-31 21:24:27.193 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{26442e6 com.google.android.apps.photos/10163} BLOCKED
+12-31 21:24:28.567 I/AppsFilter( 2684): interaction: PackageSetting{b9f076b io.github.changfuchi.rb3275/10216} -> PackageSetting{55c6d45 com.google.android.apps.photos/10163} BLOCKED
+12-31 21:24:29.494 D/AlphabeticalAppsList( 3081): addAppsWithSections: adding sectionName: … with appInfoTitle: 3275
+12-31 21:24:29.494 D/AlphabeticalAppsList( 3081): addAppsWithSections: adding sectionName: … with appInfoTitle: 3275
+12-31 21:24:55.908 D/ActivityManager( 2684): freezing 6470 io.github.changfuchi.rb3275

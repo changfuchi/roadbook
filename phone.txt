@@ -1,0 +1,59 @@
+crw-rw-rw- 1 root kvm 10, 232 Dec 31 13:19 /dev/kvm
+yes: standard output: Broken pipe
+##### Android API 36
+* daemon not running; starting now at tcp:5037
+* daemon started successfully
+開機完成（22 秒）
+手機 16 WebView 133.0.6943.137 地圖 有 Physical size: 1080x2400 
+   Google Play 服務 3214 等了 56 秒
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 408 ms
+All files should be loaded. Notifying the device.
+   打開 ['Status: ok', 'LaunchState: COLD', 'Activity: io.github.changfuchi.rb3275/.Main']
+   70s ✓ 沒網路時有中文說明 
+   83s ✓ 網頁認得安裝版 
+   狀態 {"mode":0,"live":false,"size":1,"sdk":36,"tap":false,"upask":false,"gps":false,"note":false,"mic":false,"cam":false,"ball":false,"loc":true,"app":true,"link":false,"power":false,"inst":false,"x":372.3809509277344,"y":313.71429443359375}
+   90s ✓ 用代碼打開行程 
+  113s ✓ 安裝版：沒碰過畫面，返回鍵一次退一層 ['行程＋視窗', '行程', '清單', '桌面']
+  141s ✓ 安裝版：返回鍵 ['清單', '地圖', '行程＋整頁', '行程', '行程', '清單', '桌面']
+  157s ✓ 網頁正在忙：等它，只退一層，不會跳到桌面 [True, '地圖', '行程']
+  165s ✓ 網頁當掉：再按一次出得去 True
+   手勢 
+   導覽方式 2
+  206s ✓ 安裝版：從左邊、右邊撥 ['清單', '地圖', '行程＋整頁', '行程', '行程', '清單', '桌面']
+   Chrome 133.0.6943.137
+  237s ✗ ✗ ✗ Chrome 133.0.6943.137：沒碰過畫面，返回鍵一次退一層 ['行程＋視窗', '行程＋視窗', '行程', '清單', '桌面']
+  265s ✓ Chrome 133.0.6943.137：返回鍵 ['行程', '地圖', '行程＋整頁', '行程', '行程', '清單', '桌面']
+  266s ✓ 沒有閃退 []
+  266s ✓ 網頁沒有錯誤 []
+=== API 36：11/12 過，266 秒
+##### Android API 34
+開機完成（24 秒）
+手機 14 WebView 113.0.5672.136 地圖 有 Physical size: 1080x2400 
+   Google Play 服務 7309 等了 102 秒
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 125 ms
+All files should be loaded. Notifying the device.
+   打開 ['Status: ok', 'LaunchState: COLD', 'Activity: io.github.changfuchi.rb3275/.Main']
+  111s ✓ 沒網路時有中文說明 
+  118s ✓ 網頁認得安裝版 
+   狀態 {"mode":0,"live":false,"size":1,"sdk":34,"tap":false,"upask":false,"gps":false,"note":false,"mic":false,"cam":false,"ball":false,"loc":true,"app":true,"link":false,"power":false,"inst":false,"x":372.3809509277344,"y":313.71429443359375}
+  124s ✓ 用代碼打開行程 
+  146s ✓ 安裝版：沒碰過畫面，返回鍵一次退一層 ['行程＋視窗', '行程', '清單', '桌面']
+  173s ✓ 安裝版：返回鍵 ['清單', '地圖', '行程＋整頁', '行程', '行程', '清單', '桌面']
+  190s ✓ 網頁正在忙：等它，只退一層，不會跳到桌面 [True, '地圖', '行程']
+  199s ✓ 網頁當掉：再按一次出得去 True
+   手勢 
+   導覽方式 2
+  243s ✓ 安裝版：從左邊、右邊撥 ['清單', '地圖', '行程＋整頁', '行程', '行程', '清單', '桌面']
+   Chrome 113.0.5672.136
+  272s ✗ ✗ ✗ Chrome 113.0.5672.136：沒碰過畫面，返回鍵一次退一層 ['行程＋視窗', '行程＋視窗', '桌面']
+  302s ✓ Chrome 113.0.5672.136：返回鍵 ['行程＋視窗', '地圖', '行程＋整頁', '行程', '行程', '清單', '桌面']
+  304s ✓ 沒有閃退 []
+  304s ✓ 網頁沒有錯誤 []
+=== API 34：11/12 過，304 秒
+試跑結束
