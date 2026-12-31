@@ -17,8 +17,8 @@ export function start(o) {
   const pts = []; if (day.ele) { const top = max(...day.ele, 60), n = 150; for (let i = 0; i <= n; i++) pts.push(`${(i / n * 300).toFixed(1)} ${(46 - tall(i / n * end) / top * 40).toFixed(1)}`); }
   const hill = pts.length ? `M0 50L${pts.join('L')}L300 50Z` : 'M0 30H300V50H0Z', clip = s('rect', { x: 0, y: 0, width: 0, height: 50 });
   const bar = h('input', { type: 'range', min: 0, max: end, step: .1, value: 0, 'aria-label': '騎到第幾公里' }); bar.oninput = () => { jump(+bar.value); on = false; show(); };
-  let snd = null; const ear = h('button.ear3', { type: 'button', 'aria-label': '引擎聲', onclick: () => hear(!snd) }), hear = async yes => {   // 引擎聲：平常不出聲，按了才有
-    store.set('ear', yes ? 1 : 0); if (yes) try { const m = await import('../more/sound.js'); if (!gone && !snd) snd = m.engine(R.tuned()); } catch { yes = false; } else { snd?.stop(); snd = null; } ear.replaceChildren(icon(yes ? 'sound' : 'mute', 22)); ear.setAttribute('aria-pressed', String(!!yes)); };
+  let snd = null, kit = null, calm = 0; const ear = h('button.ear3', { type: 'button', 'aria-label': '引擎聲', onclick: () => hear(!snd) }), hear = async yes => {   // 引擎聲：平常不出聲，按了才有
+    store.set('ear', yes ? 1 : 0); if (yes) try { kit = await import('../more/sound.js'); if (!gone && !snd) snd = kit.engine(R.tuned()); } catch { yes = false; } else { snd?.stop(); snd = null; } ear.replaceChildren(icon(yes ? 'sound' : 'mute', 22)); ear.setAttribute('aria-pressed', String(!!yes)); };
   const panel = h('div.ride3', null, h('div.row3', null, play, h('div', null, h('div.big3', null, '海平面以上 ', big, ' 公尺'), sub, then), ear),
     h('div.hill3', null, s('svg', { viewBox: '0 0 300 50', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('path', { d: hill, class: 'all' }), s('clipPath', { id: 'ridden' }, clip), s('path', { d: hill, class: 'done', 'clip-path': 'url(#ridden)' })), bar));
   if (!film) { el.append(panel); hear(!!store.get('ear', 0)); } el.classList.add('riding'); go.replaceChildren(icon('x', 20), '結束');
@@ -45,11 +45,12 @@ export function start(o) {
   Object.assign(self, {
     end: out,
     step(dt) {
-      if (film?.hold || film?.stay) return true; if (document.hidden) return false; const old = km;
+      if (film?.hold || film?.stay) return true; if (document.hidden) return false; const old = km; if (snd?.off && !kit.muffled()) snd = kit.engine(R.tuned());   // 縮小時被停掉的，回來再接上
       if (on && wait > 0) { wait -= dt; if (wait <= 0) { sign.classList.remove('on'); } }
       else if (on) { km = min(end, km + pace * dt); const p = stops.find(x => x.km > old && x.km <= km && x !== said) || (old === 0 && stops[0]?.km < .3 && !seen++ ? stops[0] : null); if (p) { if (film) { km = max(old, min(km, p.km + 1e-3)); film.meet?.(p); hold = 1000; } else { km = max(old, min(km, p.km + 1e-3)); wait = 1500; } meet(p); } if (km >= end) { on = false; show(); } }
       if (hold > 0 && (hold -= dt) <= 0) { sign.classList.remove('on'); said = null; }
-      if (snd) { const up = ((tall(min(km + .6, end)) || 0) - (tall(max(km - .6, 0)) || 0)) / 90; km > old ? snd.ride(.52 + .22 * sin(km * .55) + .1 * sin(km * 1.7), up, dt) : snd.rev(0, dt); }
+      calm = on ? 0 : calm + dt;   // 暫停一下子就讓引擎安靜
+      if (snd && calm < 1800) { const up = ((tall(min(km + .6, end)) || 0) - (tall(max(km - .6, 0)) || 0)) / 90; km > old ? snd.ride(.52 + .22 * sin(km * .55) + .1 * sin(km * 1.7), up, dt) : snd.rev(0, dt); }
       if (stage) stage.roll += (km - old) * 9; const p = where(km), a = angle(min(km, end - near / 2), near), b = angle(km, wide), k = 1 - exp(-dt / 210), q = 1 - exp(-dt / 1500);
       if (a != null) face3 += wrap(a - face3) * k; if (b != null) view += wrap(b - view) * q;
       // 鏡頭：從斜後方跟著。被山擋住就換另一側，兩側都擋住才往上抬

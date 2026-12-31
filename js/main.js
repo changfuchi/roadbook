@@ -401,7 +401,8 @@ function riderBox() {
     if (going) return; if (!Snd) return toast('第一次發動要有網路'); going = true;
     let kind = R.tuned(), m = Snd.engine(kind); const wait = m.start() * 1000; vroom.replaceChildren('按住催油門'); vroom.classList.add('hot'); navigator.vibrate?.([...Array(Math.round(wait / 85))].flatMap(() => [60, 25]).concat(120)); await new Promise(ok => setTimeout(ok, wait));
     let last = performance.now(), idle = 0, buzz = 0; going = m;
-    const step = t => { const dt = Math.min(t - last, 60); last = t; idle = gas ? 0 : idle + dt; if (!vroom.isConnected || document.hidden || idle > 14000) { m.stop(); going = null; vroom.replaceChildren(icon('sound', 20), '發動'); vroom.classList.remove('hot'); stand.style.setProperty('--shake', 0); return; }
+    const step = t => { const gap = t - last, dt = Math.min(gap, 60); last = t; idle = gas ? 0 : idle + dt; if (!vroom.isConnected || m.off || document.hidden || gap > 1500 || idle > 14000) {   // 縮小時聲音由 sound.js 停，回來在這裡把按鈕變回「發動」
+        m.stop(); going = null; vroom.replaceChildren(icon('sound', 20), '發動'); vroom.classList.remove('hot'); stand.style.setProperty('--shake', 0); return; }
       if (R.tuned() !== kind) { m.stop(.1); kind = R.tuned(); m = going = Snd.engine(kind); } m.rev(gas, dt); const k = (m.rpm - m.E.idle) / (m.E.top - m.E.idle); stand.style.setProperty('--shake', (.35 + k * 1.5).toFixed(2)); vroom.style.setProperty('--rpm', k.toFixed(3)); if (gas && t - buzz > 90) { buzz = t; navigator.vibrate?.(20 + k * 45); } requestAnimationFrame(step); };
     stand.classList.add('alive'); requestAnimationFrame(step);
   });

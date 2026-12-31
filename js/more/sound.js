@@ -1,7 +1,12 @@
 // 聲音：全部在手機上現場合成，不下載音檔。引擎（本體在 motor.js）、夥伴的叫聲、快門、短片配樂
 import { BIKE, Motor } from './motor.js';
 let ctx;
-export function audio() { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ready(ctx); if (ctx.state !== 'running') ctx.resume().catch(() => {}); return ctx; }
+export function audio() { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ready(ctx); if (ctx.state !== 'running') ctx.resume().catch(() => {}); if (document.hidden) doze(); return ctx; }
+// 縮小、切走、鎖螢幕、變成浮動小視窗：引擎馬上停。手機一縮小就不再叫畫面更新，靠畫面那邊的迴圈來停是停不掉的（2026-12-31 使用者：縮小後一直響）
+const live = new Set(), hush = () => { tasting?.(); for (const m of [...live]) m.stop(.12); }; let nap, tiny = false;
+const doze = () => { clearTimeout(nap); nap = setTimeout(() => { if (document.hidden && ctx?.state === 'running') ctx.suspend().catch(() => {}); }, 4000); };   // 在背景沒有聲音要放，就讓喇叭休息，省電
+export const muffled = () => document.hidden || tiny;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); doze(); } }); addEventListener('pagehide', hush); addEventListener('rb-small', e => { tiny = e.detail !== false; if (tiny) hush(); });
 const { sin, cos, exp, log2, LN10, PI, random, min, max, tanh, floor, round } = Math;
 
 /* ---------- 引擎 ---------- */
@@ -26,16 +31,16 @@ export function wire(c, id, out, ok) {
 export const levels = (E, rpm, gas) => { const k = max(0, (rpm - E.idle) / (E.top - E.idle)), x = min(1, .7 * gas + .55 * k), d = E.drive || 1; return [(1 - x) * d, x * d, .55 + .25 * k + .2 * gas]; };   // 怠速音色、催油門音色、音量。drive 大：聲音擠一點、更有力
 export function engine(kind, out) {
   const c = audio(), id = kind in BIKE ? kind : 'adv', E = BIKE[id]; let rpm = E.idle, gas = 0, start = 0, cut = 0, gear = 0, W = null, over = false;
-  const put = () => { if (!W) return; const t = c.currentTime, on = cut > 0 ? 0 : gas, [a, b, v] = levels(E, rpm, on); W.set('rpm', rpm, t); W.set('gas', on, t); W.set('start', start, t); W.mix[0].gain.setTargetAtTime(a, t, .035); W.mix[1].gain.setTargetAtTime(b, t, .035); W.g.gain.setTargetAtTime(v * E.vol * me.vol, t, .04); };
-  const me = { vol: 1, get rpm() { return rpm; }, E,
+  const put = () => { if (!W) return; const t = c.currentTime, on = cut > 0 ? 0 : gas, [a, b, v] = levels(E, rpm, on); W.set('rpm', rpm, t); W.set('gas', on, t); W.set('start', start, t); W.mix[0].gain.setTargetAtTime(a, t, .035); W.mix[1].gain.setTargetAtTime(b, t, .035); W.g.gain.cancelScheduledValues(t + .001); W.g.gain.setTargetAtTime(v * E.vol * me.vol, t, .04); W.g.gain.setTargetAtTime(0, t + 2, .15); };   // 最後一句是保險：兩秒沒人來更新就自己安靜
+  const me = { vol: 1, get rpm() { return rpm; }, get off() { return over; }, E,   // off：已經停了（自己停或縮小時被停），要再響得重新 engine()
     // 啟動馬達轉起來，點著後先衝一下再回怠速。回傳幾秒後點著
     start() { start = 1; rpm = 260; put(); setTimeout(() => { start = 0; rpm = E.idle * 1.9; put(); }, E.crank * 1000); return E.crank; },
     // 催油門：want 0–1；dt 毫秒。到紅線會斷油，轉速上下跳
     rev(want, dt) { if (start) return; gas += (want - gas) * (1 - exp(-dt / 40)); cut -= dt; if (cut > 0) rpm -= E.top * .0011 * dt; else { const to = E.idle + (E.top * 1.1 - E.idle) * gas ** .8; rpm += (to - rpm) * (1 - exp(-dt / (to > rpm ? E.up : E.down))); if (rpm > E.top * .985) { rpm = E.top * .985; cut = 60; } } if (gas < .1) rpm += (random() - .5) * E.idle * .012; put(); },
     // 騎車：v 是 0–1 的快慢，up 是上坡。會自己換檔；踏板是無段變速，轉速幾乎不動
     ride(v, up, dt) { cut -= dt; let to; if (E.cvt) to = E.idle * 2.6 + (E.top * .68 - E.idle * 2.6) * min(1, .35 + .4 * v + .5 * max(0, up)); else { const q = v * 5.9, n = floor(q); if (n !== gear) { gear = n; cut = 90; } to = E.idle * 1.5 + (E.top * .62 - E.idle) * (.35 + .65 * (q - n)) * (.55 + .45 * min(1, v * 2)); } gas += (min(1, .35 + v * .3 + max(0, up) * .5) - gas) * (1 - exp(-dt / 200)); rpm += (to - rpm) * (1 - exp(-dt / 160)); put(); },
-    stop(s = .25) { over = true; if (!W) return; const t = c.currentTime, w = W; w.g.gain.cancelScheduledValues(t); w.g.gain.setTargetAtTime(0, t, s / 3); setTimeout(() => { w.node.port?.postMessage('end'); w.node.disconnect(); w.g.disconnect(); }, s * 1000 + 200); W = null; } };
-  ready(c).then(ok => { if (over) return; W = wire(c, id, out || c.destination, ok); W.g.gain.value = 0; put(); }); return me;
+    stop(s = .25) { over = true; live.delete(me); if (!W) return; const t = c.currentTime, w = W; w.g.gain.cancelScheduledValues(t); w.g.gain.setTargetAtTime(0, t, s / 3); setTimeout(() => { w.node.port?.postMessage('end'); w.node.disconnect(); w.g.disconnect(); }, s * 1000 + 200); W = null; } };
+  live.add(me); ready(c).then(ok => { if (over) return; W = wire(c, id, out || c.destination, ok); W.g.gain.value = 0; put(); }); return me;
 }
 let tasting = null;
 export function taste(kind) {   // 換排氣管時聽一下：怠速、催一把、收油

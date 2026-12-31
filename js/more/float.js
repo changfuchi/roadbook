@@ -42,7 +42,7 @@ function paint() {   // 小視窗大約只有畫布的三成大，字要夠粗�
 // 縮成小視窗時，瀏覽器會把影片疊到最上層、其他全部藏起來，看影片的層數就知道
 function check() {
   const s = !!v && getComputedStyle(v).zIndex > 1e6; if (s === small) return; small = s; const km = T.state()?.km ?? 0;
-  if (s) { store.set('float.ok', 1); from = km; back = null; } else { back = { km: km - from, at: Date.now() }; scrollTo(0, top); } tell(s ? 'small' : 'back');
+  if (s) { store.set('float.ok', 1); from = km; back = null; } else { back = { km: km - from, at: Date.now() }; scrollTo(0, top); } tell(s ? 'small' : 'back'); dispatchEvent(new CustomEvent('rb-small', { detail: s }));
 }
 if (can) {
   T.hear(m => { if (!v) return; if (!m) return drop(); if (m.paused !== v.paused) m.paused ? v.pause() : v.play().catch(() => {}); check(); if (!small) top = scrollY; paint(); });
