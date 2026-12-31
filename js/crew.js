@@ -74,7 +74,7 @@ const nameField = () => h('input.name', { type: 'text', value: P.myName(), maxle
 function start() { P.share(S.trip, true); act.setGps(true); if (S.gps) P.fix(S.gps); }
 
 function joinSheet() {
-  const t = S.trip, live = P.tripDay(t), first = md(t.days[0].date), name = nameField(), pets = h('div.picks', { role: 'group', 'aria-label': '選一隻代表你' });
+  const t = S.trip, live = P.tripDay(t), first = md(t.days[0].date), name = nameField(), pets = h('div.picks.by-pet', { role: 'group', 'aria-label': '選一隻代表你' });
   const drawPets = () => pets.replaceChildren(...Object.entries(R.PETS).map(([id, n]) => { const on = R.picked().pet === id; return h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => { store.set('pet', id); R.pick({ pet: id }); drawPets(); } }, R.face(50, on ? 'happy' : 'open', { pet: id }), n); }));
   const ok = then => () => {
     if (!P.clean(name.value)) { name.classList.add('miss'); name.focus(); return toast('先輸入名字，車友才知道是你'); }

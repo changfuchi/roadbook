@@ -128,6 +128,7 @@ export const lampTex = (kind = 'round') => lamps[kind] ||= Object.assign(paint(5
     put(smooth(1, .2, r), [255, 250, 226], .95);
     for (let k = 0; k < 9; k++) put(smooth(.05, .02, abs(x - (k / 8 * 2 - 1) * .9)) * .35 * smooth(.2, .7, r), [176, 197, 210], .5);
     if (kind === 'round') { put(smooth(.055, .02, abs(r - .80)), [255, 255, 255], 1); put(smooth(.05, .02, abs(r - .52)) * .8, [120, 142, 158], .3); put(smooth(.46, .40, r), [255, 246, 196], 1); put(smooth(.2, 0, r), [255, 255, 255], 1); }
+    if (kind === 'led') { c = [38, 46, 56]; e = 0; put(smooth(.08, .03, abs(r - .84)), [255, 255, 255], 1); put(smooth(.70, .66, r) * smooth(.05, .09, abs(x)) * smooth(.07, .11, abs(y + .04)), [255, 249, 222], .95); put(smooth(.70, .66, r) * smooth(.03, .015, abs(abs(x) - .36)) * .5, [150, 172, 188], .3); }
     const o = (j * W + i) * 4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = e * 255;
   } g.putImageData(im, 0, 0);
 }), { raw: true });

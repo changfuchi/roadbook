@@ -601,5 +601,5 @@ if ('serviceWorker' in navigator && (location.hostname !== 'localhost' || locati
 }
 boot().then(Rec.resume).then(gift); N.hear('gift', gift);
 function gift() {   // 安裝版第一次打開：把瀏覽器裡的行程搬過來
-  const g = N.gift(), hi = store.get('hello', ''); if (g) import('./more/apk.js').then(m => m.take(g), () => {}); else if (hi) { store.del('hello'); toast(hi); } else if (N.phone && Date.now() - store.get('moved', 0) < 20000) import('./more/apk.js').then(m => m.failed(), () => {}); else if (N.old()) toast('3275 安裝版有新的', { label: '更新', fn: () => N.open(new URL('3275.apk', document.baseURI).href), ms: 12000 });
+  const g = N.gift(), hi = store.get('hello', ''); if (g) import('./more/apk.js').then(m => m.take(g), () => {}); else if (hi) { store.del('hello'); toast(hi); } else if (N.phone && Date.now() - store.get('moved', 0) < 20000) import('./more/apk.js').then(m => m.failed(), () => {}); else N.fresh();
 }

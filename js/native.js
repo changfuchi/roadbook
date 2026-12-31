@@ -1,12 +1,12 @@
 // Android 安裝版：外面那層程式（window.Rb3275）管定位、小球、通知、說話、存檔，這裡把它接成瀏覽器原本的樣子。
 // 一般瀏覽器打開時什麼都不做。這個檔要第一個載入，後面的程式才會用到換好的功能
 import { h, icon, store, toast } from './util.js';
-import { sheet, redraw } from './sheet.js';
+import { sheet, redraw, close } from './sheet.js';
 
 const B = window.Rb3275, MAPS = 'https://www.google.com/maps/', root = document.documentElement;
 export const on = !!B;
 export const phone = !on && /Android/.test(navigator.userAgent);   // 用瀏覽器開的 Android 手機：可以裝安裝版
-export const NEW = 1;   // 最新的安裝版是第幾版。比手機裡的新就提醒更新
+export const NEW = 2;   // 最新的安裝版是第幾版。比手機裡的新就更新
 export const state = () => { try { return JSON.parse(B.state()); } catch { return {}; } };
 let live = false;   // 背景服務開著：切出去也收得到定位
 export let tapped = false;   // 這次是點小球打開的
@@ -81,7 +81,7 @@ if (on) {
   put(navigator, 'share', share); put(navigator, 'canShare', o => !o?.files || o.files.length > 0); put(navigator, 'wakeLock', { request: async () => new Lock() }); put(navigator, 'clipboard', { writeText: async t => B.copy(String(t)) });
   root.classList.add('native'); const s0 = state(); live = !!s0.live; tapped = !!s0.tap; try { const f = B.last(); if (f) last = point(JSON.parse(f)); } catch { /* 還沒定位過 */ }
   window.__rb3275 = (what, x) => {
-    if (what === 'fix') { last = point(x); for (const f of [...subs.values()]) f(last); } else if (what === 'live') live = !!x; else if (what === 'said') { const u = saying.get(x); saying.delete(x); u?.onend?.(); } else if (what === 'ear') listen(x); else if (what === 'saved' && !x) full(); else if (what === 'left') { grow(); toast('打不開地圖，手機要裝 Google 地圖或瀏覽器'); } tell(what, x);
+    if (what === 'fix') { last = point(x); for (const f of [...subs.values()]) f(last); } else if (what === 'live') live = !!x; else if (what === 'said') { const u = saying.get(x); saying.delete(x); u?.onend?.(); } else if (what === 'ear') listen(x); else if (what === 'saved' && !x) full(); else if (what === 'update' && !x) toast('安裝檔沒更新成功，下次打開再試'); else if (what === 'left') { grow(); toast('打不開地圖，手機要裝 Google 地圖或瀏覽器'); } tell(what, x);
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const l of [...Lock.all]) l.release(); } else { grow(); live = !!state().live; seen(); } });
   addEventListener('click', e => {   // 存檔：瀏覽器的「下載」在這裡沒有作用，改交給手機存
@@ -99,18 +99,31 @@ export function ball(size = 78, kind = 1, num = '62') {
   el.innerHTML = `<svg viewBox="0 0 84 84"><circle cx="42" cy="45.6" r="38.800" fill="#000" opacity=".19"/>${kind === 1 ? '<circle class="bglow" cx="42" cy="42" r="41" fill="#F0281C" opacity=".33"/>' : ''}<circle cx="42" cy="42" r="37" fill="${['#fff', '#F0281C', '#FFC93C'][kind]}"/><circle cx="42" cy="42" r="30.800" fill="${kind ? '#fff' : '#22303D'}"/><circle cx="42" cy="42" r="29.200" fill="#101A33"/>${kind === 2 ? `<path d="M36 30v13M48 30v13" stroke="#FFC93C" stroke-width="6.400" stroke-linecap="round"/>${t('暫停中', 60.5, 11.5, '#fff', 800)}` : `${kind ? `<circle class="bdot" cx="31" cy="23.800" r="3.300" fill="#F0281C"/>${t('REC', 27.4, 10, '#FF7A70', 600, 45.5)}` : ''}${t(num, kind ? 53.500 : 50.5, 32, '#fff')}${t('km/h', 64, 11, '#C6D3EE')}`}</svg>`; return el;
 }
 const SIZES = [[.75, '小'], [1, '中'], [1.3, '大']];
-const ROWS = [['gps', '定位', '沒開就不能記錄，也沒有時速'], ['ball', '顯示在其他應用程式上層', '沒開就沒有小球，路線還是會記'], ['note', '通知', '記錄時通知欄會顯示，點一下就回來'], ['power', '電池用量「不受限制」', '有些手機會關掉背景的 APP，設了才不會斷'], ['link', '點行程連結直接開 3275', '進去按「新增連結」，勾 changfuchi.github.io']];
+const ROWS = [['gps', '定位', '沒開就不能記錄，也沒有時速'], ['ball', '顯示在其他應用程式上層', '沒開就沒有小球，路線還是會記'], ['note', '通知', '記錄時通知欄會顯示，點一下就回來'], ['power', '電池用量「不受限制」', '有些手機會關掉背景的 APP，設了才不會斷'], ['link', '點行程連結直接開 3275', '進去按「新增連結」，勾 changfuchi.github.io'], ['inst', '安裝檔自動更新', '小球有新版時，等你沒在用就自己換好']];
 export function settings() {   // 小球大小、權限開了沒
   const box = h('div');
   const draw = () => {
     const s = state(), now = SIZES.reduce((a, b) => (Math.abs(b[0] - s.size) < Math.abs(a[0] - s.size) ? b : a))[0];
     box.replaceChildren(h('div.balls', { role: 'group', 'aria-label': '小球大小' }, SIZES.map(([k, name]) => h('button', { type: 'button', 'aria-pressed': String(k === now), onclick: () => { B.size(k); draw(); } }, ball(78 * k), h('b', null, name)))),
-      h('ul.perms', null, ROWS.filter(r => r[0] !== 'link' || s.sdk >= 31).map(([k, name, why]) => h('li', null, h('div', null, h('b', null, name), h('small', null, why)), s[k] ? h('span', null, '✓ 開了') : h('button.btn', { type: 'button', onclick: () => ask(k).then(draw) }, k === 'power' || k === 'link' ? '去設定' : '打開')))), s.ball ? '' : stuck());
+      h('ul.perms', null, ROWS.filter(r => (r[0] !== 'link' || s.sdk >= 31) && s[r[0]] != null).map(([k, name, why]) => h('li', null, h('div', null, h('b', null, name), h('small', null, why)), s[k] ? h('span', null, '✓ 開了') : h('button.btn', { type: 'button', onclick: () => ask(k).then(() => { draw(); if (k === 'inst') fresh(); }) }, k === 'power' || k === 'link' ? '去設定' : '打開')))), s.ball ? '' : stuck());
   };
-  sheet('小球和權限', [box, h('p.note', null, `安裝版第 ${B.v()} 版。行程和功能會自己更新，不用重裝。`)], draw);
+  sheet('小球和權限', [box, h('p.note', null, `安裝版第 ${B.v()} 版。行程和畫面會自己更新，不用重裝。`)], draw);
 }
 // Android 13 起，不是從商店裝的 APP 要多按一步，「顯示在其他應用程式上層」才打得開
 export const stuck = () => h('p.note', null, '開關是灰的，或跳出「受限制的設定」：到', h('button.lnk', { type: 'button', onclick: () => ask('app').then(redraw) }, '應用程式資訊'), '，點右上角「⋮」→「允許受限制的設定」，再回來打開。');
 // 首頁、準備頁的那一列：安裝版是小球設定，用瀏覽器開的 Android 手機是下載
 export const row = () => (on || phone ? h('button.tolog', { type: 'button', onclick: () => (on ? settings() : import('./more/apk.js').then(m => m.open(), () => toast('第一次打開要有網路'))) }, ball(38), h('b', null, on ? '小球和權限' : 'Android 版'), h('span', null, on ? null : '關螢幕也能記'), icon('go', 22)) : null);
-export const old = () => on && B.v() < NEW;
+/* ---------- 安裝檔更新 ---------- */
+// 第 2 版起會自己更新：先抓好，等沒人在用、也沒在記錄時才換上去，要使用者先准許一次。還沒准許、或這支手機每次都要按，才跳出來提醒
+export function fresh() {
+  if (!on) return; const v = B.v(), was = store.get('apk', v), s = state(); store.set('apk', v); if (was < v) toast(`3275 更新到第 ${v} 版了`);
+  if (v >= NEW) { store.del('apkwait'); if (B.update && !s.inst && !store.get('apkask', 0)) { store.set('apkask', 1); toast('安裝檔可以自動更新了', { label: '打開', fn: allow, ms: 15000 }); } return; }
+  if (s.inst && !s.upask && s.sdk >= 31) { B.update(NEW, false); const t = store.get('apkwait', 0) || Date.now(); store.set('apkwait', t); if (Date.now() - t < 2 * 864e5) return; }   // 兩天了還沒換好，才請他按
+  toast('3275 安裝版有新的', { label: '更新', fn: update, ms: 15000 });
+}
+function update() {
+  if (!B.update) return B.open(new URL('3275.apk', document.baseURI).href);   // 第 1 版還不會自己裝，用瀏覽器下載
+  const s = state(); if (s.mode) return toast('先結束記錄，再按更新'); if (!s.inst) return allow(); toast(s.ball ? '更新中，幾秒後會自己重開' : '更新中，裝好再打開 3275'); B.update(NEW, true);
+}
+const allow = () => sheet('安裝檔自動更新', [h('p.about', null, '小球有新版時，3275 會等你沒在用的時候自己換好，記錄和照片都會留著。'), h('p.note', null, '手機要你先准許一次：把 3275 的「允許這個來源」打開，再按返回。'),
+  h('button.btn.big.solid', { type: 'button', onclick: () => ask('inst').then(y => { close(); if (y) B.v() < NEW ? update() : toast('好了，以後會自己更新'); }) }, '去打開')]);

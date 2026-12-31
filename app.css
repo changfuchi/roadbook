@@ -261,9 +261,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes in3d{from{opacity:0}}
 .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:11px}
 .picks button{display:grid;justify-items:center;align-content:end;gap:4px;padding:10px 4px 8px;border:2px solid var(--line);border-radius:18px;font-size:15px;font-weight:700;line-height:1.4}
-.by-bike{grid-template-columns:repeat(6,minmax(0,1fr))}
-.by-bike button{grid-column:span 2}
-.by-bike button:nth-child(4){grid-column:2/span 2}
+.by-pet{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.by-pet button{padding:8px 0 7px}
+.by-pet .face{width:100%;max-width:56px;height:auto;aspect-ratio:1}
+.by-bike button{padding-inline:2px;white-space:nowrap;font-size:min(15px,4vw);letter-spacing:-.01em}
 .by-bike img{width:100%;aspect-ratio:16/11;object-fit:cover;object-position:50% 100%;transform:scale(1.14)}
 .picks button[aria-pressed=true]{background:var(--amber);border-color:#14212B;color:#22303D;box-shadow:0 3px 0 #14212B}
 .picks button[aria-pressed=true] .face{animation:pop .4s}

@@ -42,9 +42,24 @@ function puff(c, out, t, { f = 1000, q = 1, type = 'bandpass', len = .1, g = .3,
 function tone(c, out, t, { f = 440, to, len = .2, g = .2, type = 'sine', a = .005, cut, q = 1 } = {}) { const o = c.createOscillator(), v = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(g, t + a); v.gain.exponentialRampToValueAtTime(.0008, t + len); let n = o; if (cut) { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = cut; b.Q.value = q; n = n.connect(b); } n.connect(v).connect(out); o.start(t); o.stop(t + len + .03); }
 
 /* ---------- 小聲音 ---------- */
+// 一聲叫聲：f 音高、F 嘴型（濾波）怎麼變，[秒, 赫茲]；vib 抖音 [每秒幾次, 幾音分]
+function cry(c, out, t, { f, F, Q = 3, len, g = .4, type = 'sawtooth', a = .07, hold = .54, vib }) {
+  const s = c.createOscillator(), b = c.createBiquadFilter(), v = c.createGain(), path = (p, l) => l.forEach(([at, x], i) => (i ? p.linearRampToValueAtTime(x, t + at) : p.setValueAtTime(x, t + at)));
+  s.type = type; b.type = 'bandpass'; b.Q.value = Q; path(s.frequency, f); path(b.frequency, F);
+  if (vib) { const m = c.createOscillator(), d = c.createGain(); m.frequency.value = vib[0]; d.gain.value = vib[1]; m.connect(d).connect(s.detune); m.start(t); m.stop(t + len); }
+  v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(g, t + a); v.gain.setValueAtTime(g, t + len * hold); v.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(b).connect(v).connect(out); s.start(t); s.stop(t + len + .03);
+}
 export function pet(kind) {
   const c = audio(), t = c.currentTime + .01, o = c.destination;
-  if (kind === 'cat') { const s = c.createOscillator(), b = c.createBiquadFilter(), v = c.createGain(); s.type = 'sawtooth'; b.type = 'bandpass'; b.Q.value = 3; s.frequency.setValueAtTime(520, t); s.frequency.linearRampToValueAtTime(760, t + .14); s.frequency.linearRampToValueAtTime(470, t + .5); b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(2300, t + .16); b.frequency.linearRampToValueAtTime(800, t + .5); v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(.42, t + .07); v.gain.setValueAtTime(.42, t + .28); v.gain.exponentialRampToValueAtTime(.001, t + .52); s.connect(b).connect(v).connect(o); s.start(t); s.stop(t + .55); }
+  if (kind === 'cat') cry(c, o, t, { f: [[0, 520], [.14, 760], [.5, 470]], F: [[0, 900], [.16, 2300], [.5, 800]], len: .52, g: .42 });
+  else if (kind === 'chihuahua') for (const i of [0, .15, .30]) { tone(c, o, t + i, { f: 1180, to: 610, len: .085, g: .28, type: 'sawtooth', cut: 3400, q: 4 }); puff(c, o, t + i, { f: 2700, q: 1.4, len: .05, g: .22 }); }   // 又尖又急，連叫三聲
+  else if (kind === 'bull') {   // 先噴氣，再低低地哞
+    for (const i of [0, .2]) puff(c, o, t + i, { f: 620, to: 300, q: .7, len: .15, g: .5 });
+    const u = t + .42; cry(c, o, u, { f: [[0, 84], [.25, 122], [.8, 116], [1.3, 72]], F: [[0, 210], [.3, 520], [.9, 470], [1.3, 200]], Q: 1.1, len: 1.35, g: .55, a: .12, hold: .62 }); cry(c, o, u, { f: [[0, 85], [.25, 123.5], [.8, 117], [1.3, 73]], F: [[0, 520], [.3, 1150], [.9, 980], [1.3, 460]], Q: 4, len: 1.35, g: .3, a: .14, hold: .6 });
+  } else if (kind === 'horse') {   // 高高地嘶一聲，抖著往下，最後噴鼻子
+    cry(c, o, t, { f: [[0, 720], [.12, 1200], [.45, 1040], [.8, 700], [1.15, 420]], F: [[0, 1400], [.15, 2600], [.6, 2100], [1.15, 900]], Q: 1.6, len: 1.15, g: .46, a: .05, hold: .6, vib: [13, 130] }); cry(c, o, t, { f: [[0, 725], [.12, 1212], [.45, 1050], [.8, 706], [1.15, 424]], F: [[0, 2400], [.15, 3900], [.6, 3200], [1.15, 1500]], Q: 3, len: 1.1, g: .14, vib: [13, 150] });
+    for (let i = 0; i < 6; i++) puff(c, o, t + 1.16 + i * .045, { f: 420, q: .9, len: .042, g: .26 });
+  } else if (kind === 'monkey') for (const [i, ah] of [[0, 0], [.2, 0], [.42, 1], [.6, 1]]) cry(c, o, t + i, ah ? { f: [[0, 640], [.05, 980], [.16, 700]], F: [[0, 900], [.05, 1750], [.16, 1100]], Q: 2.2, len: .17, g: .46, a: .02 } : { f: [[0, 330], [.07, 470], [.16, 360]], F: [[0, 420], [.07, 720], [.16, 460]], Q: 3, len: .17, g: .7, a: .02 });   // 嗚、嗚、啊、啊
   else if (kind === 'rabbit') for (const [i, f] of [[0, 980], [.13, 1240]]) tone(c, o, t + i, { f, to: f * 1.35, len: .09, g: .2, type: 'triangle' });
   else for (const i of [0, .2]) { tone(c, o, t + i, { f: 620, to: 240, len: .13, g: .34, type: 'sawtooth', cut: 1500, q: 5 }); puff(c, o, t + i, { f: 1300, q: 1.4, len: .08, g: .3 }); }
 }

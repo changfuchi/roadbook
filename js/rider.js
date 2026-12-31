@@ -1,8 +1,8 @@
-// 騎車夥伴：動物（柴犬、貓咪、兔子）騎大型重機。圖先畫好放在 art/，車一層、人一層疊起來，才能任意搭配
+// 騎車夥伴：動物騎機車。圖先畫好放在 art/，車一層、人一層疊起來，才能任意搭配
 import { h } from './util.js';
 
-export const PETS = { dog: '柴犬', cat: '貓咪', rabbit: '兔子' };
-export const BIKES = { naked: '街車', adv: 'ADV', sport: '仿賽', cruiser: '美式', scooter: '踏板' };
+export const PETS = { dog: '柴犬', cat: '貓咪', rabbit: '兔子', chihuahua: '吉娃娃', bull: '鬥牛', horse: '馬', monkey: '猴子' };
+export const BIKES = { naked: '街車', adv: 'ADV', sport: '仿賽', cruiser: '美式', scooter: '踏板', vespa: '偉士牌', cb300r: 'CB300R', cb350: 'CB350 PRO', nt1100: 'NT1100' };
 export const PAINTS = {   // 主色、暗面、亮面、名稱
   red: ['#F0473A', '#B7261F', '#FF9384', '紅色'], yellow: ['#FFC02E', '#D88A12', '#FFE490', '黃色'], blue: ['#2E7FE6', '#1B54AC', '#8FC2FF', '藍色'],
   green: ['#3DBE6E', '#1F8049', '#9CEBB8', '綠色'], white: ['#F4F7FA', '#BFCAD6', '#FFFFFF', '白色'],
@@ -10,7 +10,7 @@ export const PAINTS = {   // 主色、暗面、亮面、名稱
 // 大燈的位置、頭的中心，占圖寬高的比例。燈光和對話框靠這個對位
 const SPOT = {
   naked: { lamp: [.730, .581], head: .48 }, adv: { lamp: [.749, .567], head: .48 }, sport: { lamp: [.724, .603], head: .53 },
-  cruiser: { lamp: [.750, .586], head: .44 }, scooter: { lamp: [.727, .613], head: .46 },
+  cruiser: { lamp: [.750, .586], head: .44 }, scooter: { lamp: [.727, .613], head: .46 }, vespa: { lamp: [.680, .501], head: .46 }, cb300r: { lamp: [.730, .581], head: .48 }, cb350: { lamp: [.740, .580], head: .46 }, nt1100: { lamp: [.749, .569], head: .47 },
 };
 const LIST = { pet: PETS, bike: BIKES, paint: PAINTS }, BASE = { pet: 'dog', bike: 'adv', paint: 'red' }, now = { ...BASE };
 export const pick = o => { for (const k in o) if (LIST[k]?.[o[k]]) now[k] = o[k]; };
