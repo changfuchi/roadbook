@@ -1,0 +1,44 @@
+# 編譯 3275 的 Android 安裝版，開一台模擬手機實際操作，結果放到 android-out 分支。
+# 只有推到 android 分支才會跑。不管成功失敗這個工作都會正常結束，失敗原因寫在 log.txt，不會寄信。
+name: android
+
+on:
+  push:
+    branches: [android]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Get the source
+        run: |
+          git init -q src && cd src
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}" && git checkout -q FETCH_HEAD
+      - name: Build
+        run: |
+          cd src && mkdir -p out
+          bash ci/build.sh > out/build.txt 2>&1 || echo "BUILD FAILED" >> out/build.txt
+          tail -40 out/build.txt
+      - name: Try it on an emulator
+        run: |
+          cd src
+          if grep -q '^編譯完成' out/build.txt; then timeout 1500 bash ci/phone.sh > out/phone.txt 2>&1 || echo "PHONE FAILED" >> out/phone.txt; tail -60 out/phone.txt; fi
+      - name: Publish the result
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd src/out && echo "${GITHUB_SHA}" > sha.txt
+          git init -q -b android-out
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A && git commit -q -m 'android result'
+          for n in 1 2 3; do git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" android-out && break; sleep 5; done
