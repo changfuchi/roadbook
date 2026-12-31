@@ -65,8 +65,10 @@ class Lock extends EventTarget {   // 螢幕保持亮著；切出去就自動放
 /* ---------- 切去導航：畫面縮成小球 ---------- */
 let going = 0;
 export const spot = () => { const s = state(); return [s.x ?? innerWidth - 40, s.y ?? innerHeight * .4]; };
+let due = null;   // 剛從手機設定頁回來，畫面還沒亮：等亮了再縮，不然會被「回來了」那一步取消掉
+const seen = () => { const go = due; due = null; if (go) setTimeout(shrink, 150, go); };
 function shrink(then) {   // 整個畫面收成一個圓，收到小球要出現的地方
-  if (going) return; const [x, y] = spot(); root.style.setProperty('--bx', `${x}px`); root.style.setProperty('--by', `${y + scrollY}px`); const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; if (!calm) root.classList.add('toball');
+  if (going) return; if (document.hidden) { if (!due) setTimeout(() => { const go = due; due = null; go?.(); }, 3000); due = then; return; } const [x, y] = spot(); root.style.setProperty('--bx', `${x}px`); root.style.setProperty('--by', `${y + scrollY}px`); const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; if (!calm) root.classList.add('toball');
   going = setTimeout(() => { then(); going = setTimeout(grow, 2500); }, calm ? 0 : 260); navigator.vibrate?.(30);
 }
 function grow() { clearTimeout(going); going = 0; root.classList.remove('toball'); }
@@ -81,7 +83,7 @@ if (on) {
   window.__rb3275 = (what, x) => {
     if (what === 'fix') { last = point(x); for (const f of [...subs.values()]) f(last); } else if (what === 'live') live = !!x; else if (what === 'said') { const u = saying.get(x); saying.delete(x); u?.onend?.(); } else if (what === 'ear') listen(x); else if (what === 'saved' && !x) full(); else if (what === 'left') { grow(); toast('打不開地圖，手機要裝 Google 地圖或瀏覽器'); } tell(what, x);
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const l of [...Lock.all]) l.release(); } else { grow(); live = !!state().live; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const l of [...Lock.all]) l.release(); } else { grow(); live = !!state().live; seen(); } });
   addEventListener('click', e => {   // 存檔：瀏覽器的「下載」在這裡沒有作用，改交給手機存
     const a = e.target.closest?.('a[download]'); if (!a?.href.startsWith('blob:')) return; e.preventDefault(); e.stopImmediatePropagation(); const name = a.download; fetch(a.href).then(r => r.blob()).then(b => send(b, name)).then(id => B.save(id)).catch(full);
   }, true);

@@ -1,5 +1,5 @@
 // 離線可看：程式檔存在手機，行程檔先抓新的、沒網路才用舊的
-const VERSION = '5e51b1f19c';
+const VERSION = '58771b7032';
 const SHELL = 'shell-' + VERSION, ART = 'art-642e9969';   // ART：騎車夥伴的圖和立體地形，有重做才會換
 const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/sheet.js', 'js/crew.js', 'js/riders.js', 'js/relay.js', 'js/voice.js', 'js/desk.js', 'js/tilt.js', 'js/rec.js', 'js/native.js',
   'more.css', 'js/more/trail.js', 'js/more/live.js', 'js/more/float.js', 'js/more/ball.js', 'js/more/howto.js', 'js/more/rides.js', 'js/more/full.js', 'js/more/aim.js', 'js/more/sound.js', 'js/more/motor.js', 'js/more/card.js', 'js/more/pen.js', 'js/3d/ground.js',   // 記路線、拍照在山上沒訊號也要能開
