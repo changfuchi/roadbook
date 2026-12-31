@@ -4,7 +4,10 @@ import * as A from './art.js';
 import * as R from './rider.js';
 
 // 外框大小變了（轉方向、縮成小視窗又回來），地圖跟著重算，不然會缺一塊
-export const fit = m => { const el = m.getContainer(), o = new ResizeObserver(() => { if (el.clientWidth) m.invalidateSize({ animate: false }); }); o.observe(el); m.on('unload', () => o.disconnect()); return m; };
+export const fit = m => { const el = m.getContainer(), o = new ResizeObserver(() => { if (el.clientWidth) m.invalidateSize({ animate: false }); }); o.observe(el); m.on('unload', () => o.disconnect()); brim(el); return m; };
+// iPhone 從最左邊滑是「上一頁」，可是地圖會把手指攔去拖地圖。左邊留一條細的不歸地圖管，撥得回去
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function brim(el) { if (!APPLE) return; const b = h('i.brim'); for (const k of ['touchstart', 'pointerdown', 'mousedown', 'click', 'dblclick']) b.addEventListener(k, e => e.stopPropagation(), { passive: true }); el.append(b); }
 let lib;
 export function leaflet() {
   return lib || (lib = new Promise((ok, no) => {
