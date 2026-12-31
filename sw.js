@@ -1,7 +1,7 @@
 // 離線可看：程式檔存在手機，行程檔先抓新的、沒網路才用舊的
-const VERSION = 'a077841e6e';
-const SHELL = 'shell-' + VERSION, ART = 'art-1c669628';   // ART：騎車夥伴的圖和立體地形，有重做才會換
-const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/sheet.js', 'js/crew.js', 'js/riders.js', 'js/relay.js', 'js/voice.js', 'js/desk.js', 'js/tilt.js', 'js/rec.js', 'js/native.js',
+const VERSION = '0ae5712816';
+const SHELL = 'shell-' + VERSION, ART = 'art-f9e64c41';   // ART：騎車夥伴的圖和立體地形，有重做才會換
+const FILES = ['./', 'app.css', 'js/main.js', 'js/util.js', 'js/trips.js', 'js/weather.js', 'js/charts.js', 'js/links.js', 'js/map.js', 'js/art.js', 'js/rider.js', 'js/scene.js', 'js/sheet.js', 'js/back.js', 'js/crew.js', 'js/riders.js', 'js/relay.js', 'js/voice.js', 'js/desk.js', 'js/tilt.js', 'js/rec.js', 'js/native.js',
   'more.css', 'js/more/trail.js', 'js/more/live.js', 'js/more/float.js', 'js/more/ball.js', 'js/more/howto.js', 'js/more/rides.js', 'js/more/full.js', 'js/more/aim.js', 'js/more/sound.js', 'js/more/motor.js', 'js/more/card.js', 'js/more/pen.js', 'js/3d/ground.js',   // 記路線、拍照在山上沒訊號也要能開
   'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/qrcode.js', 'icons/icon-192.png',
   'art/b-adv-red.webp', 'art/p-dog-adv-open.webp', 'art/p-dog-adv-happy.webp', 'art/h-dog-adv-open.webp'];

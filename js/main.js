@@ -14,6 +14,7 @@ import * as Crew from './crew.js';
 import * as Voice from './voice.js';
 import * as Rec from './rec.js';
 import { close, isOpen } from './sheet.js';
+import * as Back from './back.js';
 
 const app = document.getElementById('app');
 const S = { trip: null, d: null, tab: 'plan', wx: {}, off: false, alerts: null, gps: null, watch: null, map: null, refs: null, who: null, run: {}, eyes: new Set(), loaded: 0, fetched: 0, chat: 0, tick: 0 };
@@ -445,10 +446,10 @@ function prep() {
 /* ---------- 外框與切換 ---------- */
 const TABS = [['plan', () => A.pic('plan', 30), '行程', plan], ['map', () => A.pic('map', 30), '地圖', mapView], ['wx', () => A.weather(1, false, 32), '天氣', weather], ['prep', () => A.pic('bag', 30), '準備', prep]];
 function frame(keep) {
-  const t = S.trip, y = scrollY;
+  const t = S.trip, y = scrollY; layers();
   app.replaceChildren(
     h('header.top', null, simulated() ? h('div.preview', null, `預覽畫面，時間設在 ${md(dateIn(tz(), now()))} ${hm(tz(), now())}`) : null,
-      h('div.bar', null, h('button', { type: 'button', 'aria-label': P.over(t) ? '已完成的行程' : '所有行程', onclick: () => (P.over(t) ? past() : home()) }, icon('back', 24)), h('h1', null, t.title), Rec.chip(), h('button', { type: 'button', 'aria-label': '分享行程', onclick: share }, icon('share', 22))),
+      h('div.bar', null, h('button', { type: 'button', 'aria-label': P.over(t) ? '已完成的行程' : '所有行程', onclick: leave }, icon('back', 24)), h('h1', null, t.title), Rec.chip(), h('button', { type: 'button', 'aria-label': '分享行程', onclick: share }, icon('share', 22))),
       h('div.days', { role: 'tablist', 'aria-label': '日期' }, t.days.map(d => h('button', { type: 'button', role: 'tab', 'aria-selected': String(d === S.d), onclick: () => setDay(d) }, h('b.t', null, md(d.date), h('i', null, weekday(d.date))), h('small', null, d.label))))),
     h('main', { id: 'view' }),
     h('nav.tabs', { 'aria-label': '功能' }, h('div', { role: 'tablist' }, TABS.map(([id, ic, name]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === S.tab), onclick: () => setTab(id) }, h('span.tb', null, ic()), name)))));
@@ -460,8 +461,12 @@ function view(keep) {
   el.replaceChildren(TABS.find(t => t[0] === S.tab)[3]());
   scrollTo(0, keep ? y : 0);
 }
-function setTab(id) { S.tab = id; frame(); }
-function setDay(d) { S.d = d; frame(); refresh(); }
+function setTab(id) { if (S.tab === 'plan') S.planY = scrollY; S.tab = id; frame(); }
+function setDay(d) { S.d = d; S.planY = 0; frame(); refresh(); }
+// 上一頁（從螢幕邊緣撥、返回鍵、左上角的 ‹）：分頁先回到「行程」原來看的地方，再退一次回清單
+const link = (id, code) => `${location.pathname}${location.search}#${id}.${code}`, log = { at: 'past', end: () => home() }, leave = () => (P.over(S.trip) ? past() : home()), toPlan = () => { const y = S.planY; setTab('plan'); scrollTo(0, y || 0); };
+function layers() { const t = S.trip; Back.trail(P.over(t) && log, { at: 'trip', end: leave, url: link(t.id, t.code) }, S.tab !== 'plan' && { at: S.tab, end: toPlan }); }
+Back.again(at => { const l = at === 'trip' && T.parseLink(decodeURIComponent(location.hash)); if (l) show(l.id, l.code); else if (at === 'past') past(); else if (S.trip && TABS.some(x => x[0] === at)) setTab(at); });
 let held = 0;
 addEventListener('pointerdown', () => { held = Date.now(); }, { capture: true, passive: true });
 for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { held = 0; }, { capture: true, passive: true });
@@ -511,11 +516,14 @@ function pickDay(t, key) {
   const today = dateIn(t.tz, now());
   return t.days.find(d => key && d.date.slice(5).replace('-', '') === key) || t.days.find(d => d.date === today) || (today > t.days.at(-1).date ? t.days.at(-1) : t.days[0]);
 }
+let turn = 0;   // 還在讀就退回去了，讀完不要再跳出來
 async function show(id, code, key) {
+  const my = ++turn, old = !!app.querySelector('.tally'); seat();
+  Back.trail(old && log, { at: 'trip', end: () => (old ? past() : home()), url: link(id, code) });
   app.replaceChildren(Scene.loading('讀取行程中'));
   let t;
-  try { t = await T.open(id, code); } catch (e) { if (e.message === 'missing') T.markGone(id); return home(ERR[e.message] || ERR.offline); }
-  history.replaceState(null, '', `${location.pathname}${location.search}#${id}.${code}`);
+  try { t = await T.open(id, code); } catch (e) { if (e.message === 'missing') T.markGone(id); if (my === turn) home(ERR[e.message] || ERR.offline); return; }
+  if (my !== turn) return;
   setClock(new URLSearchParams(location.search).get('now'), t.tz);
   const back = store.get('back', null); store.del('back');   // 按「更新」重開時，回到剛才看的那一天
   const same = back?.id === id && t.days.find(x => x.date === back.date);
@@ -540,9 +548,10 @@ async function keepFonts(t) {
 
 /* ---------- 首頁、已完成的行程 ---------- */
 const ended = t => dateIn(t.tz, now()) > t.end;
+const at = { home: 0, past: 0 }, seat = () => { const k = app.querySelector('.home') ? 'home' : app.querySelector('.tally') ? 'past' : null; if (k) at[k] = scrollY; };   // 清單捲到哪裡，回來時放回原處
 function quit(title) {
-  setGpsOff(); Crew.end(); S.trip = null; S.land = false; S.map?.destroy(); S.map = null; S.refs = null; spin?.end(); spin = null;
-  document.title = title; history.replaceState(null, '', location.pathname);
+  turn++; seat(); setGpsOff(); Crew.end(); S.trip = null; S.land = false; S.map?.destroy(); S.map = null; S.refs = null; spin?.end(); spin = null;
+  document.title = title;
 }
 function tripCard([id, t]) {
   const n = dayDiff(dateIn(t.tz, now()), t.start), over = ended(t), days = dayDiff(t.start, t.end) + 1;
@@ -553,7 +562,7 @@ function tripCard([id, t]) {
     t.gone || over ? h('button.rm', { type: 'button', onclick: rm }, '從這支手機移除') : null];
 }
 function home(msg) {
-  quit('3275');
+  quit('3275'); Back.trail();
   const all = Object.entries(T.saved()), list = all.filter(([, t]) => !ended(t)).sort(([, a], [, b]) => (a.start < b.start ? -1 : 1)), done = all.length - list.length;
   for (const [id, t] of all) if (ended(t)) P.forget(id);   // 行程結束，車友的位置不留在手機裡
   const input = h('input', { type: 'text', placeholder: '貼上分享連結', 'aria-label': '分享連結', autocomplete: 'off', autocapitalize: 'off' });
@@ -561,23 +570,24 @@ function home(msg) {
   app.replaceChildren(h('div.wrap.home', null, Scene.banner(new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'night' : 'day'), h('p', null, list.length ? '下一趟，準備好了嗎？' : done ? '目前沒有新行程，用分享連結加入下一趟。' : '用車友給的分享連結打開行程。'),
     typeof msg === 'string' ? h('div.warnbar', { role: 'alert' }, icon('warn', 18), msg) : null,
     list.map(tripCard), Voice.row(), Rec.row(), Rec.shelf(), N.row(),
-    done ? h('button.tolog', { type: 'button', onclick: past }, A.pic('finish', 32), h('b', null, '已完成的行程'), h('span', null, `${done} 趟`), icon('go', 22)) : null,
+    done ? h('button.tolog', { type: 'button', onclick: () => { at.past = 0; past(); } }, A.pic('finish', 32), h('b', null, '已完成的行程'), h('span', null, `${done} 趟`), icon('go', 22)) : null,
     all.length ? passRow() : null,
     h('section.box', null, h('h3', null, '加入行程'), h('div.join', null, input, h('button.btn.solid', { type: 'button', onclick: go }, '打開'))),
     h('p.note.about', null, '3275 公尺，武嶺的海拔，台灣公路最高點。'), h('button.boss', { type: 'button', onclick: () => Voice.settings(home) }, '行程管理者')));
+  scrollTo(0, at.home);
   T.sweep(list.filter(([, t]) => !t.gone).map(([id]) => id)).then(x => { if (x && input.isConnected && !input.value && !isOpen()) home(msg); });
 }
 const passRow = () => { const n = stampSum(), b = h('button.tolog', { type: 'button' }, A.pic('passport', 32), h('b', null, '騎士護照'), h('span', null, n ? `${n} 枚章` : '到站蓋章'), icon('go', 22)); b.addEventListener('click', run(b, () => passport())); return b; };
 function past() {
   const list = Object.entries(T.saved()).filter(([, t]) => ended(t)).sort(([, a], [, b]) => (a.start < b.start ? 1 : -1));
   if (!list.length) return home();
-  quit('已完成的行程・3275');
+  quit('已完成的行程・3275'); Back.trail(log);
   const years = [...new Set(list.map(([, t]) => t.start.slice(0, 4)))], num = v => h('b.t', null, v.toLocaleString());
   app.replaceChildren(h('header.top', null, h('div.bar', null, h('button', { type: 'button', 'aria-label': '回首頁', onclick: () => home() }, icon('back', 24)), h('h1', null, '已完成的行程'))),
     h('main', null, h('div.wrap', null, h('section.tally', null, R.face(66, 'happy'), h('p', null, '已經騎完 ', num(list.length), ' 趟，共 ', num(list.reduce((a, [, t]) => a + t.km, 0)), ' 公里')),
       years.map(y => [h('h2.year', null, `${y} 年`), list.filter(([, t]) => t.start.startsWith(y)).map(tripCard)]),
       h('p.note', null, '行程結束的隔天會自動移到這裡，點開還是能看路線和每一站。'))));
-  scrollTo(0, 0);
+  scrollTo(0, at.past);
 }
 function setGpsOff() { if (S.watch != null) navigator.geolocation.clearWatch(S.watch); S.watch = null; S.gps = null; S.run = {}; }
 
@@ -587,7 +597,7 @@ async function boot() {
   const live = Object.entries(T.saved()).find(([, t]) => { const d = dateIn(t.tz, now()); return !t.gone && d >= addDays(t.start, -1) && d <= t.end; });
   live ? show(live[0], live[1].code) : home();
 }
-addEventListener('hashchange', () => boot().then(Rec.resume));
+addEventListener('hashchange', () => { if (Back.landed()) boot().then(Rec.resume); });   // 自己前進後退時網址也會變，那不是點了新連結
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.trip) { update(); recheck(); if (Date.now() - S.fetched > 5 * 6e4) refresh(); } });
 addEventListener('online', () => S.trip && refresh(true));
 setInterval(() => { if (N.away() || !S.trip) return; Crew.tick(); if (document.hidden) return; if (S.tab !== 'wx') update(); if (Date.now() - S.fetched > 10 * 6e4) refresh(); }, 30000);

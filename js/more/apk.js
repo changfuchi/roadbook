@@ -43,7 +43,7 @@ export function take(raw) {
     if (name && !P.myName()) P.setName(name);
     const book = store.get('stamps', {}); for (const [id, b] of stamps) { const old = book[id]; if (!old) book[id] = b; else for (const k of b.list) if (!old.list.some(o => o[0] === k[0] && o[1] === k[1])) old.list.push(k); } store.set('stamps', book);
     for (const [id, l] of Object.entries(x.checks && typeof x.checks === 'object' ? x.checks : {})) if (has.has(id) && Array.isArray(l)) { const v = store.get(`check.${id}`, {}); for (const s of l.slice(0, 200)) if (text(s, 200)) v[s] = true; store.set(`check.${id}`, v); }
-    store.set('hello', trips.length && !got ? '行程沒搬到，連上網路再搬一次' : `搬好了，${got} 個行程都在這裡`); history.replaceState(null, '', location.pathname + location.search); location.reload();
+    store.set('hello', trips.length && !got ? '行程沒搬到，連上網路再搬一次' : `搬好了，${got} 個行程都在這裡`); history.replaceState(history.state, '', location.pathname + location.search); location.reload();
   }
   sheet('把行程搬進來', [h('div.ballhi', null, R.face(92, 'happy')), h('p.about', null, `要把瀏覽器裡的 ${[`${trips.length} 個行程`, name || look.pet ? '名字和造型' : null, n ? `${n} 枚護照章` : null].filter(Boolean).join('、')}搬進來嗎？`), yes, h('button.btn.big', { type: 'button', onclick: close }, '不要')]);
 }

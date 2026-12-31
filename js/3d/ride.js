@@ -1,6 +1,7 @@
 // 沿路騎一遍：自己選的車和夥伴在立體地圖上照路線騎，看得到騎到哪裡、那裡多高
 import { h, s, icon, along, hm, store } from '../util.js';
 import * as R from '../rider.js';
+import { layer } from '../back.js';
 import { VIEW } from './show.js';
 import { dresser, rest, theater } from './garage.js';
 
@@ -39,7 +40,8 @@ export function start(o) {
   let part = 1, lost = 0, hold = 0;   // part：從哪一側看；hold：做影片時站名牌再留多久
   const time = () => o.when(km, said && wait > 0 && Math.abs(said.km - km) < .1 ? 1 - wait / 1500 : 1);
   function jump(k) { km = clamp(k, 0, end); wait = 0; said = null; self.free = false; self.off = 0; sign.classList.remove('on'); o.kick(); }
-  function out(quiet) { if (gone) return; gone = true; snd?.stop(); snd = null; panel.remove(); node.remove(); sign.remove(); el.classList.remove('riding'); go.replaceChildren(icon('play', 20), '騎一遍'); stage?.end(); rest(); for (const m of pins.values()) m.node.firstChild.classList.remove('on'); if (!quiet) o.done(); }
+  const off = film ? null : layer(() => out());   // 手機的上一頁：先結束騎一遍，還留在地圖
+  function out(quiet) { if (gone) return; gone = true; off?.(); snd?.stop(); snd = null; panel.remove(); node.remove(); sign.remove(); el.classList.remove('riding'); go.replaceChildren(icon('play', 20), '騎一遍'); stage?.end(); rest(); for (const m of pins.values()) m.node.firstChild.classList.remove('on'); if (!quiet) o.done(); }
   function call(p, text) { said = p; for (const [q, m] of pins) m.node.firstChild.classList.toggle('on', q === p); sign.replaceChildren(h('div', null, p.n ? h('b', null, p.n) : null, h('span', null, text))); sign.classList.add('on'); }
   const meet = p => { call(p, [p.t, p.alt != null ? `${num(p.alt)} 公尺` : ''].filter(Boolean).join('　')); if (p.tiny && !film) sign.firstChild.prepend(h('img.pic3', { src: p.tiny, alt: '' })); };
   Object.assign(self, {

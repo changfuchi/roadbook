@@ -1,5 +1,6 @@
 // 天色和雲雨：太陽照那個時間、那個地點的實際位置，雲和雨用 Open-Meteo 的預報
 import { h, icon, store, hm, dateIn, dayDiff, epochOf, md, sun, addDays } from '../util.js';
+import { layer } from '../back.js';
 
 const { sin, cos, tan, asin, atan2, min, max, floor, round, PI, abs } = Math, rad = PI / 180;
 const clamp = (v, a, b) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -77,7 +78,7 @@ export function clock(o) {
   const bar = h('input', { type: 'range', min: 0, max: 1439, step: 5, 'aria-label': '幾點' }); bar.oninput = () => { t = t0 + bar.value * 6e4; on = false; show(); put(); o.kick(); };
   const box = h('div.ride3.time3', null, h('div.row3', null, play, h('div', null, h('div.big3', null, `${md(o.date)} `, big), sub, then), h('button.shut3', { type: 'button', 'aria-label': '結束', onclick: () => end() }, icon('x', 24))),
     h('div.hill3', { style: { '--day': `linear-gradient(90deg,#141D45,#2A3A78 ${pct(s.rise - a)},#F6A777 ${pct(s.rise)},#9ED8F5 ${pct(s.rise + a)},#BFE8FA 50%,#9ED8F5 ${pct(s.set - a)},#F39A6B ${pct(s.set)},#2A3A78 ${pct(s.set + a)},#141D45)` } }, bar));
-  const put = () => { big.textContent = hm(o.tz, t); bar.value = round((t - t0) / 6e4); then.textContent = o.note(); o.onTime(t); }, end = () => { box.remove(); o.onEnd(); };
+  const put = () => { big.textContent = hm(o.tz, t); bar.value = round((t - t0) / 6e4); then.textContent = o.note(); o.onTime(t); }, off = layer(() => end()), drop = () => { off(); box.remove(); }, end = () => { drop(); o.onEnd(); };
   o.el.append(box); show(); put();
-  return { box, put, end, step(dt) { if (!on) return false; t += dt * 5400; if (t > t0 + 864e5 - 3e5) t = t0; put(); return true; } };   // 16 秒過完一天
+  return { drop, put, end, step(dt) { if (!on) return false; t += dt * 5400; if (t > t0 + 864e5 - 3e5) t = t0; put(); return true; } };   // 16 秒過完一天
 }

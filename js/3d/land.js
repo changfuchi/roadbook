@@ -285,7 +285,7 @@ export async function mount(el, trip, day, { onPick, onLocate, onMates, onCrew, 
   const floor3 = () => { low = film ? film.low : sheetH() + 12; wrap3.style.setProperty('--low', low + 'px'); };
   function resize() { const w = el.clientWidth, q = el.clientHeight; if (!w || !q) return; const first = !VP, moved = abs(w - cw) > 2 || abs(q - ch) > 2; cw = w; ch = q; D = film ? film.dpr || 2 : min(devicePixelRatio || 1, 2); floor3(); if (first || moved) { home = whole({ az: 0, el: 52 }); if (first) { Object.assign(c, home, still ? {} : { el: 86 }); if (!still) { up = 0; to(home, 1250); } } else if (!ride) Object.assign(c, home); } kick(); }
   const ro = new ResizeObserver(resize);
-  function destroy() { if (dead) return; dead = true; hands?.box.remove(); ride?.end(true); cancelAnimationFrame(raf); ro.disconnect(); wrap3.remove(); el.classList.remove('is3d'); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+  function destroy() { if (dead) return; dead = true; hands?.drop(); ride?.end(true); cancelAnimationFrame(raf); ro.disconnect(); wrap3.remove(); el.classList.remove('is3d'); gl.getExtension('WEBGL_lose_context')?.loseContext(); }
   const api = {
     all() { follow = false; floor3(); home = whole({ az: 0, el: 52 }); to(home); },
     focus(p) { const [x, z] = world(p.lat, p.lon); for (const [q, m] of pins) m.node.firstChild.classList.toggle('on', q === p); if (inside(x, z)) to({ x, z, d: min(c.d, max(home.d * .42, 26 * km1)) }); },
