@@ -1,0 +1,40 @@
+# 開一支模擬 iPhone，用 Safari 和加到桌面的 APP 實際操作 3275，結果放到 ios-out 分支。
+# 只有推到 ios 分支才會跑。不管成功失敗這個工作都會正常結束，結果寫在 ios.txt，不會寄信。
+name: ios
+
+on:
+  push:
+    branches: [ios]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - name: Get the source
+        run: |
+          git init -q src && cd src
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}" && git checkout -q FETCH_HEAD
+      - name: Try it on a simulated iPhone
+        run: |
+          cd src && mkdir -p out
+          perl -e 'alarm 2100; exec @ARGV' bash ci/run.sh > out/ios.txt 2>&1 || echo "IPHONE FAILED" >> out/ios.txt
+          tail -80 out/ios.txt
+      - name: Publish the result
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd src/out && echo "${GITHUB_SHA}" > sha.txt
+          git init -q -b ios-out
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A && git commit -q -m 'ios result'
+          for n in 1 2 3; do git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ios-out && break; sleep 5; done
