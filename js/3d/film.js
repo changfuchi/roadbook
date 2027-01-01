@@ -1,62 +1,41 @@
-// 行程短片：自己的車沿全程騎一遍，配上天色、站名、海拔和音樂，直接錄成影片檔
-import { h, icon, toast, md, weekday, hm, along, dateIn } from '../util.js';
+// 卡通地圖的 3D 影片：自己的車沿全程騎一遍，配上天色、站名、海拔和音樂。空拍版是 reel.js，這一支是沒有空拍圖時用的，也可以自己選
+import { h, icon, md, weekday, hm, along, dateIn } from '../util.js';
 import * as A from '../art.js';
 import * as R from '../rider.js';
 import { mount } from './land.js';
-import { full, awake, give, save, style } from '../more/full.js';
+import { join, recorder } from './tape.js';
+import { full, style } from '../more/full.js';
 import { INK, font, pop, ease, load, art, fonts, pen } from '../more/pen.js';
-import { audio, tune } from '../more/sound.js';
 
 const W = 360, H = 640, K = 2, COVER = 1500, OPEN = 4300, { min, max, round, sin, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)), num = v => round(v).toLocaleString();
-const TYPES = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-
-function join(trip) {   // 好幾天接成一條路線
-  const d = { date: trip.days[0].date, path: [], cum: [], ele: trip.days.every(x => x.ele) ? [] : null, stops: [], km: 0 };
-  if (trip.days[0].when) d.when = km => { let at = 0, x = trip.days[0]; for (const y of trip.days) { x = y; if (km <= at + y.km) break; at += y.km; } return x.when(min(km - at, x.km)); };   // 騎過的路：照當時的時間
-  for (const x of trip.days) { const at = d.km; x.path.forEach((p, i) => { d.path.push(p); d.cum.push(at + x.cum[i]); d.ele?.push(x.ele[i]); }); for (const p of x.stops) d.stops.push({ ...p, km: p.km == null ? null : p.km + at }); d.km += x.km; }
-  return d;
-}
-
 // o：騎過的路做短片時才有。{ file(id) 讀照片, long 路線要播幾毫秒, music 配樂, facts 片尾多寫的數字 }
 export async function open(trip, over, o = {}) {
   await style(); const cv = h('canvas', { width: W * K, height: H * K }), g = cv.getContext('2d'), host = h('div.filmhost'), bar = h('i'), note = h('p', { role: 'status' }, '畫地形中…'), acts = h('div.fxacts'), stage = h('div.fxstage', null, cv);
-  let land = null, ride = null, T = -1, t0 = 0, endAt = 0, rec = null, hush = null, free = null, home = null, cover = null, url = null, quiet = false; const day = join(trip), ymd = [...new Set(trip.days.map(d => d.date))], n = ymd.length, long = o.long || clamp(n * 10500, 15000, 33000), groups = o.file ? day.stops.filter(p => p.photos) : [], count = groups.reduce((a, p) => a + p.photos.length, 0), per = clamp(42000 / max(count, 1), 950, 2300), hold = s => (s.kind === 'clip' ? clamp(((s.dur || 3) - (s.from || 0)) * 1000, 1500, 6000) : per), extra = groups.reduce((a, p) => a + p.photos.reduce((b, s) => b + hold(s), 0), 0), len = (OPEN - COVER + long + extra + 4200) / 1000;
-  const film = { low: 150, ms: long, hold: true, frame: dt => frame(dt), meet }, box = full('film', [stage, h('div.fxbar', null, bar), note, acts, host], () => { quiet = true; stop(); land?.destroy(); if (url) URL.revokeObjectURL(url); for (const b of got.values()) b?.pause?.(); got.clear(); });
+  let land = null, ride = null, T = -1, t0 = 0, endAt = 0, home = null, cover = null; const day = join(trip), ymd = [...new Set(trip.days.map(d => d.date))], n = ymd.length, long = o.long || clamp(n * 10500, 15000, 33000), groups = o.file ? day.stops.filter(p => p.photos) : [], count = groups.reduce((a, p) => a + p.photos.length, 0), per = clamp(42000 / max(count, 1), 950, 2300), hold = s => (s.kind === 'clip' ? clamp(((s.dur || 3) - (s.from || 0)) * 1000, 1500, 6000) : per), extra = groups.reduce((a, p) => a + p.photos.reduce((b, s) => b + hold(s), 0), 0), len = (OPEN - COVER + long + extra + 4200) / 1000;
+  const film = { low: 150, ms: long, hold: true, frame: dt => frame(dt), meet }, box = full('film', [stage, h('div.fxbar', null, bar), note, acts, host], () => { tape.end(); land?.destroy(); for (const b of got.values()) b?.pause?.(); got.clear(); }),
+    tape = recorder({ cv, stage, bar, note, acts, box: () => box, title: trip.title, begin() { t0 = performance.now() - COVER; T = COVER; film.wait = false; }, ready() { land.destroy(); land = null; }, lost() { T = -1; } });
   const got = new Map(); let show = null, used = 0;   // 路上的照片：先讀好下一個地方的，用完就放掉
   const top = day.ele ? max(...day.ele) : 0, pics = new Map(), dates = `${md(trip.days[0].date)}（${weekday(trip.days[0].date)}）` + (n > 1 ? `～${md(trip.days.at(-1).date)}（${weekday(trip.days.at(-1).date)}）` : '');
   const prof = []; if (day.ele) for (let i = 0; i <= 150; i++) prof.push(along(day.cum, day.ele, i / 150 * day.km) / max(top, 60));
-  const fail = msg => { note.textContent = msg; acts.replaceChildren(h('button.btn.big', { type: 'button', onclick: () => box.end() }, '關閉')); };
   try {
     const words = `${trip.title}${dates}天公里最高尺海平面以上第平安騎完出發一起下站${day.stops.map(p => p.n + (p.photos || []).map(s => s.note).join('')).join('')}${trip.days.map(d => d.label).join('')}${(o.facts || []).join('')}`;
     const [l, b, p, w] = await Promise.all([mount(host, { ...trip, days: [day] }, day, { onPick() {}, sticker: () => h('i'), film }), load(R.bikeUrl()), load(R.petUrl()), load(R.petUrl('wave')),
       ...[...new Set(day.stops.filter(p => p.lat).map(A.kindOf))].map(async k => pics.set(k, await art(A.pic(k, 96)))), ...groups.map(async p => pics.set(p.id, await load(p.tiny))), prep(0), fonts(words)]);
     if (!l || box.over) return l?.destroy(); land = l; pics.set('b', b); pics.set('p', p); pics.set('w', w || p); ride = await land.start(film);
     note.textContent = '把車準備好…'; await Promise.race([ride.up, new Promise(r => setTimeout(r, 25000))]); if (box.over) return;
-  } catch (e) { return fail(e.message === 'none' ? '這個地區還沒有立體地形，做不了短片' : navigator.onLine ? '這支手機做不了短片' : '第一次做短片要有網路'); }
-  home = { ...land.whole({ az: 0, el: 50 }) }; Object.assign(land.c, home, { az: -46, d: home.d * 1.14 }); const type = window.MediaRecorder && cv.captureStream ? TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null;
-  if (!type) return fail('這支手機的瀏覽器不能錄影'); note.textContent = `長度約 ${round(len)} 秒，錄的時候螢幕不要關`;
+  } catch (e) { return tape.fail(e.message === 'none' ? '這個地區還沒有立體地形，做不了短片' : navigator.onLine ? '這支手機做不了短片' : '第一次做短片要有網路'); }
+  home = { ...land.whole({ az: 0, el: 50 }) }; Object.assign(land.c, home, { az: -46, d: home.d * 1.14 });
+  if (!tape.type) return tape.fail('這支手機的瀏覽器不能錄影'); note.textContent = `長度約 ${round(len)} 秒，錄的時候螢幕不要關`;
   acts.replaceChildren(h('button.btn.big.solid', { type: 'button', onclick: start }, icon('play', 22), '開始錄'));
 
-  function start() {
-    const c = audio(), dest = c.createMediaStreamDestination(), both = c.createGain(), parts = [], cut = cv.captureStream(30); both.connect(dest); both.connect(c.destination); cut.addTrack(dest.stream.getAudioTracks()[0]);
-    rec = new MediaRecorder(cut, { mimeType: type, videoBitsPerSecond: 6e6, audioBitsPerSecond: 128000 }); rec.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
-    rec.onstop = () => { rec = null; if (!quiet) done(new Blob(parts, { type: type.split(';')[0] })); }; rec.onerror = () => { quiet = true; stop(); fail('錄到一半出錯了，關掉再試一次'); };
-    acts.replaceChildren(); free = awake(); document.addEventListener('visibilitychange', gone); const go = () => { if (T >= 0 || box.over || !rec) return; hush = tune(both, len, R.tuned(), o.music); t0 = performance.now() - COVER; T = COVER; film.wait = false; }; rec.onstart = go; cover = h('canvas', { width: cv.width, height: cv.height }); cover.getContext('2d').drawImage(cv, 0, 0); film.wait = true; rec.start(1000); setTimeout(go, 6000); note.textContent = '錄影中，螢幕不要關';
-  }
-  const gone = () => { if (document.hidden && rec) { quiet = true; stop(); fail('切到別的畫面，錄影中斷了。關掉再錄一次'); } };
-  function stop() { document.removeEventListener('visibilitychange', gone); free?.(); free = null; hush?.(); hush = null; if (rec?.state === 'recording') rec.stop(); T = -1; }
-  function done(blob) {
-    const file = new File([blob], `${trip.title}.${/mp4/.test(type) ? 'mp4' : 'webm'}`, { type: blob.type }); url = URL.createObjectURL(blob); land.destroy(); land = null;
-    stage.replaceChildren(h('video', { src: url, controls: true, playsInline: true, loop: true, autoplay: true })); bar.parentNode.remove(); note.textContent = /mp4/.test(type) ? `做好了，${(blob.size / 1048576).toFixed(0)} MB` : '做好了。這支手機只能存成 WebM，傳 LINE 時要用「檔案」傳';
-    acts.replaceChildren(h('button.btn.big.solid', { type: 'button', onclick: () => give(file, trip.title) }, icon('share', 20), '分享'), h('button.btn.big', { type: 'button', onclick: () => { save(file); toast('影片存到下載資料夾了'); } }, icon('file', 20), '存到手機'));
-  }
+  function start() { cover = h('canvas', { width: cv.width, height: cv.height }); cover.getContext('2d').drawImage(cv, 0, 0); film.wait = true; tape.start(len, o.music); }
 
   /* 一格畫面 */
   function frame(dt = 16) {
     if (box.over || !land || !home) return; if (film.wait) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; return g.drawImage(cover, 0, 0); } if (T >= 0) T = performance.now() - t0; const c = land.c, t = T < 0 ? COVER : T;
     if (T >= 0 && T < OPEN) { const k = ease((T - COVER) / (OPEN - COVER)); Object.assign(c, home, { az: -46 * (1 - k), d: home.d * (1.14 - .14 * k) }); } else if (T >= OPEN && !endAt && film.hold) film.hold = false;
     if (ride?.end3 && !endAt && T > OPEN && !show) { endAt = T; film.hold = true; land.to(land.whole({ az: 18, el: 48 }), 1600); land.sky(null); }
-    if (endAt && T - endAt > 4100 && rec?.state === 'recording') stop(); if (T >= 0) bar.style.width = clamp((endAt ? 1 - (4100 - T + endAt) / len / 1000 : (min(T, OPEN) - COVER + ride.km / day.km * long + used + (show ? min(show.t, per) : 0)) / len / 1000) * 100, 0, 100) + '%';
+    if (endAt && T - endAt > 4100 && tape.on) tape.stop(); if (T >= 0) bar.style.width = clamp((endAt ? 1 - (4100 - T + endAt) / len / 1000 : (min(T, OPEN) - COVER + ride.km / day.km * long + used + (show ? min(show.t, per) : 0)) / len / 1000) * 100, 0, 100) + '%';
     const li = land.light(), sky = g.createLinearGradient(0, 0, 0, H * .7); sky.addColorStop(0, `rgb(${li.up.map(round)})`); sky.addColorStop(1, `rgb(${li.down.map(round)})`); g.setTransform(K, 0, 0, K, 0, 0); g.globalAlpha = 1; g.fillStyle = sky; g.fillRect(0, 0, W, H);
     if (li.night > .05) { g.fillStyle = '#fff'; for (let i = 0; i < 46; i++) { g.globalAlpha = li.night * (.5 + .5 * sin(t / 400 + i * 2.4)); g.fillRect((i * 97.3) % W, (i * 61.7) % (H * .5), 1.6, 1.6); } g.globalAlpha = 1; }
     g.drawImage(land.cv, 0, 0, W, H); const r = ride, on = T >= OPEN && !endAt;

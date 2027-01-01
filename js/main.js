@@ -192,7 +192,7 @@ function kit() {
   const out = P.over(S.trip), ride = out ? [] : [tool('gauge', '騎乘儀表', dash), tool('mega', '隊伍快訊', async () => Crew.talk()), tool('cctv', '沿路影像', async () => { if (S.gps) locate(S.d); await (await import('./more/cams.js')).open(cab()); })];
   return h('section.kit', { 'aria-label': '百寶箱', class: out ? 'few' : null }, h('div', null, ride, tool('peak', '看山', async () => { const ok = sensors(); await (await import('./more/peaks.js')).open({ ...cab(), ok }); }),
     can3d && tool('cube', '立體地圖', () => { S.land = true; setTab('map'); }),
-    can3d && tool('film', '3D 影片', () => Rec.film(S.trip, async () => (await import('./3d/film.js')).open(S.trip, P.over(S.trip)))),
+    can3d && tool('film', '3D 影片', () => Rec.film(S.trip, async () => (await import('./more/card.js')).film(null, { trip: S.trip, over: P.over(S.trip) }))),
     can3d && tool('cam', '跟車合照', async () => { const ok = sensors(); await (await import('./3d/photo.js')).open({ look: lookNow(), tag: tagline, ok, keep: Rec.on() ? Rec.photo : null }); }),
     tool('passport', '騎士護照', () => passport(S.trip))));
 }
@@ -442,7 +442,7 @@ function prep() {
     riderBox(),
     discord(),
     h('section.box', null, h('h3', null, '緊急電話'), h('div.grid2', null, (t.sos || [['119 救護', '119'], ['110 報案', '110']]).map(([name, no]) => h('a.btn', { href: 'tel:' + no }, icon('phone', 18), name)))),
-    h('p.note', null, `行程資料 ${hm(tz(), Date.parse(t.built))} 更新（${md(dateIn(tz(), Date.parse(t.built)))}）。天氣與海拔 Open-Meteo，車友位置由 ntfy.envs.net 和 ntfy.hostux.net 轉送（內容加密），路線 BRouter 與 OpenStreetMap${t.region === 'tw' ? '，地圖國土測繪中心' : ''}，立體地形 Mapzen Terrain Tiles（USGS、NOAA 等公開資料）。海拔是地形資料推估，可能差幾公尺。`));
+    h('p.note', null, `行程資料 ${hm(tz(), Date.parse(t.built))} 更新（${md(dateIn(tz(), Date.parse(t.built)))}）。天氣與海拔 Open-Meteo，車友位置由 ntfy.envs.net 和 ntfy.hostux.net 轉送（內容加密），路線 BRouter 與 OpenStreetMap${t.region === 'tw' ? '，地圖國土測繪中心' : ''}，立體地形 Mapzen Terrain Tiles（USGS、NOAA 等公開資料），3D 影片的空拍圖 EOxCloudless 2025 © EOX（含 Copernicus Sentinel 資料）${t.region === 'tw' ? '和國土測繪中心' : ''}。海拔是地形資料推估，可能差幾公尺。`));
 }
 
 /* ---------- 外框與切換 ---------- */

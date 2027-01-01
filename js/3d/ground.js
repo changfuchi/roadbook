@@ -7,7 +7,7 @@ export async function ground(pts) {   // 哪一張地形圖蓋得到這條路線
     const N = 256 * 2 ** m.z, px = (la, lo) => { const q = sin(la * rad); return [(lo + 180) / 360 * N - m.x, (.5 - Math.log((1 + q) / (1 - q)) / (4 * PI)) * N - m.y]; };
     if (!pts.every(p => { const [x, y] = px(p[0], p[1]); return x > 2 && y > 2 && x < m.w - 2 && y < m.h - 2; })) continue;
     if (!pics.has(name)) pics.set(name, fetch(`land/${name}.webp`).then(r => { if (!r.ok) throw new Error('land'); return r.blob(); }).then(b => createImageBitmap(b)).catch(e => { pics.delete(name); throw e; }));
-    return { ...m, px, ll: (x, y) => [Math.atan(Math.sinh(PI * (1 - 2 * (y + m.y) / N))) / rad, (x + m.x) / N * 360 - 180], img: await pics.get(name), mpp: 40075016.7 * cos(pts[0][0] * rad) / N };
+    return { ...m, name, px, ll: (x, y) => [Math.atan(Math.sinh(PI * (1 - 2 * (y + m.y) / N))) / rad, (x + m.x) / N * 360 - 180], img: await pics.get(name), mpp: 40075016.7 * cos(pts[0][0] * rad) / N };
   }
   throw new Error('none');
 }

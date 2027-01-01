@@ -7,7 +7,7 @@
 - 立體路線地圖：真實地形，手指可以轉、可以放大，還能讓自己的騎車夥伴沿路騎一遍，看每一段的海拔；天色照真實的太陽位置，雲和雨照天氣預報
 - 路線記錄：照 GPS 記下騎過的路、時速、海拔和爬升，可以暫停、繼續，路上拍照、錄影。Android 切去導航時會縮成小視窗繼續記。騎完做成 3D 影片和分享圖，記錄只存在自己的手機
 - Android 安裝版（首頁的「Android 版」）：按導航就縮成一顆浮在地圖上的小球，紅圈是記錄中，中間是時速；關掉螢幕也繼續記。它是這個網站的外殼，行程和功能跟著網站自己更新
-- 一鍵把整趟行程錄成直式 3D 影片；用鏡頭跟自己的立體車合照。影片和照片都在手機上做，不會上傳
+- 把整趟行程或騎過的路做成 3D 影片：真的空拍圖鋪在立體地形上，路線邊騎邊畫，橫的、直的都可以，也有卡通地圖版；用鏡頭跟自己的立體車合照。影片和照片都在手機上做，不會上傳
 - 每種車各有自己的引擎聲，可以發動、催油門；每台都能在原廠管和蠍子管之間切換，外型和聲音一起換。照真車的點火順序和頻率分布即時算出來（V 型雙缸、並列三缸、並列四缸、49 度 V 型雙缸、並列雙缸、單缸），沒有用錄音
 - 全國示警（強風、豪雨、道路封閉）
 - 車友位置：輸入名字、打開定位，就能在地圖上看到彼此；點頭像可以導航到對方的位置
@@ -30,4 +30,4 @@
 
 鏡頭畫面、動作感應器、速度和傾角只在手機上用，不會上傳。
 
-資料來源：[Open-Meteo](https://open-meteo.com/)（天氣、海拔）、[國家災害防救科技中心](https://alerts.ncdr.nat.gov.tw/)（示警）、[國土測繪中心](https://maps.nlsc.gov.tw/)與 [OpenStreetMap](https://www.openstreetmap.org/copyright)（地圖）、[BRouter](https://brouter.de/)（路線）、交通部公路局[省道攝影機](https://data.gov.tw/)（沿路影像）、[Wikidata](https://www.wikidata.org/)（山的名字和位置）、[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（立體地形，含 USGS 的 SRTM、GMTED2010 和 NOAA 的 ETOPO1）。字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[Fredoka](https://fonts.google.com/specimen/Fredoka)，標題字形取自 [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（都是 SIL OFL 1.1）。
+資料來源：[Open-Meteo](https://open-meteo.com/)（天氣、海拔）、[國家災害防救科技中心](https://alerts.ncdr.nat.gov.tw/)（示警）、[國土測繪中心](https://maps.nlsc.gov.tw/)與 [OpenStreetMap](https://www.openstreetmap.org/copyright)（地圖）、[BRouter](https://brouter.de/)（路線）、交通部公路局[省道攝影機](https://data.gov.tw/)（沿路影像）、[Wikidata](https://www.wikidata.org/)（山的名字和位置）、[Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)（立體地形，含 USGS 的 SRTM、GMTED2010 和 NOAA 的 ETOPO1）。3D 影片的空拍圖：[EOxCloudless 2025](https://cloudless.eox.at/)，EOX IT Services GmbH，含修改過的 Copernicus Sentinel 2025 資料（[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)），台灣近看用[國土測繪中心](https://maps.nlsc.gov.tw/)的正射影像；地名和座標取自 [Wikidata](https://www.wikidata.org/)。字型：[Chiron GoRound TC](https://fonts.google.com/specimen/Chiron+GoRound+TC)、[Fredoka](https://fonts.google.com/specimen/Fredoka)，標題字形取自 [Noto Serif TC](https://fonts.google.com/noto/specimen/Noto+Serif+TC)（都是 SIL OFL 1.1）。

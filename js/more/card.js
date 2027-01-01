@@ -13,14 +13,21 @@ const { round, max, min, cos, PI } = Math, clamp = (v, a, b) => max(a, min(b, v)
 const pills = (title, list, on, fn) => { const box = h('div', null, list.map(([k, n]) => h('button', { type: 'button', 'data-k': k, 'aria-pressed': 'false', onclick: () => { fn(k); mark(); } }, n))), mark = () => box.childNodes.forEach(b => b.setAttribute('aria-pressed', String(on(b.dataset.k)))); mark(); return h('div.pills', null, title ? h('p', null, title) : null, box); };
 const swap = (l, k) => (l.includes(k) ? l.filter(x => x !== k) : [...l, k]);
 
-/* ---------- 做短片：先選長度、音樂 ---------- */
-export async function film(list) {
-  await style(); list = list.filter(r => r.path.length > 2 && r.km > .3); if (!list.length) return toast('騎得太短，做不了影片'); const o = { long: 'mid', music: 'go', more: ['pics', 'hide'], ...store.get('film', {}) }, km = list.reduce((a, r) => a + r.km, 0), pics = list.reduce((a, r) => a + r.pics.filter(s => s.use).length, 0), top = max(...list.map(r => r.top.v)) * 3.6;
-  const base = clamp(9000 + km * 45 + list.length * 2500, 11000, 34000), on = k => o.more.includes(k), go = async b => {
-    if (b.classList.contains('busy')) return; b.classList.add('busy'); store.set('film', o); try { const m = await import('../3d/film.js'); close(); const move = list.reduce((a, r) => a + r.move, 0); await m.open(asTrip(list, { hide: on('hide') ? 1 : 0, pics: on('pics') }), true, { file: on('pics') ? T.file : null, long: base * { short: .62, mid: 1, long: 1.7 }[o.long], music: o.music, facts: [move > 6e4 && !list[0].plain ? `騎了 ${span(move)}` : null, on('top') && top > 5 ? `最高時速 ${round(top)}` : null].filter(Boolean) }); } catch { toast(navigator.onLine ? '這支手機做不了影片' : '第一次做影片要有網路'); } finally { b.classList.remove('busy'); } };
-  sheet('做 3D 影片', [h('p.about', null, '照 GPS 記錄在立體地圖上騎一遍，騎到拍照的地方照片會跳出來。做好可以傳 LINE、IG。'),
-    pills('長度', [['short', '短'], ['mid', '剛好'], ['long', '長']], k => o.long === k, k => { o.long = k; }), pills('音樂', [['go', '動感'], ['calm', '輕鬆'], ['chip', '電玩'], ['off', '不要']], k => o.music === k, k => { o.music = k; }),
-    pills('放進去', [pics ? ['pics', `${pics} 張照片`] : null, ['hide', '藏起點和終點'], top > 5 && !list[0].plain ? ['top', '寫最高時速'] : null].filter(Boolean), on, k => { o.more = swap(o.more, k); }), h('p.note', null, '「藏起點和終點」會把頭尾各 1 公里剪掉，別人看不出你住哪裡。'), h('button.btn.big.solid', { type: 'button', onclick: e => go(e.currentTarget) }, icon('film', 22), '開始做')]);
+/* ---------- 做 3D 影片：先選畫面、形狀、長度、音樂 ---------- */
+// list：騎過的路。沒有的話給 plan：{ trip, over }，照行程路線做
+export async function film(list, plan) {
+  await style(); if (list) { list = list.filter(r => r.path.length > 2 && r.km > .3); if (!list.length) return toast('騎得太短，做不了影片'); }
+  const o = { look: 'air', shape: 'wide', long: 'mid', music: 'go', more: ['pics', 'hide'], ...store.get('film', {}) }, sum = f => list.reduce((a, r) => a + f(r), 0), km = list ? sum(r => r.km) : plan.trip.days.reduce((a, d) => a + d.km, 0), pics = list ? sum(r => r.pics.filter(s => s.use).length) : 0, real = list && !list[0].plain, top = real ? max(...list.map(r => r.top.v)) * 3.6 : 0, on = k => o.more.includes(k);
+  const base = list ? clamp(9000 + km * 45 + list.length * 2500, 11000, 34000) : clamp(plan.trip.days.length * 10500, 15000, 33000), air = () => o.look === 'air', rate = () => ({ short: .6, mid: 1, long: 1.6 })[o.long], secs = () => clamp(16 + km * .068, 16, 88) * rate(), go = async b => {   // secs：空拍的路線播幾秒
+    if (b.classList.contains('busy')) return; b.classList.add('busy'); store.set('film', o);
+    try {
+      const m = await import(air() ? '../3d/reel.js' : '../3d/film.js'), move = real ? sum(r => r.move) : 0, fast = on('top') && top > 5 ? top : 0; close();
+      await m.open(list ? asTrip(list, { hide: on('hide') ? 1 : 0, pics: on('pics') }) : plan.trip, list ? true : plan.over, { file: list && on('pics') ? T.file : null, music: o.music, wide: o.shape === 'wide', secs: secs(), long: base * rate(), facts: [move > 6e4 ? `騎了 ${span(move)}` : null, fast ? `最高時速 ${round(fast)}` : null].filter(Boolean), nums: list && { move, up: sum(r => r.up || 0), high: max(...list.map(r => r.high?.alt || 0)) || null, top: fast }, plain: !!list?.[0].plain });
+    } catch (e) { console.warn(e); toast(navigator.onLine ? '這支手機做不了影片' : '第一次做影片要有網路'); } finally { b.classList.remove('busy'); } };
+  const shape = pills('形狀', [['wide', '橫的'], ['tall', '直的']], k => o.shape === k, k => { o.shape = k; }), about = h('p.note'), look = pills('畫面', [['air', '空拍'], ['toon', '卡通地圖']], k => o.look === k, k => { o.look = k; tell(); }), how = h('p.note'), tell = () => { shape.hidden = !air(); const t = round(((air() ? secs() + 11.6 : base * rate() / 1000 + 6) + (on('pics') ? min(pics * 2.4, 42) : 0)) / 5) * 5; how.textContent = `這部大約 ${t < 60 ? '' : `${Math.floor(t / 60)} 分`}${t % 60 ? ` ${t % 60} 秒` : '鐘'}，錄的時候螢幕要開著。`.replace('約  ', '約 '); about.textContent = air() ? '真的空拍圖，河床、街道都看得清楚。圖要上網抓，一部大約 10 到 30 MB。' : '卡通的立體地圖，固定做成直的，抓過一次之後沒有網路也能做。'; }; tell();
+  sheet('做 3D 影片', [h('p.about', null, list ? '照 GPS 記錄騎一遍，騎到拍照的地方照片會跳出來。做好可以傳 LINE、IG。' : '從第一站飛到最後一站。做好可以傳 LINE、IG。'), look, about, shape,
+    pills('長度', [['short', '短'], ['mid', '剛好'], ['long', '長']], k => o.long === k, k => { o.long = k; tell(); }), how, pills('音樂', [['go', '動感'], ['calm', '輕鬆'], ['chip', '電玩'], ['off', '不要']], k => o.music === k, k => { o.music = k; }),
+    ...(list ? [pills('放進去', [pics ? ['pics', `${pics} 張照片`] : null, ['hide', '藏起點和終點'], top > 5 ? ['top', '寫最高時速'] : null].filter(Boolean), on, k => { o.more = swap(o.more, k); tell(); }), h('p.note', null, '「藏起點和終點」會把頭尾各 1 公里剪掉，別人看不出你住哪裡。')] : []), h('button.btn.big.solid', { type: 'button', onclick: e => go(e.currentTarget) }, icon('film', 22), '開始做')]);
 }
 
 /* ---------- 分享圖 ---------- */
