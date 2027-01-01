@@ -85,8 +85,14 @@ export const bikeUrl = o => man && !o ? manNow().pic : url(`b-${carOf({ ...picke
 export const inkUrl = () => { const o = wish(); return url(`b-${carOf(o)}-${o.paint}`, 'ink'); };   // 真人現在騎的車，還沒坐人
 // 排氣管、旅行箱的特寫：從車子的圖裡放大那一塊
 const near = (src, [x, y], k) => { const pos = (p, k) => `${Math.max(0, Math.min(100, (p * k - .5) / (k - 1) * 100)).toFixed(1)}%`; return h('span.tube', { style: { '--pic': `url(${src})`, '--x': pos(x, k), '--y': pos(y, k * 750 / 720 * 2.3), '--z': k * 100 + '%' } }); };
+// 真人 ADV 的箱子：手上有的是紅色，其他車色要另外解開。還沒好先空著，真的拿不到才放紅色
+let peek = async () => null; export const onPeek = f => { peek = f; };
+function boxed(id) {
+  const red = man.looks[id === 'top' ? man.looks.length - 1 : 0].pic, el = near(red, [.16, id === 'top' ? .43 : .52], 1.9); if (his.paint === 'red') return el;
+  const put = s => el.style.setProperty('--pic', s ? `url(${s})` : 'none'); put(); peek(id).then(s => put(s || red), () => put(red)); return el;
+}
 const part = k => (free() ? REAL[his.bike] : spot())[k];
-export const pipePic = id => near(bikeUrl({ pipe: id }), part('pipe'), 2.7), boxPic = id => free() && given() && id !== 'off' ? near(man.looks[id === 'top' ? man.looks.length - 1 : 0].pic, [.16, id === 'top' ? .43 : .52], 1.9) : near(bikeUrl({ box: id }), part('box'), 1.9), stylePic = id => h('img.face', { src: url(head('happy'), id), alt: '', draggable: 'false' });
+export const pipePic = id => near(bikeUrl({ pipe: id }), part('pipe'), 2.7), boxPic = id => free() && given() && id !== 'off' ? boxed(id) : near(bikeUrl({ box: id }), part('box'), 1.9), stylePic = id => h('img.face', { src: url(head('happy'), id), alt: '', draggable: 'false' });
 const head = (mood, as) => { const o = { ...now, ...as }; return `h-${o.pet}-${o.bike}-${mood}`; };
 const real1 = as => as ? as.who : manNow()?.h;   // 這個人用真人頭像的話，是哪個檔
 export const faceUrl = (mood = 'open', as) => faces.get(real1(as)) || url(head(mood, as));

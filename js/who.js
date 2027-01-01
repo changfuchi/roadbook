@@ -59,6 +59,8 @@ export async function enter(trip, fn) {
   if (me().on && (!R.theMan() || what(p) !== old)) { await wake(); redraw(); }
   tell();
 }
+// 選旅行箱的小圖：跟著現在的車色、排氣管，按下去要用的也是這張
+R.onPeek(async box => { const o = R.wish(), f = person(me().id).rides[`adv-${box}${o.pipe === 'scorpion' ? 'X' : ''}-${o.paint}`]; return f && get(f, await aes(un64(me().k))); });
 // 車友的真人頭像：看到了才抓
 const asked = new Set();
 R.onWant(async f => { if (!/^[0-9a-f]{16}$/.test(f) || asked.has(f) || !store.get('who.g')) return; asked.add(f); try { R.gotFace(f, await pull(f, await group())); } catch { setTimeout(() => asked.delete(f), 30000); } });
