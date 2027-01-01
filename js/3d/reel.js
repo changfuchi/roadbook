@@ -9,7 +9,7 @@ import { clockOf } from './sky.js';
 import { VIEW } from './show.js';
 import { dresser, flat, rest, theater } from './garage.js';
 import { join, recorder } from './tape.js';
-import { full, style } from '../more/full.js';
+import { awake, full, style } from '../more/full.js';
 import { INK, font, pop, ease, load, art, fonts, pen } from '../more/pen.js';
 
 const { min, max, round, floor, ceil, abs, sin, cos, atan2, hypot, exp, sqrt, log, PI } = Math, rad = PI / 180;
@@ -55,9 +55,9 @@ function fly(E, run, at, { d0, el0, holds }) {
 export async function open(trip, over, o = {}) {
   await style(); const wide = o.wide !== false, W = wide ? 960 : 540, H = wide ? 540 : 960, K = 4 / 3, cv = h('canvas', { width: W * K, height: H * K }), g = cv.getContext('2d', { alpha: false }), bar = h('i'), note = h('p', { role: 'status' }, '讀地形中…'), acts = h('div.fxacts'), stage = h('div.fxstage' + (wide ? '.wide' : ''), null, cv), day = join(trip), ymd = [...new Set(trip.days.map(d => d.date))], n = ymd.length, tz = trip.tz;
   let E = null, T = -1, t0 = 0, raf = 0, last = 0, tick = null, hero = null, done = false, cover = null; const got = new Map(), pics = new Map();
-  const box = full('film' + (wide ? '.wide' : ''), [stage, h('div.fxbar', null, bar), note, acts], () => { done = true; cancelAnimationFrame(raf); tape.end(); E?.drop(); hero?.end(); rest(); for (const b of got.values()) b?.pause?.(); got.clear(); });
-  const tape = recorder({ cv, stage, bar, note, acts, box: () => box, title: trip.title, begin() { cover = null; t0 = performance.now(); T = 0; last = 0; }, ready() { cancelAnimationFrame(raf); raf = 0; E.drop(); hero?.end(); hero = null; rest(); }, lost() { T = -1; } });
-  const spare = msg => { E?.drop(); hero?.end(); hero = null; rest(); note.textContent = msg; bar.style.width = 0; acts.replaceChildren(h('button.btn.big.solid', { type: 'button', onclick: () => { box.end(); open(trip, over, o).catch(() => {}); } }, '再試一次'), h('button.btn.big', { type: 'button', onclick: async () => { const m = await import('./film.js'); box.end(); m.open(trip, over, o).catch(() => {}); } }, icon('map', 20), '做卡通地圖')); };
+  const wake = awake(), box = full('film' + (wide ? '.wide' : ''), [stage, h('div.fxbar', null, bar), note, acts], () => { done = true; wake(); cancelAnimationFrame(raf); tape.end(); E?.drop(); hero?.end(); rest(); for (const b of got.values()) b?.pause?.(); got.clear(); });
+  const tape = recorder({ cv, stage, bar, note, acts, box: () => box, title: trip.title, begin() { cover = null; t0 = performance.now(); T = 0; last = 0; }, ready() { wake(); cancelAnimationFrame(raf); raf = 0; E.drop(); hero?.end(); hero = null; rest(); }, lost() { T = -1; } });
+  const spare = msg => { wake(); E?.drop(); hero?.end(); hero = null; rest(); note.textContent = msg; bar.style.width = 0; acts.replaceChildren(h('button.btn.big.solid', { type: 'button', onclick: () => { box.end(); open(trip, over, o).catch(() => {}); } }, '再試一次'), h('button.btn.big', { type: 'button', onclick: async () => { const m = await import('./film.js'); box.end(); m.open(trip, over, o).catch(() => {}); } }, icon('map', 20), '做卡通地圖')); };
 
   /* 照片 */
   const groups = o.file ? day.stops.filter(p => p.photos && p.km != null).sort((a, b) => a.km - b.km) : [], count = groups.reduce((a, p) => a + p.photos.length, 0), per = clamp(42 / max(count, 1), 1, 2.4), stay = s => (s.kind === 'clip' ? clamp((s.dur || 3) - (s.from || 0), 1.5, 6) : per), holds = groups.map(p => ({ km: p.km, s: p.photos.reduce((a, s) => a + stay(s), 0) + .25 }));
