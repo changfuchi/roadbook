@@ -1,4 +1,4 @@
-import { outward, nose, sides, loftF, solid, front, side, sin, cos, PI, abs, max, min, hypot, sign, rad, lerp, mix, clamp, smooth, add, sub, mul, norm, I, T, SC, RX, RY, RZ, mm, pt, along, xf, join, skin, curve, se, tube, lathe, cyl, torus, box, ell, path, extrude, field, puff, flat, paint, sd, smin, smax } from './lib.js';
+import { outward, nose, sides, loftF, solid, front, side, sin, cos, PI, abs, max, min, hypot, sign, rad, lerp, mix, clamp, smooth, add, sub, mul, norm, I, T, SC, RX, RY, RZ, mm, pt, along, xf, join, skin, curve, se, tube, lathe, cyl, torus, box, ell, path, extrude, field, puff, flat, paint, lacquer, LACQ, sd, smin, smax } from './lib.js';
 import { M, Z, cz, sec, loft, paintMat, dkMat, wheel, fender, fenderEdge, caliper, fork, yoke, bolts, engine, radiator, roundLamp, lampTex, signal, mirror, controls, pipe, around } from './parts.js';
 
 /* ---------- 蠍子管：每台車都能換，名牌只寫 3275 ---------- */
@@ -111,7 +111,7 @@ export function adv(g, P, X, bag = false) {   // bag：原廠側箱
   // 原廠側箱：黑色六角箱，前上角一塊車色
   if (bag) {
     const at = ([x, y]) => [-5.4 + (x + 7.1) * .86, 6.9 + (y - 7.8) * .86], O = [[-7.5, 9.76], [-6.7, 9.7], [-5.22, 8.94], [-4.78, 8.32], [-4.8, 7.8], [-5.5, 6.28], [-6.06, 5.88], [-7.08, 5.96], [-8.84, 6.24], [-9.06, 6.54], [-9.42, 7.56], [-9.48, 8.04], [-9.24, 8.38], [-8.28, 9.16]].map(at), I = [[-7.5, 9.8], [-6.68, 9.74], [-5.19, 8.98], [-4.73, 8.34], [-4.75, 7.78], [-5.06, 7.1], [-5.88, 7.42]].map(at), MT = { c: '#2B323C', gloss: .3 };
-    g.two(extrude(O.map(([x, y]) => [-5.4 + (x + 5.4) * .97, 6.9 + (y - 6.9) * .97]), 1.32, 1.98, .16, 4), M.black); g.two(extrude(O, 2.0, 2.76, .26, 5), MT); g.two(extrude(I, 1.99, 2.83, .28, 5), a);   // 從箱頂斜切一刀，前上角整塊車色（照使用者傳的照片）
+    g.two(extrude(O.map(([x, y]) => [-5.4 + (x + 5.4) * .97, 6.9 + (y - 6.9) * .97]), 1.32, 1.98, .16, 4), M.black); g.two(extrude(O, 2.0, 2.76, .26, 5), MT); g.two(flat(extrude(I, 1.99, 2.83, .28, 5), ...at(LACQ.slice(0, 2)), ...at(LACQ.slice(2))), { ...a, tex: lacquer(P[0] === '#F4F7FA', false) });   // 從箱頂斜切一刀，前上角整塊車色（照使用者傳的照片）
     g.two(tube([[-9.2, 7.94], [-6.86, 7.52], [-6.5, 7.64], [-6.4, 7.8], [-6.62, 8.12]].map(p => [...at(p), 2.77]), .045), M.steel); g.two(xf(box(.7, .16, .3, .06), mm(T(-4.5, 8.24, 1.85), RZ(-27))), M.dark);
     g.two(tube([[-3.7, 7.5, .95], [-4.2, 7.1, 1.36]], .1), M.black); g.two(tube([[-5.6, 8.2, .7], [-5.8, 7.6, 1.36]], .1), M.black);
   }

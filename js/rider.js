@@ -15,7 +15,7 @@ const SPOT = {
 };
 // 寫實版的鏡頭不一樣，另外一組。由 tools/studio/real/bake.py 自己寫進來，不要手改
 const REAL = {
-  adv: { lamp: [.800, .561], head: .499, pipe: [.377, .796], box: [.147, .541] },
+  adv: { lamp: [.787, .561], head: .487, pipe: [.365, .796], box: [.135, .541] },
   cruiser: { lamp: [.757, .556], head: .448, pipe: [.166, .752] },
   scooter: { lamp: [.840, .553], head: .475, pipe: [.156, .641] },
   nt1100: { lamp: [.830, .548], head: .481, pipe: [.238, .740], box: [.112, .557] },

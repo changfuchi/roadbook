@@ -249,6 +249,18 @@ export function paint(w, h, draw) {
   draw(g, w, h); return c;
 }
 
+// Tiger Sport 660 側箱前上角那塊的鋼琴烤漆（使用者 2027-01-01：「660側箱有顏色的鋼琴烤漆」）：天空和地面的倒影、邊上的亮線，蓋在車色上面，卡通和寫實共用
+// 座標照側箱的外框（前上角在 x -7.7～-4.6、y 6.9～9.9）。white：白車的暗處淡一點；real：寫實版的顏色是照光線算的，同樣深淺要換成不同的透明度
+export const LACQ = [-7.7, 6.9, -4.6, 9.9];
+const lacq = {}; export const lacquer = (white, real) => lacq[[white, real, detail.tex]] ||= paint(1024, 992, (g, W, H) => {
+  const [x0, y0, x1, y1] = LACQ, hi = a => `rgba(255,255,255,${real ? a ** 2.1 : a})`, lo = a => `rgba(${white ? '60,72,92' : '0,2,14'},${real ? 1 - (1 - a) ** 2.2 : a})`; g.setTransform(W / (x1 - x0), 0, 0, -H / (y1 - y0), -x0 * W / (x1 - x0), y1 * H / (y1 - y0));
+  const poly = (d, a, b, L) => { const q = g.createLinearGradient(...a, ...b); L.forEach(([t, c]) => q.addColorStop(t, c)); g.fillStyle = q; g.fill(new Path2D(d)); };
+  poly('M-8 6.5H-4V10.5H-8Z', [-6.35, 9.5], [-5.35, 7.05], [[0, lo(0)], [.32, lo(white ? .13 : .06)], [1, lo(white ? .46 : .42)]]);   // 下半照到地面，越下面越深
+  poly('M-7.62 9.95L-4.4 9.95L-4.4 6.8L-5.06 6.8L-5.10 7.55C-5.08 8.02 -5.20 8.28 -5.54 8.52C-5.98 8.82 -6.50 9.05 -7.24 9.25Z', [-5.50, 9.30], [-5.95, 8.50], real ? [[0, hi(.16)], [.5, hi(.26)], [1, hi(.37)]] : [[0, hi(.08)], [.5, hi(.13)], [1, hi(.25)]]);   // 上緣和前緣照到天空，下面的邊要清楚
+  poly('M-7.20 9.13L-7.04 9.08L-5.84 7.56L-5.87 7.49Z', [-7.1, 9.1], [-5.85, 7.5], [[0, hi(real ? .42 : .30)], [1, hi(.05)]]);   // 沿著斜切那邊的細長倒影
+  g.lineCap = 'butt'; for (const [w, a] of [[real ? .065 : .10, .5], [real ? .028 : .05, 1]]) { const q = g.createLinearGradient(-7.1, 9.5, -4.95, 7.9); [[0, 0], [.22, a], [.72, a], [1, 0]].forEach(([t, v]) => q.addColorStop(t, hi(v))); g.lineWidth = w; g.strokeStyle = q; g.stroke(new Path2D('M-7.12 9.60C-6.80 9.60 -6.62 9.54 -6.40 9.42L-5.40 8.88C-5.20 8.76 -5.04 8.52 -4.97 8.28L-4.97 7.85')); }   // 前上角的亮邊
+});
+
 /* ---------- 有截面的距離場：可以再貼燈、挖洞 ---------- */
 // S：[x, 最寬處高度, 半寬, 往上, 往下, 上方圓度, 下方圓度]
 export function loftF(S) {
